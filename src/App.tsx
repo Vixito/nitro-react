@@ -257,7 +257,8 @@ export const App: FC<{}> = props =>
                 {
                     // Fetch a fresh single-use SSO ticket so reloads / iframe refreshes never fail with expired token
                     try {
-                        const ssoRes = await fetch('/api/sso/ticket', { credentials: 'same-origin' });
+                        const isRpSession = new URLSearchParams(window.location.search).get('mode') === 'rp';
+                        const ssoRes = await fetch(`/api/sso/ticket${ isRpSession ? '?mode=rp' : '' }`, { credentials: 'same-origin' });
                         if (ssoRes.ok) {
                             const ssoData = await ssoRes.json();
                             if (ssoData && ssoData.ticket) {
