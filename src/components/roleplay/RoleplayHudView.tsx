@@ -2369,7 +2369,7 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                         <button type="button" className="rp-phone-menu-btn" onClick={ () => navigateParent('/') }>
                                             Entra a Habbten
                                         </button>
-                                        <button type="button" className="rp-signout-white-btn" onClick={ () => navigateParent('/logout') }>
+                                        <button type="button" className="rp-signout-white-btn" onClick={ () => navigateParent('/rp/logout') }>
                                             Cerrar sesión
                                         </button>
                                     </div>
