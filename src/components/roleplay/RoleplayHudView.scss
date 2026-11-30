@@ -2401,6 +2401,72 @@ body.habbten-rp-client .nitro-avatar-editor {
     line-height: 1.35;
 }
 
+.rp-set-security-box {
+    margin-top: 10px;
+    gap: 7px;
+}
+
+.rp-set-sec-status {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    color: #d1d5db;
+
+    b {
+        max-width: 62%;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+}
+
+.rp-set-field-label {
+    margin: 2px 0 0;
+    color: #e5e7eb;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.rp-set-input {
+    width: 100%;
+    height: 34px;
+    padding: 0 9px;
+    border: 1px solid #3b444e;
+    border-radius: 5px;
+    background: #141414;
+    color: #ffffff;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11.5px;
+
+    &::placeholder { color: #6b7280; }
+    &:focus { outline: 1px solid #1ea866; outline-offset: 1px; }
+}
+
+.rp-set-msg {
+    padding: 7px 9px;
+    border: 1px solid;
+    border-radius: 5px;
+    font-size: 10.5px;
+    line-height: 1.4;
+
+    &.is-ok { border-color: #15803d; background: #123523; color: #bbf7d0; }
+    &.is-err { border-color: #7f1d1d; background: #3b1619; color: #fecaca; }
+}
+
+.rp-set-qr {
+    display: block;
+    width: min(170px, 70%);
+    height: auto;
+    margin: 4px auto;
+    padding: 6px;
+    border-radius: 5px;
+    background: #ffffff;
+}
+
 .rp-signout-white-btn {
     width: 100%;
     height: 36px;

@@ -75,9 +75,15 @@ import {
     rpGetNews,
     rpGetProfile,
     rpGetRankings,
+    rpDisableTwoFactor,
+    rpEnableTwoFactor,
+    rpGetSecurity,
     rpGetState,
     rpPost,
-    rpSetPhoneHolding
+    rpRequestSecurityEmail,
+    RpSecurityStatus,
+    rpSetPhoneHolding,
+    rpSetupTwoFactor
 } from './RoleplayService';
 import './RoleplayHudView.scss';
 
@@ -353,6 +359,16 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
     // Preferencias del cliente RP + Zoom de sala
     const [ rpPrefs, setRpPrefs ] = useState<RpClientPrefs>(() => loadRpPrefs());
 
+    // Seguridad del personaje RP (correo de recuperación + 2FA) dentro del Celular RP
+    const [ security, setSecurity ] = useState<RpSecurityStatus | null>(null);
+    const [ securityLoading, setSecurityLoading ] = useState<boolean>(false);
+    const [ securityBusy, setSecurityBusy ] = useState<boolean>(false);
+    const [ securityEmail, setSecurityEmail ] = useState<string>('');
+    const [ securityPassword, setSecurityPassword ] = useState<string>('');
+    const [ securityCode, setSecurityCode ] = useState<string>('');
+    const [ securitySetup, setSecuritySetup ] = useState<{ secret: string; qrDataUrl: string } | null>(null);
+    const [ securityMsg, setSecurityMsg ] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
     // HUD de objetivo en sala (estilo PixelRP) + filtro :comandos + perfil de otro jugador
     const [ targetHud, setTargetHud ] = useState<TargetHudInfo | null>(null);
     const [ targetLocked, setTargetLocked ] = useState<boolean>(false);
@@ -482,6 +498,163 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         catch (_) {}
     }, [ rpActive ]);
 
+    const reloadSecurity = useCallback(async () =>
+    {
+        try
+        {
+            const r = await rpGetSecurity();
+            if(r?.success)
+            {
+                setSecurity(r);
+                setSecurityEmail(r.email || r.pendingEmail || '');
+            }
+        }
+        catch (_) {}
+    }, []);
+
+    const handleSecurityEmail = useCallback(async () =>
+    {
+        if(securityBusy) return;
+        setSecurityMsg(null);
+        if(!securityEmail.trim() || !securityPassword)
+        {
+            setSecurityMsg({ type: 'err', text: 'Escribe tu correo y confirma con tu contraseña actual.' });
+            return;
+        }
+        setSecurityBusy(true);
+        try
+        {
+            const r = await rpRequestSecurityEmail(securityEmail.trim(), securityPassword);
+            if(r?.success)
+            {
+                setSecurityMsg({ type: 'ok', text: r.message || 'Revisa tu correo para confirmar el enlace.' });
+                setSecurity(prev => prev ? { ...prev, pendingEmail: r.pendingEmail || securityEmail.trim() } : prev);
+                setSecurityPassword('');
+            }
+            else
+            {
+                setSecurityMsg({ type: 'err', text: r?.error || 'No se pudo enviar la verificación.' });
+            }
+        }
+        catch (_)
+        {
+            setSecurityMsg({ type: 'err', text: 'Error de conexión con el servidor RP.' });
+        }
+        finally
+        {
+            setSecurityBusy(false);
+        }
+    }, [ securityBusy, securityEmail, securityPassword ]);
+
+    const handleSecuritySetup2FA = useCallback(async () =>
+    {
+        if(securityBusy) return;
+        setSecurityMsg(null);
+        if(!securityPassword)
+        {
+            setSecurityMsg({ type: 'err', text: 'Confirma con tu contraseña actual para configurar el 2FA.' });
+            return;
+        }
+        setSecurityBusy(true);
+        try
+        {
+            const r = await rpSetupTwoFactor(securityPassword);
+            if(r?.success && !r.enabled)
+            {
+                setSecuritySetup({ secret: r.secret, qrDataUrl: r.qrDataUrl });
+                setSecurityMsg({ type: 'ok', text: 'Escanea el código QR con Google Authenticator o Authy.' });
+            }
+            else if(r?.success && r.enabled)
+            {
+                await reloadSecurity();
+                setSecurityMsg({ type: 'ok', text: 'El 2FA ya está activo en este personaje.' });
+            }
+            else
+            {
+                setSecurityMsg({ type: 'err', text: r?.error || 'No se pudo iniciar la configuración de 2FA.' });
+            }
+        }
+        catch (_)
+        {
+            setSecurityMsg({ type: 'err', text: 'Error de conexión con el servidor RP.' });
+        }
+        finally
+        {
+            setSecurityBusy(false);
+        }
+    }, [ securityBusy, securityPassword, reloadSecurity ]);
+
+    const handleSecurityEnable2FA = useCallback(async () =>
+    {
+        if(securityBusy) return;
+        setSecurityMsg(null);
+        if(!/^\d{6}$/.test(securityCode.trim()))
+        {
+            setSecurityMsg({ type: 'err', text: 'Introduce el código de 6 dígitos que muestra tu app autenticadora.' });
+            return;
+        }
+        setSecurityBusy(true);
+        try
+        {
+            const r = await rpEnableTwoFactor(securityPassword, securityCode.trim());
+            if(r?.success)
+            {
+                setSecuritySetup(null);
+                setSecurityCode('');
+                setSecurityPassword('');
+                await reloadSecurity();
+                setSecurityMsg({ type: 'ok', text: r.message || '2FA activado.' });
+            }
+            else
+            {
+                setSecurityMsg({ type: 'err', text: r?.error || 'Código 2FA incorrecto.' });
+            }
+        }
+        catch (_)
+        {
+            setSecurityMsg({ type: 'err', text: 'Error de conexión con el servidor RP.' });
+        }
+        finally
+        {
+            setSecurityBusy(false);
+        }
+    }, [ securityBusy, securityCode, securityPassword, reloadSecurity ]);
+
+    const handleSecurityDisable2FA = useCallback(async () =>
+    {
+        if(securityBusy) return;
+        setSecurityMsg(null);
+        if(!securityPassword && !securityCode.trim())
+        {
+            setSecurityMsg({ type: 'err', text: 'Introduce tu contraseña actual o un código 2FA válido.' });
+            return;
+        }
+        setSecurityBusy(true);
+        try
+        {
+            const r = await rpDisableTwoFactor(securityPassword, securityCode.trim());
+            if(r?.success)
+            {
+                setSecurityCode('');
+                setSecurityPassword('');
+                await reloadSecurity();
+                setSecurityMsg({ type: 'ok', text: r.message || '2FA desactivado.' });
+            }
+            else
+            {
+                setSecurityMsg({ type: 'err', text: r?.error || 'No se pudo desactivar el 2FA.' });
+            }
+        }
+        catch (_)
+        {
+            setSecurityMsg({ type: 'err', text: 'Error de conexión con el servidor RP.' });
+        }
+        finally
+        {
+            setSecurityBusy(false);
+        }
+    }, [ securityBusy, securityCode, securityPassword, reloadSecurity ]);
+
     useEffect(() =>
     {
         if(!rpActive) return;
@@ -583,6 +756,21 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         else if(phoneApp === 'fishing')
         {
             rpGetFishing().then(r => { if(r?.success) setFishingData(r); }).catch(() => {});
+        }
+        else if(phoneApp === 'settings')
+        {
+            setSecurityLoading(true);
+            rpGetSecurity()
+                .then(r =>
+                {
+                    if(r?.success)
+                    {
+                        setSecurity(r);
+                        setSecurityEmail(r.email || r.pendingEmail || '');
+                    }
+                })
+                .catch(() => {})
+                .finally(() => setSecurityLoading(false));
         }
     }, [ rpActive, phoneOpen, phoneApp ]);
 
@@ -2351,6 +2539,125 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                             </button>
                                         </div>
                                         <div className="rp-set-auto-note">Se guarda automáticamente en este dispositivo.</div>
+                                    </fieldset>
+
+                                    <fieldset className="rp-set-prefs-box rp-set-security-box">
+                                        <legend>Seguridad del personaje</legend>
+
+                                        { securityLoading && <div className="rp-set-auto-note">Cargando estado de seguridad...</div> }
+
+                                        { securityMsg && (
+                                            <div className={ `rp-set-msg is-${ securityMsg.type }` }>{ securityMsg.text }</div>
+                                        ) }
+
+                                        <div className="rp-set-sec-status">
+                                            <span>Correo de recuperación</span>
+                                            <b>
+                                                { security?.emailVerified
+                                                    ? security?.email
+                                                    : (security?.email ? `${ security.email } (sin verificar)` : 'No configurado') }
+                                            </b>
+                                        </div>
+
+                                        { security?.pendingEmail && security.pendingEmail !== security.email && (
+                                            <div className="rp-set-auto-note">Pendiente de confirmar: { security.pendingEmail }</div>
+                                        ) }
+
+                                        <label className="rp-set-field-label" htmlFor="rp-security-email">Correo electrónico</label>
+                                        <input
+                                            id="rp-security-email"
+                                            className="rp-set-input"
+                                            type="email"
+                                            autoComplete="email"
+                                            maxLength={ 255 }
+                                            placeholder="tu@correo.com"
+                                            value={ securityEmail }
+                                            onChange={ e => setSecurityEmail(e.target.value) } />
+
+                                        <label className="rp-set-field-label" htmlFor="rp-security-password">Contraseña actual</label>
+                                        <input
+                                            id="rp-security-password"
+                                            className="rp-set-input"
+                                            type="password"
+                                            autoComplete="current-password"
+                                            placeholder="Contraseña actual"
+                                            value={ securityPassword }
+                                            onChange={ e => setSecurityPassword(e.target.value) } />
+
+                                        <button
+                                            type="button"
+                                            className="rp-phone-menu-btn"
+                                            disabled={ securityBusy }
+                                            onClick={ handleSecurityEmail }>
+                                            Verificar correo
+                                        </button>
+
+                                        <div className="rp-set-divider" />
+
+                                        <div className="rp-set-sec-status">
+                                            <span>Autenticación en dos pasos (2FA)</span>
+                                            <b>{ security?.mfaEnabled ? 'Activado' : 'Desactivado' }</b>
+                                        </div>
+
+                                        { !security?.mfaEnabled && !securitySetup && (
+                                            <button
+                                                type="button"
+                                                className="rp-phone-menu-btn"
+                                                disabled={ securityBusy }
+                                                onClick={ handleSecuritySetup2FA }>
+                                                Configurar 2FA
+                                            </button>
+                                        ) }
+
+                                        { securitySetup && (
+                                            <>
+                                                <img className="rp-set-qr" src={ securitySetup.qrDataUrl } alt="Código QR para configurar 2FA" />
+                                                <div className="rp-set-auto-note">Clave manual: <code>{ securitySetup.secret }</code></div>
+                                                <label className="rp-set-field-label" htmlFor="rp-security-code">Código de 6 dígitos</label>
+                                                <input
+                                                    id="rp-security-code"
+                                                    className="rp-set-input"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    maxLength={ 6 }
+                                                    placeholder="123456"
+                                                    value={ securityCode }
+                                                    onChange={ e => setSecurityCode(e.target.value.replace(/\D/g, '').slice(0, 6)) } />
+                                                <button
+                                                    type="button"
+                                                    className="rp-phone-menu-btn"
+                                                    disabled={ securityBusy }
+                                                    onClick={ handleSecurityEnable2FA }>
+                                                    Activar 2FA
+                                                </button>
+                                            </>
+                                        ) }
+
+                                        { security?.mfaEnabled && (
+                                            <>
+                                                <label className="rp-set-field-label" htmlFor="rp-security-disabled-code">Código 2FA (opcional)</label>
+                                                <input
+                                                    id="rp-security-disabled-code"
+                                                    className="rp-set-input"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    maxLength={ 6 }
+                                                    placeholder="123456"
+                                                    value={ securityCode }
+                                                    onChange={ e => setSecurityCode(e.target.value.replace(/\D/g, '').slice(0, 6)) } />
+                                                <button
+                                                    type="button"
+                                                    className="rp-phone-menu-btn is-danger"
+                                                    disabled={ securityBusy }
+                                                    onClick={ handleSecurityDisable2FA }>
+                                                    Desactivar 2FA
+                                                </button>
+                                            </>
+                                        ) }
+
+                                        <div className="rp-set-auto-note">
+                                            El correo solo se usa para recuperar la contraseña. El 2FA se pedirá al iniciar sesión en Habbten RP.
+                                        </div>
                                     </fieldset>
 
                                     <div className="rp-app-stack" style={ { marginTop: 10 } }>

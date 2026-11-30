@@ -262,6 +262,43 @@ export function dispatchRpFeedback(detail: { ok: boolean; message: string; state
     window.dispatchEvent(new CustomEvent('habbten-rp-action-feedback', { detail }));
 }
 
+export interface RpSecurityStatus
+{
+    success: boolean;
+    username?: string;
+    email?: string;
+    emailVerified?: boolean;
+    pendingEmail?: string;
+    mfaEnabled?: boolean;
+    error?: string;
+}
+
+export async function rpGetSecurity(): Promise<RpSecurityStatus>
+{
+    const res = await fetch('/api/rp/security', { credentials: 'include' });
+    return await res.json();
+}
+
+export async function rpRequestSecurityEmail(email: string, password: string): Promise<any>
+{
+    return await rpPost('/security/email', { email, password });
+}
+
+export async function rpSetupTwoFactor(password: string): Promise<any>
+{
+    return await rpPost('/security/2fa/setup', { password });
+}
+
+export async function rpEnableTwoFactor(password: string, code: string): Promise<any>
+{
+    return await rpPost('/security/2fa/enable', { password, code });
+}
+
+export async function rpDisableTwoFactor(password: string, code: string): Promise<any>
+{
+    return await rpPost('/security/2fa/disable', { password, code });
+}
+
 export async function rpPost(path: string, body: Record<string, any> = {}): Promise<any>
 {
     const res = await fetch(`/api/rp${ path }`, {
