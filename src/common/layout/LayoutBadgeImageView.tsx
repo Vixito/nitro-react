@@ -37,7 +37,10 @@ export const LayoutBadgeImageView: FC<LayoutBadgeImageViewProps> = props =>
 
         if(imageElement)
         {
-            newStyle.backgroundImage = `url(${ (isGroup) ? imageElement.src : GetConfiguration<string>('badge.asset.url').replace('%badgename%', badgeCode.toString())})`;
+            const rawUrl = GetConfiguration<string>('badge.asset.url').replace('%badgename%', badgeCode.toString());
+            const sep = rawUrl.includes('?') ? '&' : '?';
+            const badgeUrl = /^ADM(_HH[A-Z]{2})?$/i.test(String(badgeCode || '')) ? `${ rawUrl }${ sep }v=habbten2` : rawUrl;
+            newStyle.backgroundImage = `url(${ (isGroup) ? imageElement.src : badgeUrl })`;
             newStyle.width = imageElement.width;
             newStyle.height = imageElement.height;
 
