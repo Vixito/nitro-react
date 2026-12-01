@@ -1393,6 +1393,10 @@ body.habbten-rp-client .nitro-avatar-editor {
     justify-content: space-between;
     font-size: 10.5px;
     font-weight: 700;
+    cursor: grab;
+    touch-action: none;
+
+    &:active { cursor: grabbing; }
     color: #e5e7eb;
     flex-shrink: 0;
 }
@@ -2084,10 +2088,12 @@ body.habbten-rp-client .nitro-avatar-editor {
 .rp-cam-body {
     flex: 1;
     min-height: 0;
+    overflow: hidden;
     padding: 12px 12px 10px;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 10px;
 }
 
@@ -3895,6 +3901,10 @@ body.habbten-rp-client .nitro-avatar-editor {
             width: min(312px, 92vw);
             height: min(540px, 84dvh);
             max-height: none;
+
+            &.has-pos {
+                transform: none;
+            }
         }
 
         .rp-catalog-win,
@@ -4069,7 +4079,7 @@ body.habbten-rp-client .nitro-avatar-editor {
             gap: 8px;
         }
 
-        /* ---------- Celular: siempre vertical, escalado para caber en el alto ---------- */
+        /* ---------- Celular: siempre vertical, arrastrable y escalado para caber en el alto ---------- */
         .rp-phone-device {
             left: 50%;
             top: 50%;
@@ -4079,6 +4089,43 @@ body.habbten-rp-client .nitro-avatar-editor {
             max-height: none;
             transform: translate(-50%, -50%) scale(var(--rp-phone-fit, 0.8));
             transform-origin: center center;
+
+            &.has-pos {
+                transform: scale(var(--rp-phone-fit, 0.8));
+                transform-origin: top left;
+            }
+        }
+
+        /* Cámara del celular en alto reducido (450px): visor, zoom y disparador sin solaparse */
+        .rp-cam-body {
+            padding: 6px 10px;
+            gap: 5px;
+            justify-content: center;
+        }
+
+        .rp-cam-frame-outer {
+            width: 196px;
+            height: 196px;
+            padding: 4px;
+        }
+
+        .rp-cam-room-name {
+            font-size: 11px;
+            line-height: 1.15;
+        }
+
+        .rp-cam-zoom-row {
+            font-size: 10.5px;
+            gap: 8px;
+        }
+
+        .rp-cam-shutter-bar {
+            height: 58px;
+        }
+
+        .rp-cam-shutter-btn {
+            width: 44px;
+            height: 44px;
         }
 
         /* ---------- Catálogo / Inventario / Ayuda / Perfil / Comandos ---------- */

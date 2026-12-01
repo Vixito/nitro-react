@@ -1078,16 +1078,17 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         });
     });
 
-    // Arrastrar el celular desde la barra superior (al lado del botón cerrar)
+    // Arrastrar el celular desde la barra superior o barra de estado (funciona en escritorio y táctil móvil)
     const onPhoneDragStart = (e: PointerEvent<HTMLDivElement>) =>
     {
-        if(isMobile) return;
         const target = e.target as HTMLElement | null;
         if(target && target.closest('button')) return;
         const dev = phoneDeviceRef.current;
         if(!dev) return;
+        e.preventDefault();
         const rect = dev.getBoundingClientRect();
-        e.currentTarget.setPointerCapture(e.pointerId);
+        try { e.currentTarget.setPointerCapture(e.pointerId); }
+        catch (_) {}
         phoneDragOffsetRef.current = { dx: e.clientX - rect.left, dy: e.clientY - rect.top };
         setPhonePos({ x: rect.left, y: rect.top });
         setIsDraggingPhone(true);
@@ -1097,17 +1098,27 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
     {
         if(!isDraggingPhone) return;
         const dev = phoneDeviceRef.current;
-        const w = dev ? dev.offsetWidth : 294;
-        const h = dev ? dev.offsetHeight : 552;
-        const maxX = Math.max(8, window.innerWidth - w - 8);
-        const maxY = Math.max(8, window.innerHeight - h - 8);
-        const nextX = Math.max(8, Math.min(maxX, e.clientX - phoneDragOffsetRef.current.dx));
-        const nextY = Math.max(8, Math.min(maxY, e.clientY - phoneDragOffsetRef.current.dy));
+        const fit = isMobile ? phoneFitRef.current : 1;
+        const w = (dev ? dev.offsetWidth : 294) * fit;
+        const h = (dev ? dev.offsetHeight : (isMobile ? 450 : 552)) * fit;
+        const pad = isMobile ? 4 : 8;
+        const maxX = Math.max(pad, window.innerWidth - w - pad);
+        const maxY = Math.max(pad, window.innerHeight - h - pad);
+        const nextX = Math.max(pad, Math.min(maxX, e.clientX - phoneDragOffsetRef.current.dx));
+        const nextY = Math.max(pad, Math.min(maxY, e.clientY - phoneDragOffsetRef.current.dy));
         setPhonePos({ x: nextX, y: nextY });
     };
 
-    const onPhoneDragEnd = () =>
+    const onPhoneDragEnd = (e?: PointerEvent<HTMLDivElement>) =>
     {
+        if(e)
+        {
+            try
+            {
+                if(e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+            }
+            catch (_) {}
+        }
         if(isDraggingPhone) setIsDraggingPhone(false);
     };
 
@@ -2022,10 +2033,11 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
             { phoneOpen && (
                 <section
                     ref={ phoneDeviceRef }
-                    className={ `rp-phone-device ${ isDraggingPhone ? 'is-dragging' : '' }` }
-                    style={ isMobile
-                        ? ({ '--rp-phone-fit': phoneFit } as CSSProperties)
-                        : (phonePos ? { left: phonePos.x, top: phonePos.y, bottom: 'auto' } : undefined) }
+                    className={ `rp-phone-device ${ isDraggingPhone ? 'is-dragging' : '' } ${ phonePos ? 'has-pos' : '' }` }
+                    style={ ({
+                        ...(isMobile ? { '--rp-phone-fit': phoneFit } : {}),
+                        ...(phonePos ? { left: phonePos.x, top: phonePos.y, bottom: 'auto' } : {})
+                    }) as CSSProperties }
                     aria-label="Celular Habbten RP">
                     <div
                         className="rp-phone-top-bezel"
@@ -2042,7 +2054,13 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                     </div>
 
                     <div className="rp-phone-screen">
-                        <div className="rp-phone-statusbar">
+                        <div
+                            className="rp-phone-statusbar"
+                            title="Arrastra para mover el celular"
+                            onPointerDown={ onPhoneDragStart }
+                            onPointerMove={ onPhoneDragMove }
+                            onPointerUp={ onPhoneDragEnd }
+                            onPointerCancel={ onPhoneDragEnd }>
                             <span className="rp-sb-carrier">Habbten RP</span>
                             <span className="rp-sb-time">{ formatLocalTime24(nowClock) }</span>
                             <span className="rp-sb-battery" title="Batería 100%">
