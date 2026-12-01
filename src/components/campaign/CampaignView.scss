@@ -50,6 +50,14 @@
         image-rendering: pixelated;
     }
 
+    .advent-mini-gift-img {
+        width: 30px;
+        height: 34px;
+        object-fit: contain;
+        image-rendering: pixelated;
+        display: block;
+    }
+
     .advent-header-copy {
         flex: 1;
         min-width: 0;
@@ -242,17 +250,30 @@
 
     .advent-sprite-stage {
         position: relative;
-        width: 56px;
-        height: 52px;
+        width: 76px;
+        height: 56px;
         display: flex;
         align-items: center;
         justify-content: center;
-        overflow: hidden;
+        overflow: visible;
+        flex-shrink: 0;
+    }
+
+    .advent-gift-img {
+        max-width: 52px;
+        max-height: 54px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        image-rendering: pixelated;
+        display: block;
+        flex-shrink: 0;
     }
 
     .advent-gift-sprite {
         transform: scale(0.62);
         transform-origin: center;
+        flex-shrink: 0;
         image-rendering: pixelated;
     }
 
@@ -288,8 +309,20 @@
     .advent-opened-box {
         transform: scale(0.55);
         transform-origin: center;
-        opacity: 0.45;
+        flex-shrink: 0;
+        opacity: 0.85;
         image-rendering: pixelated;
+    }
+
+    .advent-opened-box-img {
+        width: 72px;
+        height: auto;
+        max-height: 52px;
+        object-fit: contain;
+        image-rendering: pixelated;
+        display: block;
+        flex-shrink: 0;
+        opacity: 0.92;
     }
 
     .advent-unlocked-prize {
@@ -298,6 +331,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        padding-bottom: 4px;
+        pointer-events: none;
     }
 
     .advent-day-status {

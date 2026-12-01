@@ -6,6 +6,9 @@ import ducketIconImg from '../../assets/images/eras/flash2012/purse/ducket_icon.
 import iconBonusBagImg from '../../assets/images/eras/flash2012/streak/icon_bonusbag_habbo.png';
 import iconDiamondHabboImg from '../../assets/images/eras/flash2012/streak/icon_diamond_habbo.png';
 import lockedCircleBg from '../../assets/images/campaign/locked_bg.png';
+import availableGiftImg from '../../assets/images/campaign/available.png';
+import unavailableGiftImg from '../../assets/images/campaign/unavailable.png';
+import openedGiftBoxImg from '../../assets/images/campaign/campaign_opened.png';
 import roomLockedIcon from '../../assets/images/navigator/icons/room_locked.png';
 
 export interface AdventCalendarDay
@@ -102,8 +105,8 @@ export const CalendarView: FC<CalendarViewProps> = props =>
         if(dayObj.state === 'unlocked')
         {
             return (
-                <div className="advent-sprite-stage">
-                    <div className="campaign-spritesheet campaign-opened advent-opened-box" />
+                <div className="advent-sprite-stage is-opened">
+                    <img src={ openedGiftBoxImg } alt="" className="advent-opened-box-img" />
                     <div className="advent-unlocked-prize">{ renderClaimedRewardIcon(dayObj) }</div>
                 </div>
             );
@@ -112,7 +115,7 @@ export const CalendarView: FC<CalendarViewProps> = props =>
         {
             return (
                 <div className="advent-sprite-stage">
-                    <Base className="campaign-spritesheet available advent-gift-sprite" />
+                    <img src={ availableGiftImg } alt="Regalo disponible" className="advent-gift-img" />
                 </div>
             );
         }
@@ -120,7 +123,7 @@ export const CalendarView: FC<CalendarViewProps> = props =>
         {
             return (
                 <div className="advent-sprite-stage">
-                    <Base className="campaign-spritesheet unavailable advent-gift-sprite" />
+                    <img src={ unavailableGiftImg } alt="Regalo expirado" className="advent-gift-img" />
                 </div>
             );
         }
@@ -194,7 +197,7 @@ export const CalendarView: FC<CalendarViewProps> = props =>
             <NitroCardContentView className="advent-calendar-content text-black">
                 <div className="advent-header-box">
                     <div className="advent-header-icon">
-                        <Base className="campaign-spritesheet available advent-mini-gift" />
+                        <img src={ availableGiftImg } alt="" className="advent-mini-gift-img" />
                     </div>
                     <div className="advent-header-copy">
                         <div className="advent-header-title">Navidad 2026 en Habbten</div>
