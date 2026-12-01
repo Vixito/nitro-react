@@ -471,24 +471,42 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
             if(json && json.success)
             {
                 const nextLocSlug = String(json.character?.current_location || '');
+                const homeRoomId = Number(json.character?.home_room_id || 0);
                 const targetLoc = (json.locations || []).find(l => l.slug === nextLocSlug) || (json.locations || [])[0];
+                const nextRoomId = (nextLocSlug === 'home' && homeRoomId > 0)
+                    ? homeRoomId
+                    : Number(targetLoc?.room_id || homeRoomId || 0);
+                // Al iniciar sesión en RP, la sala personal (home_room_id) actúa siempre como recibidor
+                const initialRoomId = homeRoomId > 0 ? homeRoomId : nextRoomId;
 
-                if(!initialRoomEnteredRef.current && targetLoc && targetLoc.room_id > 0)
+                if(!initialRoomEnteredRef.current && initialRoomId > 0)
                 {
                     initialRoomEnteredRef.current = true;
-                    setTimeout(() =>
+                    let attempts = 0;
+                    const tryEnterInitialRoom = () =>
                     {
-                        if(!GetRoomSession()?.roomId)
+                        attempts++;
+                        let ready = false;
+                        try { ready = (GetSessionDataManager()?.userId || 0) > 0; }
+                        catch (_) { ready = false; }
+
+                        if(ready)
                         {
-                            CreateRoomSession(targetLoc.room_id);
+                            if(!GetRoomSession()?.roomId)
+                            {
+                                CreateRoomSession(initialRoomId);
+                            }
+                            return;
                         }
-                    }, 1800);
+                        if(attempts < 40) setTimeout(tryEnterInitialRoom, 350);
+                    };
+                    setTimeout(tryEnterInitialRoom, 600);
                 }
                 else if(nextLocSlug && lastServerLocRef.current && nextLocSlug !== lastServerLocRef.current)
                 {
-                    if(targetLoc && targetLoc.room_id > 0 && GetRoomSession()?.roomId !== targetLoc.room_id)
+                    if(nextRoomId > 0 && GetRoomSession()?.roomId !== nextRoomId)
                     {
-                        CreateRoomSession(targetLoc.room_id);
+                        CreateRoomSession(nextRoomId);
                     }
                 }
                 if(nextLocSlug) lastServerLocRef.current = nextLocSlug;

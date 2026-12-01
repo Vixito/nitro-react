@@ -1373,25 +1373,55 @@ body.is-mobile-ui .nitro-card .layout-grid-item.unseen:not(.active) {
     background-color: rgba(25, 135, 84, 0.4) !important;
 }
 
-// ── Tablón de anuncios 2012 en móvil: una sola columna y sin desbordes ──
+// ── Tablón de anuncios adaptado a móvil (landscape 2 columnas + portrait 1 columna, barra fija) ──
 body.is-mobile-ui .bulletin-board-window {
-    width: 100% !important;
-    max-width: calc(100vw - 12px) !important;
-    max-height: calc(100dvh - 90px) !important;
-    padding: 5px 6px 7px !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
+    width: min(680px, calc(100vw - 16px)) !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100dvh - 76px - env(safe-area-inset-bottom)) !important;
+    padding: 5px 6px 6px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
     box-sizing: border-box !important;
-    -webkit-overflow-scrolling: touch !important;
+
+    .bulletin-titlebar {
+        flex-shrink: 0 !important;
+        height: 28px !important;
+        margin-bottom: 4px !important;
+
+        .bulletin-title-text {
+            font-size: 10px !important;
+        }
+
+        .bulletin-close-btn {
+            width: 26px !important;
+            height: 26px !important;
+            min-width: 26px !important;
+            min-height: 26px !important;
+
+            .bulletin-close-ico {
+                width: 14px !important;
+                height: 14px !important;
+            }
+        }
+    }
 
     .bulletin-cork-body {
-        grid-template-columns: 1fr !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+        overscroll-behavior: contain !important;
+        grid-template-columns: minmax(0, 1fr) 216px !important;
+        align-items: start !important;
         gap: 8px !important;
         padding: 8px !important;
     }
 
     .bulletin-left-col {
         gap: 8px !important;
+        min-width: 0 !important;
     }
 
     .bulletin-right-col {
@@ -1401,7 +1431,21 @@ body.is-mobile-ui .bulletin-board-window {
 
     .bulletin-welcome-card {
         min-height: 0 !important;
-        padding: 10px 12px !important;
+        padding: 8px 10px !important;
+
+        .bulletin-welcome-hi {
+            font-size: 14px !important;
+            margin-bottom: 4px !important;
+        }
+
+        p {
+            font-size: 11px !important;
+            margin-bottom: 4px !important;
+        }
+
+        .bulletin-welcome-sub {
+            font-size: 10.5px !important;
+        }
     }
 
     .bulletin-note {
@@ -1423,11 +1467,51 @@ body.is-mobile-ui .bulletin-board-window {
         }
     }
 
+    .bulletin-advent-card {
+        padding: 7px 8px !important;
+        gap: 8px !important;
+
+        .bulletin-advent-badge {
+            width: 40px !important;
+            min-width: 40px !important;
+            height: 42px !important;
+
+            .bulletin-advent-badge-day {
+                font-size: 18px !important;
+            }
+        }
+
+        .bulletin-advent-title {
+            font-size: 11.5px !important;
+        }
+
+        .bulletin-advent-desc {
+            font-size: 10px !important;
+        }
+    }
+
     .bulletin-article-reader {
         max-height: none !important;
+        padding: 10px !important;
     }
 
     .bulletin-cal-grid-wrap {
         margin: 0 6px 6px 6px !important;
+
+        .bulletin-cal-cell {
+            height: 22px !important;
+            min-height: 22px !important;
+        }
+    }
+
+    .bulletin-day-card {
+        margin: 0 6px !important;
+        min-height: 86px !important;
+    }
+
+    @media (max-width: 580px) {
+        .bulletin-cork-body {
+            grid-template-columns: 1fr !important;
+        }
     }
 }

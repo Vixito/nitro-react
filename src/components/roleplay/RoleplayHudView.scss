@@ -219,6 +219,7 @@ body.habbten-rp-client {
 
 .rp-infostand-badges-col {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 7px;
@@ -232,16 +233,18 @@ body.habbten-rp-client {
 
 .rp-infostand-badges-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
 }
 
 .rp-infostand-badge-slot {
-    width: 52px;
-    height: 52px;
+    width: 100%;
+    max-width: 52px;
+    aspect-ratio: 1 / 1;
     background: #232529;
     border: 1px solid #4c515a;
     border-radius: 6px;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -3942,11 +3945,48 @@ body.habbten-rp-client .nitro-avatar-editor {
 
         .rp-furni-infostand,
         .rp-infostand-card {
-            width: 232px;
+            width: 244px;
             max-height: calc(100dvh - 72px);
             overflow-y: auto;
+            overflow-x: hidden;
             overscroll-behavior: contain;
             -webkit-overflow-scrolling: touch;
+        }
+
+        .rp-infostand-body {
+            padding: 8px 10px 10px;
+            gap: 6px;
+        }
+
+        .rp-infostand-main {
+            gap: 10px;
+        }
+
+        .rp-infostand-stage {
+            width: 96px;
+            height: 168px;
+        }
+
+        .rp-infostand-tile {
+            bottom: 16px;
+            width: 42px;
+            height: 42px;
+        }
+
+        .rp-infostand-avatar {
+            margin-bottom: 10px;
+        }
+
+        .rp-infostand-badges-col {
+            gap: 5px;
+        }
+
+        .rp-infostand-badges-grid {
+            gap: 6px;
+        }
+
+        .rp-infostand-badge-slot {
+            max-width: 46px;
         }
     }
 

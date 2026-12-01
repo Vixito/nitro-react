@@ -2,6 +2,7 @@ import { NitroSettingsEvent, RoomObjectCategory, RoomUnitWalkComposer, UserSetti
 import { FC, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ChatMessageTypeEnum, CreateLinkEvent, DispatchMainEvent, GetRoomEngine, GetRoomSession, GetSessionDataManager, GetUserProfile, MessengerIconState, OpenMessengerChat, SendMessageComposer, TryVisitRoom, VisitDesktop } from '../../api';
 import iconAchievements from '../../assets/images/eras/flash2012/memenu/achievements_color.png';
+import iconAnnouncements from '../../assets/images/eras/flash2012/memenu/announcements_color.png';
 import iconClothes from '../../assets/images/eras/flash2012/memenu/clothes_color.png';
 import iconProfile from '../../assets/images/eras/flash2012/memenu/profile_color.png';
 import iconRooms from '../../assets/images/eras/flash2012/memenu/rooms_color.png';
@@ -366,10 +367,6 @@ export const MobileHudView: FC<MobileHudViewProps> = props =>
                         <span className="hmob-menu-ico"><img src={ isSoundActive ? iconSoundOn : iconSoundOff } alt="" /></span>
                         <span>{ isSoundActive ? 'Silenciar Sonido' : 'Activar Sonido' }</span>
                     </button>
-                    <button type="button" onClick={ () => { closePopovers(); CreateLinkEvent('games/toggle'); } }>
-                        <span className="hmob-menu-ico"><img src={ iconGame } alt="" /></span>
-                        <span>Game Center</span>
-                    </button>
                     <button
                         type="button"
                         onClick={ () =>
@@ -515,9 +512,9 @@ export const MobileHudView: FC<MobileHudViewProps> = props =>
                         <span>Recompensas</span>
                         { getTotalUnseen > 0 && <em className="hmob-mini-badge">{ getTotalUnseen }</em> }
                     </button>
-                    <button type="button" onClick={ () => { closePopovers(); CreateLinkEvent('games/toggle'); } }>
-                        <span className="hmob-menu-ico"><img src={ iconGame } alt="" /></span>
-                        <span>Game Center</span>
+                    <button type="button" onClick={ () => { closePopovers(); CreateLinkEvent('bulletin/toggle'); } }>
+                        <span className="hmob-menu-ico"><img src={ iconAnnouncements } alt="" /></span>
+                        <span>Anuncios</span>
                     </button>
                     <button type="button" onClick={ () => { closePopovers(); CreateLinkEvent('battlepass/toggle'); } }>
                         <span className="hmob-menu-ico"><img src={ iconTalents } alt="" /></span>

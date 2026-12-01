@@ -36,6 +36,8 @@ export interface RpCharacter
     equipped_weapon: string;
     active_vehicle: string;
     current_location: string;
+    home_room_id?: number;
+    citizen_id?: number;
     kills: number;
     deaths: number;
     arrests: number;
