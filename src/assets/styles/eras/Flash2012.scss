@@ -7319,6 +7319,24 @@ body[data-era="flash2012"] {
                     color: #0b6ea8 !important;
                     text-decoration: underline !important;
                 }
+
+                img {
+                    display: block !important;
+                    max-width: 100% !important;
+                    height: auto !important;
+                    margin: 6px 0 !important;
+                    border-radius: 4px !important;
+                }
+
+                figure {
+                    margin: 6px 0 !important;
+                }
+
+                figcaption {
+                    margin-top: 3px !important;
+                    font-size: 10.5px !important;
+                    color: #555555 !important;
+                }
             }
         }
 

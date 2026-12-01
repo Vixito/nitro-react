@@ -49,7 +49,8 @@ const ARTICLES_PER_PAGE = 3;
 // salvo los enlaces http(s)/mailto, evitando scripts o estilos inyectados.
 const ALLOWED_HTML_TAGS = new Set([
     'p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'ul', 'ol', 'li',
-    'h1', 'h2', 'h3', 'h4', 'blockquote', 'a', 'span', 'div'
+    'h1', 'h2', 'h3', 'h4', 'blockquote', 'a', 'span', 'div',
+    'img', 'figure', 'figcaption'
 ]);
 const BLOCKED_HTML_TAGS = new Set([
     'script', 'style', 'iframe', 'object', 'embed', 'link', 'meta',
@@ -75,6 +76,15 @@ function sanitizeHtmlNode(node: Node): string
     const tag = element.tagName.toLowerCase();
 
     if(BLOCKED_HTML_TAGS.has(tag)) return '';
+
+    if(tag === 'img')
+    {
+        const src = safeImageUrl(element.getAttribute('src') || '');
+
+        if(!src) return '';
+
+        return `<img src="${ escapeHtml(src) }" alt="${ escapeHtml(element.getAttribute('alt') || '') }" />`;
+    }
 
     const inner = Array.from(element.childNodes).map(sanitizeHtmlNode).join('');
 
