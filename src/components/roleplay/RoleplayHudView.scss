@@ -233,14 +233,13 @@ body.habbten-rp-client {
 
 .rp-infostand-badges-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, 52px);
     gap: 7px;
 }
 
 .rp-infostand-badge-slot {
-    width: 100%;
-    max-width: 52px;
-    aspect-ratio: 1 / 1;
+    width: 52px;
+    height: 52px;
     background: #232529;
     border: 1px solid #4c515a;
     border-radius: 6px;
@@ -3941,12 +3940,15 @@ body.habbten-rp-client .nitro-avatar-editor {
         .nitro-infostand-container {
             bottom: 8px !important;
             right: 8px !important;
+            max-width: min(274px, calc(100vw - 16px)) !important;
+            width: auto !important;
         }
 
         .rp-furni-infostand,
         .rp-infostand-card {
-            width: 244px;
-            max-height: calc(100dvh - 72px);
+            width: 274px !important;
+            max-width: calc(100vw - 16px) !important;
+            max-height: calc(100dvh - 70px);
             overflow-y: auto;
             overflow-x: hidden;
             overscroll-behavior: contain;
@@ -3954,39 +3956,41 @@ body.habbten-rp-client .nitro-avatar-editor {
         }
 
         .rp-infostand-body {
-            padding: 8px 10px 10px;
-            gap: 6px;
+            padding: 10px 12px 12px;
+            gap: 8px;
         }
 
         .rp-infostand-main {
-            gap: 10px;
+            gap: 12px;
         }
 
         .rp-infostand-stage {
-            width: 96px;
-            height: 168px;
+            width: 106px;
+            height: 186px;
         }
 
         .rp-infostand-tile {
-            bottom: 16px;
-            width: 42px;
-            height: 42px;
+            bottom: 18px;
+            width: 46px;
+            height: 46px;
         }
 
         .rp-infostand-avatar {
-            margin-bottom: 10px;
+            margin-bottom: 12px;
         }
 
         .rp-infostand-badges-col {
-            gap: 5px;
+            gap: 7px;
         }
 
         .rp-infostand-badges-grid {
-            gap: 6px;
+            grid-template-columns: repeat(2, 52px);
+            gap: 7px;
         }
 
         .rp-infostand-badge-slot {
-            max-width: 46px;
+            width: 52px;
+            height: 52px;
         }
     }
 

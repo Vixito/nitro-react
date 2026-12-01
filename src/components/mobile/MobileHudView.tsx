@@ -2,7 +2,7 @@ import { NitroSettingsEvent, RoomObjectCategory, RoomUnitWalkComposer, UserSetti
 import { FC, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ChatMessageTypeEnum, CreateLinkEvent, DispatchMainEvent, GetRoomEngine, GetRoomSession, GetSessionDataManager, GetUserProfile, MessengerIconState, OpenMessengerChat, SendMessageComposer, TryVisitRoom, VisitDesktop } from '../../api';
 import iconAchievements from '../../assets/images/eras/flash2012/memenu/achievements_color.png';
-import iconAnnouncements from '../../assets/images/eras/flash2012/memenu/announcements_color.png';
+import iconAnnouncements from '../../assets/images/toolbar/icons/me-menu/announcements_color.png';
 import iconClothes from '../../assets/images/eras/flash2012/memenu/clothes_color.png';
 import iconProfile from '../../assets/images/eras/flash2012/memenu/profile_color.png';
 import iconRooms from '../../assets/images/eras/flash2012/memenu/rooms_color.png';
