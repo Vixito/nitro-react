@@ -1372,3 +1372,62 @@ body.is-mobile-ui {
 body.is-mobile-ui .nitro-card .layout-grid-item.unseen:not(.active) {
     background-color: rgba(25, 135, 84, 0.4) !important;
 }
+
+// ── Tablón de anuncios 2012 en móvil: una sola columna y sin desbordes ──
+body.is-mobile-ui .bulletin-board-window {
+    width: 100% !important;
+    max-width: calc(100vw - 12px) !important;
+    max-height: calc(100dvh - 90px) !important;
+    padding: 5px 6px 7px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+    -webkit-overflow-scrolling: touch !important;
+
+    .bulletin-cork-body {
+        grid-template-columns: 1fr !important;
+        gap: 8px !important;
+        padding: 8px !important;
+    }
+
+    .bulletin-left-col {
+        gap: 8px !important;
+    }
+
+    .bulletin-right-col {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .bulletin-welcome-card {
+        min-height: 0 !important;
+        padding: 10px 12px !important;
+    }
+
+    .bulletin-note {
+        display: none !important;
+    }
+
+    .bulletin-news-panel {
+        padding: 8px 9px 7px !important;
+    }
+
+    .bulletin-news-card {
+        padding: 7px !important;
+        gap: 8px !important;
+
+        .bulletin-news-thumb {
+            width: 52px !important;
+            height: 52px !important;
+            min-width: 52px !important;
+        }
+    }
+
+    .bulletin-article-reader {
+        max-height: none !important;
+    }
+
+    .bulletin-cal-grid-wrap {
+        margin: 0 6px 6px 6px !important;
+    }
+}
