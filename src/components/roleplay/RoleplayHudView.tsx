@@ -397,7 +397,7 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         {
             const w = window.innerWidth;
             const h = window.innerHeight;
-            const fit = (w > h) ? Math.max(0.5, Math.min(1, (h - 12) / 450)) : 1;
+            const fit = (w > h) ? Math.max(0.5, Math.min(1, (h - 10) / 520)) : 1;
 
             phoneFitRef.current = fit;
             setPhoneFit(fit);
@@ -1100,7 +1100,7 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         const dev = phoneDeviceRef.current;
         const fit = isMobile ? phoneFitRef.current : 1;
         const w = (dev ? dev.offsetWidth : 294) * fit;
-        const h = (dev ? dev.offsetHeight : (isMobile ? 450 : 552)) * fit;
+        const h = (dev ? dev.offsetHeight : (isMobile ? 520 : 552)) * fit;
         const pad = isMobile ? 4 : 8;
         const maxX = Math.max(pad, window.innerWidth - w - pad);
         const maxY = Math.max(pad, window.innerHeight - h - pad);
