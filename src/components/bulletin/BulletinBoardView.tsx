@@ -1,6 +1,6 @@
 import { ILinkEventTracker } from '@nitrots/nitro-renderer';
-import { FC, useCallback, useEffect, useState } from 'react';
-import { AddEventLinkTracker, GetSessionDataManager, RemoveLinkEventTracker } from '../../api';
+import { FC, Fragment, useCallback, useEffect, useState } from 'react';
+import { AddEventLinkTracker, CreateLinkEvent, GetSessionDataManager, RemoveLinkEventTracker } from '../../api';
 import { DraggableWindow, DraggableWindowPosition } from '../../common';
 import noteBlueImg from '../../assets/images/eras/flash2012/bulletin/note_blue.png';
 import notePinkImg from '../../assets/images/eras/flash2012/bulletin/note_pink.png';
@@ -44,6 +44,101 @@ const MONTH_NAMES_ES = [
 const DAY_NAMES_ES = [ 'Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado' ];
 const ARTICLES_PER_PAGE = 3;
 
+// El CMS guarda los artículos con HTML (párrafos, negritas, enlaces…).
+// Se permite un subconjunto seguro de etiquetas y se elimina cualquier atributo
+// salvo los enlaces http(s)/mailto, evitando scripts o estilos inyectados.
+const ALLOWED_HTML_TAGS = new Set([
+    'p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'ul', 'ol', 'li',
+    'h1', 'h2', 'h3', 'h4', 'blockquote', 'a', 'span', 'div'
+]);
+const BLOCKED_HTML_TAGS = new Set([
+    'script', 'style', 'iframe', 'object', 'embed', 'link', 'meta',
+    'form', 'input', 'button', 'textarea', 'select', 'svg', 'math'
+]);
+
+function escapeHtml(value: string): string
+{
+    return value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function sanitizeHtmlNode(node: Node): string
+{
+    if(node.nodeType === Node.TEXT_NODE) return escapeHtml(node.textContent || '');
+    if(node.nodeType !== Node.ELEMENT_NODE) return '';
+
+    const element = node as HTMLElement;
+    const tag = element.tagName.toLowerCase();
+
+    if(BLOCKED_HTML_TAGS.has(tag)) return '';
+
+    const inner = Array.from(element.childNodes).map(sanitizeHtmlNode).join('');
+
+    if(!ALLOWED_HTML_TAGS.has(tag)) return inner;
+    if(tag === 'br') return '<br />';
+
+    if(tag === 'a')
+    {
+        const href = (element.getAttribute('href') || '').trim();
+
+        if(!/^(https?:\/\/|mailto:)/i.test(href)) return inner;
+
+        return `<a href="${ escapeHtml(href) }" target="_blank" rel="noopener noreferrer">${ inner }</a>`;
+    }
+
+    return `<${ tag }>${ inner }</${ tag }>`;
+}
+
+function sanitizeBulletinHtml(html: string): string
+{
+    if(!html) return '';
+    if(typeof window === 'undefined' || typeof DOMParser === 'undefined') return '';
+
+    try
+    {
+        const doc = new DOMParser().parseFromString(`<div id="bulletin-root">${ html }</div>`, 'text/html');
+        const root = doc.getElementById('bulletin-root');
+
+        if(!root) return '';
+
+        return Array.from(root.childNodes).map(sanitizeHtmlNode).join('');
+    }
+    catch
+    {
+        return '';
+    }
+}
+
+function stripBulletinHtml(html: string): string
+{
+    if(!html) return '';
+    if(typeof window === 'undefined' || typeof DOMParser === 'undefined') return html;
+
+    try
+    {
+        const doc = new DOMParser().parseFromString(`<div id="bulletin-root">${ html }</div>`, 'text/html');
+        return (doc.getElementById('bulletin-root')?.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+    catch
+    {
+        return html;
+    }
+}
+
+function safeImageUrl(value: string): string
+{
+    const url = String(value || '').trim();
+
+    if(/^(https?:\/\/|\/)/i.test(url)) return url;
+    if(/^data:image\/(png|jpe?g|gif|webp);base64,/i.test(url)) return url;
+
+    return '';
+}
+
 function formatArticleDate(unixSec: number): string
 {
     const d = new Date(unixSec * 1000);
@@ -53,6 +148,23 @@ function formatArticleDate(unixSec: number): string
     return `${ dd }-${ mm }-${ yyyy }`;
 }
 
+const AdventCalendarCard: FC<{ onOpen: () => void }> = ({ onOpen }) => (
+    <div className="bulletin-advent-card">
+        <div className="bulletin-advent-badge" aria-hidden="true">
+            <span className="bulletin-advent-badge-top">DIC</span>
+            <span className="bulletin-advent-badge-day">25</span>
+        </div>
+        <div className="bulletin-advent-content">
+            <div className="bulletin-advent-kicker">Evento de diciembre</div>
+            <div className="bulletin-advent-title">Calendario de Adviento 2026</div>
+            <div className="bulletin-advent-desc">Del 1 al 25 de diciembre. Abre tu regalo diario: créditos, píxeles, diamantes y rares.</div>
+            <button type="button" className="bulletin-advent-btn" onClick={ onOpen }>
+                Abrir calendario
+            </button>
+        </div>
+    </div>
+);
+
 export const BulletinBoardView: FC<{}> = () =>
 {
     const [ isVisible, setIsVisible ] = useState(false);
@@ -60,6 +172,12 @@ export const BulletinBoardView: FC<{}> = () =>
     const [ selectedDay, setSelectedDay ] = useState<number>(new Date().getDate());
     const [ page, setPage ] = useState<number>(1);
     const [ activeArticle, setActiveArticle ] = useState<BulletinArticle | null>(null);
+
+    const openAdventCalendar = useCallback(() =>
+    {
+        setIsVisible(false);
+        CreateLinkEvent('openView/calendar');
+    }, []);
 
     const loadBulletin = useCallback(async () =>
     {
@@ -204,34 +322,45 @@ export const BulletinBoardView: FC<{}> = () =>
                                     <button type="button" className="bulletin-back-btn" onClick={ () => setActiveArticle(null) }>
                                         ← Volver a noticias
                                     </button>
-                                    <div className="bulletin-reader-title">{ activeArticle.title }</div>
+                                    <div className="bulletin-reader-title">{ stripBulletinHtml(activeArticle.title) }</div>
                                     <div className="bulletin-reader-date">{ formatArticleDate(activeArticle.createdAt) }</div>
-                                    <div className="bulletin-reader-body">{ activeArticle.fullStory }</div>
+                                    <div
+                                        className="bulletin-reader-body"
+                                        dangerouslySetInnerHTML={ { __html: sanitizeBulletinHtml(activeArticle.fullStory) } }
+                                    />
                                 </div>
                             ) : (
                                 <>
                                     <div className="bulletin-news-list">
-                                        { pageArticles.map(article => (
-                                            <div key={ article.id } className="bulletin-news-card">
-                                                <div
-                                                    className="bulletin-news-thumb"
-                                                    style={ { backgroundImage: `url('${ article.image }')` } }
-                                                />
-                                                <div className="bulletin-news-content">
-                                                    <div className="bulletin-news-title">{ article.title }</div>
-                                                    <div className="bulletin-news-excerpt">{ article.shortStory }</div>
-                                                    <div className="bulletin-news-meta">
-                                                        <span>{ formatArticleDate(article.createdAt) }</span>
-                                                        <button
-                                                            type="button"
-                                                            className="bulletin-read-link"
-                                                            onClick={ () => setActiveArticle(article) }
-                                                        >
-                                                            Leer artículo
-                                                        </button>
+                                        { currentPage === 1 && pageArticles.length === 0 && (
+                                            <AdventCalendarCard onOpen={ openAdventCalendar } />
+                                        ) }
+                                        { pageArticles.map((article, index) => (
+                                            <Fragment key={ article.id }>
+                                                <div className="bulletin-news-card">
+                                                    <div
+                                                        className="bulletin-news-thumb"
+                                                        style={ safeImageUrl(article.image) ? { backgroundImage: `url('${ safeImageUrl(article.image) }')` } : undefined }
+                                                    />
+                                                    <div className="bulletin-news-content">
+                                                        <div className="bulletin-news-title">{ stripBulletinHtml(article.title) }</div>
+                                                        <div className="bulletin-news-excerpt">{ stripBulletinHtml(article.shortStory) }</div>
+                                                        <div className="bulletin-news-meta">
+                                                            <span>{ formatArticleDate(article.createdAt) }</span>
+                                                            <button
+                                                                type="button"
+                                                                className="bulletin-read-link"
+                                                                onClick={ () => setActiveArticle(article) }
+                                                            >
+                                                                Leer artículo
+                                                            </button>
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </div>
+                                                { currentPage === 1 && index === 0 && (
+                                                    <AdventCalendarCard onOpen={ openAdventCalendar } />
+                                                ) }
+                                            </Fragment>
                                         )) }
                                     </div>
 

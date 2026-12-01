@@ -160,7 +160,7 @@ export const ToolbarMeView: FC<PropsWithChildren<ToolbarMeViewProps>> = props =>
 
                     {/* 3B. Anuncios */}
                     <div className="shockwave-menu-row" onClick={ () => handleAction(() => CreateLinkEvent('bulletin/toggle')) }>
-                        <i className="shockwave-menu-icon icon-achievements" />
+                        <i className="shockwave-menu-icon icon-announcements" />
                         <span className="shockwave-menu-label">Anuncios</span>
                         <span className="shockwave-menu-arrow">▶</span>
                     </div>
