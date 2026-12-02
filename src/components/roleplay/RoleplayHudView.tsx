@@ -802,12 +802,78 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                     {
                         setSecurity(r);
                         setSecurityEmail(r.email || r.pendingEmail || '');
+                        if(r.emailVerified && !r.pendingEmail)
+                        {
+                            setSecurityMsg(prev => (prev?.text?.includes('Enviamos un enlace') ? { type: 'ok', text: '✓ Tu correo ya está verificado.' } : prev));
+                        }
                     }
                 })
                 .catch(() => {})
                 .finally(() => setSecurityLoading(false));
         }
     }, [ rpActive, phoneOpen, phoneApp ]);
+
+    // Sincronización en tiempo real del estado de verificación de correo en Ajustes del celular RP
+    useEffect(() =>
+    {
+        if(!rpActive || !phoneOpen || phoneApp !== 'settings') return;
+
+        let cancelled = false;
+        const syncSecurityNow = async () =>
+        {
+            try
+            {
+                const r = await rpGetSecurity();
+                if(cancelled || !r?.success) return;
+                setSecurity(prev =>
+                {
+                    const justVerified = Boolean(r.emailVerified) && !r.pendingEmail && (!prev?.emailVerified || Boolean(prev?.pendingEmail) || prev?.email !== r.email);
+                    if(justVerified)
+                    {
+                        setSecurityEmail(r.email || '');
+                        setSecurityMsg({ type: 'ok', text: '✓ ¡Correo electrónico verificado correctamente!' });
+                    }
+                    else if(r.emailVerified && !r.pendingEmail)
+                    {
+                        setSecurityMsg(m => (m?.text?.includes('Enviamos un enlace') ? { type: 'ok', text: '✓ ¡Correo electrónico verificado correctamente!' } : m));
+                    }
+                    return r;
+                });
+            }
+            catch (_) {}
+        };
+
+        const needsPoll = !security?.emailVerified || Boolean(security?.pendingEmail);
+        const pollId = needsPoll ? window.setInterval(syncSecurityNow, 4000) : null;
+
+        const onFocus = () => { syncSecurityNow(); };
+        const onVis = () => { if(document.visibilityState === 'visible') syncSecurityNow(); };
+        const onStorage = (ev: StorageEvent) => { if(ev.key === 'habbten_rp_email_verified_at') syncSecurityNow(); };
+        window.addEventListener('focus', onFocus);
+        document.addEventListener('visibilitychange', onVis);
+        window.addEventListener('storage', onStorage);
+
+        let bc: BroadcastChannel | null = null;
+        try
+        {
+            if(typeof BroadcastChannel === 'function')
+            {
+                bc = new BroadcastChannel('habbten-rp-email-verified');
+                bc.onmessage = () => { syncSecurityNow(); };
+            }
+        }
+        catch (_) {}
+
+        return () =>
+        {
+            cancelled = true;
+            if(pollId !== null) window.clearInterval(pollId);
+            window.removeEventListener('focus', onFocus);
+            document.removeEventListener('visibilitychange', onVis);
+            window.removeEventListener('storage', onStorage);
+            try { bc?.close(); } catch (_) {}
+        };
+    }, [ rpActive, phoneOpen, phoneApp, security?.emailVerified, security?.pendingEmail ]);
 
     // Cuenta regresiva en vivo de cultivos mientras la app Granja está abierta
     useEffect(() =>
@@ -2607,7 +2673,7 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                             <span>Correo de recuperación</span>
                                             <b>
                                                 { security?.emailVerified
-                                                    ? security?.email
+                                                    ? `${ security?.email } ✓`
                                                     : (security?.email ? `${ security.email } (sin verificar)` : 'No configurado') }
                                             </b>
                                         </div>
