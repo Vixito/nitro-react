@@ -297,14 +297,31 @@ function getItemSpriteIcon(slugOrCategory: string, category?: string): string
 
 function formatLocalTime24(d: Date): string
 {
-    return `${ String(d.getHours()).padStart(2, '0') }:${ String(d.getMinutes()).padStart(2, '0') }`;
+    try
+    {
+        return d.toLocaleTimeString('es-CO', {
+            timeZone: 'America/Bogota',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+        });
+    }
+    catch (_)
+    {
+        return `${ String(d.getHours()).padStart(2, '0') }:${ String(d.getMinutes()).padStart(2, '0') }`;
+    }
 }
 
 function formatLocalDateLabel(d: Date): string
 {
     try
     {
-        return new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+        return new Intl.DateTimeFormat('es-ES', {
+            timeZone: 'America/Bogota',
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long'
+        }).format(d);
     }
     catch (_)
     {
