@@ -392,9 +392,10 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
     const [ cmdFilter, setCmdFilter ] = useState<string>('');
     const [ viewedProfile, setViewedProfile ] = useState<{ isOwn: boolean; user: { id: number; username: string; look: string }; character: any } | null>(null);
 
-    // Swipe-to-unlock real (arrastre físico mouse/touch)
+    // Swipe-to-unlock real (arrastre físico mouse/touch desde cualquier punto del carril)
     const unlockTrackRef = useRef<HTMLDivElement | null>(null);
     const dragStartXRef = useRef<number>(0);
+    const swipeXRef = useRef<number>(0);
     const maxDragRef = useRef<number>(0);
 
     // Escala del celular en móvil horizontal: se mantiene vertical y entra completo en el alto de la pantalla
@@ -1670,22 +1671,38 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         setSideModal(prev => (prev === tab ? null : tab));
     };
 
-    // Arrastre físico real para Deslizar para Desbloquear
+    // Arrastre físico real para Deslizar para Desbloquear desde cualquier punto del carril
+    const computeSwipeX = (clientX: number): number =>
+    {
+        const track = unlockTrackRef.current;
+        if(!track) return 0;
+        const rect = track.getBoundingClientRect();
+        const scale = (rect.width > 0 && track.clientWidth > 0) ? (rect.width / track.clientWidth) : (phoneFitRef.current || 1);
+        const maxDrag = Math.max(0, track.clientWidth - 44);
+        maxDragRef.current = maxDrag;
+        const localX = (clientX - rect.left) / scale;
+        return Math.max(0, Math.min(maxDrag, localX - 22));
+    };
+
     const onSwipeStart = (e: PointerEvent<HTMLDivElement>) =>
     {
         const track = unlockTrackRef.current;
-        if(!track) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        maxDragRef.current = Math.max(0, track.clientWidth - 44);
+        if(!track || phoneUnlocking) return;
+        e.preventDefault();
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
         dragStartXRef.current = e.clientX;
+        const pos = computeSwipeX(e.clientX);
+        swipeXRef.current = pos;
+        setSwipeX(pos);
         setIsSwiping(true);
     };
 
     const onSwipeMove = (e: PointerEvent<HTMLDivElement>) =>
     {
         if(!isSwiping) return;
-        const delta = Math.max(0, Math.min(maxDragRef.current, (e.clientX - dragStartXRef.current) / (phoneFitRef.current || 1)));
-        setSwipeX(delta);
+        const pos = computeSwipeX(e.clientX);
+        swipeXRef.current = pos;
+        setSwipeX(pos);
     };
 
     const handleCheckoutCart = async () =>
@@ -1727,12 +1744,19 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         }
     };
 
-    const onSwipeEnd = () =>
+    const onSwipeEnd = (e?: PointerEvent<HTMLDivElement>) =>
     {
         if(!isSwiping) return;
-        setIsSwiping(false);
-        if(maxDragRef.current > 0 && swipeX >= maxDragRef.current * 0.72)
+        if(e)
         {
+            try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+        setIsSwiping(false);
+        const finalX = swipeXRef.current;
+        const movedRight = e ? ((e.clientX - dragStartXRef.current) > 6) : true;
+        if(maxDragRef.current > 0 && finalX >= maxDragRef.current * 0.72 && (movedRight || finalX >= maxDragRef.current * 0.88))
+        {
+            swipeXRef.current = 0;
             setSwipeX(0);
             setPhoneUnlocked(true);
             setPhoneUnlocking(true);
@@ -1744,6 +1768,7 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         }
         else
         {
+            swipeXRef.current = 0;
             setSwipeX(0);
         }
     };
@@ -2186,14 +2211,17 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                         <div className="rp-lock-date">{ formatLocalDateLabel(nowClock) }</div>
                                     </div>
 
-                                    <div className="rp-unlock-track" ref={ unlockTrackRef }>
+                                    <div
+                                        className="rp-unlock-track"
+                                        ref={ unlockTrackRef }
+                                        onPointerDown={ onSwipeStart }
+                                        onPointerMove={ onSwipeMove }
+                                        onPointerUp={ onSwipeEnd }
+                                        onPointerCancel={ onSwipeEnd }
+                                        style={ { touchAction: 'none', cursor: isSwiping ? 'grabbing' : 'pointer', userSelect: 'none' } }>
                                         <div
                                             className={ `rp-unlock-thumb ${ isSwiping ? 'is-dragging' : '' }` }
-                                            style={ { transform: `translateX(${ swipeX }px)` } }
-                                            onPointerDown={ onSwipeStart }
-                                            onPointerMove={ onSwipeMove }
-                                            onPointerUp={ onSwipeEnd }
-                                            onPointerCancel={ onSwipeEnd }
+                                            style={ { transform: `translateX(${ swipeX }px)`, pointerEvents: 'none' } }
                                             role="slider"
                                             aria-label="Desliza para desbloquear"
                                             aria-valuemin={ 0 }
@@ -2201,7 +2229,7 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                             aria-valuenow={ maxDragRef.current > 0 ? Math.round((swipeX / maxDragRef.current) * 100) : 0 }>
                                             <FaChevronRight />
                                         </div>
-                                        <span className="rp-unlock-text" style={ { opacity: swipeFade } }>
+                                        <span className="rp-unlock-text" style={ { opacity: swipeFade, pointerEvents: 'none' } }>
                                             Desliza para desbloquear
                                         </span>
                                     </div>

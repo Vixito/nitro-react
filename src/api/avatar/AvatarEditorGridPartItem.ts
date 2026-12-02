@@ -5,7 +5,7 @@ import { FigureData } from './FigureData';
 export class AvatarEditorGridPartItem implements IAvatarImageListener
 {
     private static ALPHA_FILTER: NitroAlphaFilter = new NitroAlphaFilter(0.2);
-    private static THUMB_DIRECTIONS: number[] = [ 2, 6, 0, 4, 3, 1 ];
+    private static THUMB_DIRECTIONS: number[] = [ 2, 6, 0, 4, 3, 1, 7, 5 ];
     private static DRAW_ORDER: string[] = [
         AvatarFigurePartType.LEFT_HAND_ITEM,
         AvatarFigurePartType.LEFT_HAND,
@@ -43,6 +43,7 @@ export class AvatarEditorGridPartItem implements IAvatarImageListener
     private _imageUrl: string;
     private _maxColorIndex: number;
     private _isValidFigure: boolean;
+    private _isEmptyThumb: boolean;
     private _isHC: boolean;
     private _isSellable: boolean;
     private _isClear: boolean;
@@ -62,6 +63,7 @@ export class AvatarEditorGridPartItem implements IAvatarImageListener
         this._imageUrl = null;
         this._maxColorIndex = 0;
         this._isValidFigure = false;
+        this._isEmptyThumb = false;
         this._isHC = false;
         this._isSellable = false;
         this._isClear = false;
@@ -199,6 +201,16 @@ export class AvatarEditorGridPartItem implements IAvatarImageListener
 
         if(!container) return;
 
+        if(!this._isClear && container.children.length === 0)
+        {
+            this._isEmptyThumb = true;
+            this._imageUrl = null;
+            if(this.notify) this.notify();
+            return;
+        }
+
+        this._isEmptyThumb = false;
+
         if(this._partSet)
         {
             this._isHC = (this._partSet.clubLevel > 0);
@@ -291,6 +303,11 @@ export class AvatarEditorGridPartItem implements IAvatarImageListener
     public get maxColorIndex(): number
     {
         return this._maxColorIndex;
+    }
+
+    public get isEmptyThumb(): boolean
+    {
+        return this._isEmptyThumb;
     }
 
     public get isHC(): boolean

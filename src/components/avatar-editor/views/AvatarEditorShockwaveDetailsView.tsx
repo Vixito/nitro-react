@@ -76,6 +76,8 @@ const SelectClothesPartItemView: FC<{
         };
     }, [ part ]);
 
+    if(!part || (!part.isClear && part.isEmptyThumb)) return null;
+
     return (
         <div
             className={ `select-clothes-item ${ isSelected ? 'selected' : '' }` }

@@ -17,12 +17,15 @@ export const AvatarEditorFigureSetItemView: FC<AvatarEditorFigureSetItemViewProp
 
     useEffect(() =>
     {
+        if(!partItem) return;
         const rerender = () => setUpdateId(prevValue => (prevValue + 1));
 
         partItem.notify = rerender;
 
         return () => partItem.notify = null;
     }, [ partItem ]);
+
+    if(!partItem || (!partItem.isClear && partItem.isEmptyThumb)) return null;
 
     return (
         <LayoutGridItem itemImage={ (partItem.isClear ? undefined : partItem.imageUrl) } itemActive={ partItem.isSelected } { ...rest }>
