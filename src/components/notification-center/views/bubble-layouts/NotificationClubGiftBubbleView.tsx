@@ -1,5 +1,5 @@
 import { FC } from 'react';
-import { LocalizeText, NotificationBubbleItem, OpenUrl } from '../../../../api';
+import { GetConfiguration, LocalizeText, NotificationBubbleItem, OpenUrl } from '../../../../api';
 import { LayoutCurrencyIcon, LayoutNotificationBubbleView, LayoutNotificationBubbleViewProps } from '../../../../common';
 
 export interface NotificationClubGiftBubbleViewProps extends LayoutNotificationBubbleViewProps
@@ -10,6 +10,8 @@ export interface NotificationClubGiftBubbleViewProps extends LayoutNotificationB
 export const NotificationClubGiftBubbleView: FC<NotificationClubGiftBubbleViewProps> = props =>
 {
     const { item = null, onClose = null, ...rest } = props;
+
+    if(GetConfiguration<boolean>('hc.disabled', false)) return null;
 
     return (
         <LayoutNotificationBubbleView fadesOut={ false } className="flex-column club-gift" onClose={ onClose } { ...rest }>

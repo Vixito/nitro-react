@@ -1,5 +1,5 @@
 import { AvatarFigurePartType, IAvatarImageListener, IAvatarRenderManager, IFigurePart, IFigurePartSet, IGraphicAsset, IPartColor, NitroAlphaFilter, NitroContainer, NitroSprite, TextureUtils } from '@nitrots/nitro-renderer';
-import { GetAvatarRenderManager } from '../nitro';
+import { GetAvatarRenderManager, GetConfiguration } from '../nitro';
 import { FigureData } from './FigureData';
 
 export class AvatarEditorGridPartItem implements IAvatarImageListener
@@ -295,6 +295,7 @@ export class AvatarEditorGridPartItem implements IAvatarImageListener
 
     public get isHC(): boolean
     {
+        if(GetConfiguration<boolean>('hc.disabled', false)) return false;
         return this._isHC;
     }
 

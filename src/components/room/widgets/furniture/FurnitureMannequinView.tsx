@@ -1,6 +1,6 @@
 import { HabboClubLevelEnum, RoomControllerLevel } from '@nitrots/nitro-renderer';
 import { FC, useEffect, useState } from 'react';
-import { GetAvatarRenderManager, GetClubMemberLevel, GetRoomSession, GetSessionDataManager, LocalizeText, MannequinUtilities } from '../../../../api';
+import { GetAvatarRenderManager, GetClubMemberLevel, GetConfiguration, GetRoomSession, GetSessionDataManager, LocalizeText, MannequinUtilities } from '../../../../api';
 import { Base, Button, Column, Flex, LayoutAvatarImageView, LayoutCurrencyIcon, NitroCardContentView, NitroCardHeaderView, NitroCardView, Text } from '../../../../common';
 import { useFurnitureMannequinWidget } from '../../../../hooks';
 
@@ -88,7 +88,7 @@ export const FurnitureMannequinView: FC<{}> = props =>
                     <Column>
                         <Base position="relative" className="mannequin-preview">
                             <LayoutAvatarImageView position="absolute" figure={ renderedFigure } direction={ 2 } />
-                            { (clubLevel > 0) &&
+                            { !GetConfiguration<boolean>('hc.disabled', false) && (clubLevel > 0) &&
                                 <LayoutCurrencyIcon className="position-absolute end-2 bottom-2" type="hc" /> }
                         </Base>
                     </Column>

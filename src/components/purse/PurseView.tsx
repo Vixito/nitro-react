@@ -94,14 +94,16 @@ export const PurseView: FC<{}> = props =>
                         </div>
 
                         {/* (1, 2): Club HC / VIP */}
-                        <div 
-                            className={ `purse-pill pill-hc ${ hasClub ? 'is-active' : '' }` } 
-                            title={ hasVip ? 'Habbten VIP' : 'Habbten Club' } 
-                            onClick={ () => CreateLinkEvent('habboUI/open/hccenter') }
-                        >
-                            <i className={ `purse-badge ${ hasVip ? 'badge-vip' : 'badge-hc' }` } />
-                            <span className="pill-text">{ hasClub ? getClubText : 'Únete' }</span>
-                        </div>
+                        { !hcDisabled && (
+                            <div 
+                                className={ `purse-pill pill-hc ${ hasClub ? 'is-active' : '' }` } 
+                                title={ hasVip ? 'Habbten VIP' : 'Habbten Club' } 
+                                onClick={ () => CreateLinkEvent('habboUI/open/hccenter') }
+                            >
+                                <i className={ `purse-badge ${ hasVip ? 'badge-vip' : 'badge-hc' }` } />
+                                <span className="pill-text">{ hasClub ? getClubText : 'Únete' }</span>
+                            </div>
+                        ) }
 
                         {/* (2, 1): Diamantes */}
                         <div 

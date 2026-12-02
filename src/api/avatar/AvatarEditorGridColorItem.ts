@@ -1,4 +1,5 @@
 import { ColorConverter, IPartColor } from '@nitrots/nitro-renderer';
+import { GetConfiguration } from '../nitro';
 
 export class AvatarEditorGridColorItem
 {
@@ -38,6 +39,7 @@ export class AvatarEditorGridColorItem
 
     public get isHC(): boolean
     {
+        if(GetConfiguration<boolean>('hc.disabled', false)) return false;
         return this._isHC;
     }
 

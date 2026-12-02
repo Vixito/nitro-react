@@ -157,7 +157,7 @@ export const HcCenterView: FC<{}> = props => {
         SendMessageComposer(new ScrGetKickbackInfoMessageComposer());
     }, []);
 
-    if (!isVisible) return null;
+    if (!isVisible || GetConfiguration<boolean>('hc.disabled', false)) return null;
 
     const popover = (
         <Popover id="popover-basic" style={{ zIndex: 1060, maxWidth: '280px' }}>
