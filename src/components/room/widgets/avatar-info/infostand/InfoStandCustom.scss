@@ -450,20 +450,31 @@ body .nitro-infostand-container .nitro-infostand.has-custom-plate,
 }
 
 body.is-mobile-ui .nitro-infostand-container .nitro-infostand .body-image.infostand-custom-stage {
-    min-width: 58px !important;
-    min-height: 76px !important;
-    max-height: 86px !important;
+    width: 70px !important;
+    min-width: 70px !important;
+    max-width: 70px !important;
+    flex: 0 0 70px !important;
+    height: 112px !important;
+    min-height: 112px !important;
+    max-height: 112px !important;
+    padding: 2px !important;
 
     .infostand-furni-bg {
-        max-width: 50px !important;
-        max-height: 50px !important;
+        bottom: 2px !important;
+        max-width: 66px !important;
+        max-height: 88px !important;
     }
 
-    .infostand-avatar-fg,
+    .infostand-avatar-fg {
+        bottom: 2px !important;
+        width: 64px !important;
+        height: 108px !important;
+    }
+
     .infostand-avatar-fg .avatar-seat-offset,
     .infostand-avatar-fg .avatar-image {
-        width: 56px !important;
-        height: 78px !important;
+        width: 64px !important;
+        height: 108px !important;
     }
 }
 

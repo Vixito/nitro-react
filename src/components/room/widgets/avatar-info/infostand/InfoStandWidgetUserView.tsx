@@ -8,6 +8,7 @@ import { getActionDef, getFurniDef, getPlateDef, useInfoStandFurniSprite, useUse
 import { InfoStandPlateDecor, PlateEmblemIcon } from './InfoStandPlateDecor';
 import { Column, Flex, LayoutAvatarImageView, LayoutBadgeImageView, Text, UserProfileIconView } from '../../../../../common';
 import { useEraTheme, useMessageEvent, useRoom, useRoomSessionManagerEvent } from '../../../../../hooks';
+import { useIsMobile } from '../../../../../hooks/mobile/useIsMobile';
 import { InfoStandWidgetUserRelationshipsView } from './InfoStandWidgetUserRelationshipsView';
 import { InfoStandWidgetUserTagsView } from './InfoStandWidgetUserTagsView';
 import { RpAvatarQuickActions } from '../../../../roleplay/RpAvatarQuickActions';
@@ -28,7 +29,8 @@ export const InfoStandWidgetUserView: FC<InfoStandWidgetUserViewProps> = props =
     const [ relationships, setRelationships ] = useState<RelationshipStatusInfoMessageParser>(null);
     const { roomSession = null } = useRoom();
     const { currentEra } = useEraTheme();
-    const isFlash2012 = currentEra === 'flash2012';
+    const isMobile = useIsMobile();
+    const isFlash2012 = !isMobile && (currentEra === 'flash2012');
     const customStyle = useUserInfoStandStyle(avatarInfo?.webID);
     const customPlate = useMemo(() => getPlateDef(customStyle.plateId), [ customStyle.plateId ]);
     const customFurni = useMemo(() => getFurniDef(customStyle.furniId), [ customStyle.furniId ]);
@@ -241,13 +243,13 @@ export const InfoStandWidgetUserView: FC<InfoStandWidgetUserViewProps> = props =
             { hasCustomPlate && <InfoStandPlateDecor plate={ customPlate } /> }
             <Column overflow="visible" className="container-fluid content-area infostand-foreground" gap={ 1 }>
                 <Column gap={ 1 }>
-                    <Flex alignItems="center" justifyContent="between">
-                        <Flex alignItems="center" gap={ 1 }>
+                    <Flex alignItems="center" justifyContent="between" gap={ 1 } className="infostand-user-header">
+                        <Flex alignItems="center" gap={ 1 } className="infostand-user-identity">
                             { hasCustomPlate && <PlateEmblemIcon plate={ customPlate } /> }
                             <UserProfileIconView userId={ avatarInfo.webID } />
                             <Text bold variant="white" small wrap className="infostand-name fw-bold"><b>{ avatarInfo.name }</b></Text>
                         </Flex>
-                        <Flex alignItems="center" gap={ 2 }>
+                        <Flex alignItems="center" gap={ 2 } className="infostand-user-controls">
                             { isOwn && (
                                 <FaPalette
                                     className="cursor-pointer fa-icon infostand-customize-btn"
@@ -263,7 +265,7 @@ export const InfoStandWidgetUserView: FC<InfoStandWidgetUserViewProps> = props =
                     <hr className="m-0" />
                 </Column>
                 <Column gap={ 1 }>
-                    <Flex gap={ 1 }>
+                    <Flex gap={ 1 } alignItems="center" className="infostand-user-main">
                         <Column fullWidth pointer className="body-image infostand-custom-stage cursor-pointer" onClick={ event => GetUserProfile(avatarInfo.webID) }>
                             { customFurniSprite && (
                                 <img src={ customFurniSprite } alt={ customFurni.name } className="infostand-furni-bg" />
@@ -281,7 +283,7 @@ export const InfoStandWidgetUserView: FC<InfoStandWidgetUserViewProps> = props =
                                 </div>
                             </div>
                         </Column>
-                        <Column grow alignItems="center" gap={ 0 }>
+                        <Column grow alignItems="center" justifyContent="center" gap={ 0 } className="infostand-badges-col">
                             <Flex gap={ 1 }>
                                 <Flex center className="badge-image">
                                     { avatarInfo.badges[0] && <LayoutBadgeImageView badgeCode={ avatarInfo.badges[0] } showInfo={ true } /> }

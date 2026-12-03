@@ -3,6 +3,7 @@ import { FC, useState } from 'react';
 import { AvatarInfoFurni, AvatarInfoPet, AvatarInfoRentableBot, AvatarInfoUser, GetConfiguration, GetSessionDataManager, RoomWidgetUpdateRentableBotChatEvent } from '../../../../api';
 import { Column } from '../../../../common';
 import { useAvatarInfoWidget, useEraTheme, useRoom, useRoomEngineEvent, useRoomSessionManagerEvent, useUiEvent } from '../../../../hooks';
+import { useIsMobile } from '../../../../hooks/mobile/useIsMobile';
 import { AvatarInfoPetTrainingPanelView } from './AvatarInfoPetTrainingPanelView';
 import { AvatarInfoRentableBotChatView } from './AvatarInfoRentableBotChatView';
 import { AvatarInfoUseProductConfirmView } from './AvatarInfoUseProductConfirmView';
@@ -26,6 +27,8 @@ import { ShockwaveAvatarPointerView } from './menu/ShockwaveAvatarPointerView';
 export const AvatarInfoWidgetView: FC<{}> = props =>
 {
     const { currentEra } = useEraTheme();
+    const isMobile = useIsMobile();
+    const isShockwaveDesktop = (currentEra === 'shockwave2006') && !isMobile;
     const [ isGameMode, setGameMode ] = useState(false);
     const [ isDancing, setIsDancing ] = useState(false);
     const [ rentableBotChatEvent, setRentableBotChatEvent ] = useState<RoomWidgetUpdateRentableBotChatEvent>(null);
@@ -55,7 +58,7 @@ export const AvatarInfoWidgetView: FC<{}> = props =>
     {
         if(!roomSession || isGameMode) return null;
 
-        if(currentEra === 'shockwave2006')
+        if(isShockwaveDesktop)
         {
             if(avatarInfo && (avatarInfo.type === AvatarInfoUser.OWN_USER || avatarInfo.type === AvatarInfoUser.PEER || avatarInfo.type === AvatarInfoUser.BOT))
             {
@@ -136,7 +139,7 @@ export const AvatarInfoWidgetView: FC<{}> = props =>
             { isDecorating &&
                 <AvatarInfoWidgetDecorateView userId={ GetSessionDataManager().userId } userName={ GetSessionDataManager().userName } roomIndex={ roomSession.ownRoomIndex } setIsDecorating={ setIsDecorating } /> }
             { getMenuView() }
-            { currentEra === 'shockwave2006' ? (
+            { isShockwaveDesktop ? (
                 <InfoStandShockwaveView
                     avatarInfo={ avatarInfo }
                     setAvatarInfo={ setAvatarInfo }
