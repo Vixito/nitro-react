@@ -1,5 +1,6 @@
 import { ExtendedProfileChangedMessageEvent, RelationshipStatusInfoEvent, RelationshipStatusInfoMessageParser, RoomEngineObjectEvent, RoomObjectCategory, RoomObjectType, UserCurrentBadgesComposer, UserCurrentBadgesEvent, UserProfileEvent, UserProfileParser, UserRelationshipsComposer } from '@nitrots/nitro-renderer';
 import { FC, useEffect, useState } from 'react';
+import { FaBan, FaLock, FaLockOpen } from 'react-icons/fa';
 import { CreateLinkEvent, GetRoomSession, GetSessionDataManager, GetUserProfile, LocalizeText, SendMessageComposer } from '../../api';
 import { Column, Flex, Grid, NitroCardContentView, NitroCardHeaderView, NitroCardView, Text } from '../../common';
 import { useMessageEvent, useRoomEngineEvent } from '../../hooks';
@@ -20,6 +21,13 @@ export const UserProfileView: FC<{}> = props =>
     const [ userRelationships, setUserRelationships ] = useState<RelationshipStatusInfoMessageParser>(null);
     const [ battlePassLevel, setBattlePassLevel ] = useState<number>(1);
     const [ userStreak, setUserStreak ] = useState<number>(0);
+    const [ profileMeta, setProfileMeta ] = useState<{ profilePrivate: boolean; isBlockedByMe: boolean; hasBlockedMe: boolean; isHidden: boolean }>({
+        profilePrivate: false,
+        isBlockedByMe: false,
+        hasBlockedMe: false,
+        isHidden: false
+    });
+    const [ actionBusy, setActionBusy ] = useState(false);
 
     const onClose = () =>
     {
@@ -149,30 +157,168 @@ export const UserProfileView: FC<{}> = props =>
                 }
             })
             .catch(() => setUserStreak(0));
+        fetch(`/api/client/profile-meta/${ userProfile.id }`, { credentials: 'include' })
+            .then(r => r.json())
+            .then(data =>
+            {
+                if(data && data.success)
+                {
+                    setProfileMeta({
+                        profilePrivate: Boolean(data.profilePrivate),
+                        isBlockedByMe: Boolean(data.isBlockedByMe),
+                        hasBlockedMe: Boolean(data.hasBlockedMe),
+                        isHidden: Boolean(data.isHidden)
+                    });
+                }
+                else
+                {
+                    setProfileMeta({ profilePrivate: false, isBlockedByMe: false, hasBlockedMe: false, isHidden: false });
+                }
+            })
+            .catch(() => setProfileMeta({ profilePrivate: false, isBlockedByMe: false, hasBlockedMe: false, isHidden: false }));
     }, [ userProfile?.id ]);
 
+    const handleToggleBlock = async () =>
+    {
+        if(!userProfile || actionBusy || userProfile.id === GetSessionDataManager().userId) return;
+        setActionBusy(true);
+        const nextBlocked = !profileMeta.isBlockedByMe;
+        try
+        {
+            const res = await fetch(`/api/client/blocks/${ userProfile.id }`, {
+                method: nextBlocked ? 'POST' : 'DELETE',
+                credentials: 'include'
+            });
+            const data = await res.json();
+            if(data && data.success)
+            {
+                try
+                {
+                    if(nextBlocked) GetSessionDataManager().ignoreUser(userProfile.username);
+                    else GetSessionDataManager().unignoreUser(userProfile.username);
+                }
+                catch(_) {}
+                setProfileMeta(prev => ({ ...prev, isBlockedByMe: nextBlocked }));
+                window.dispatchEvent(new CustomEvent('habbten-blocks-updated'));
+            }
+        }
+        catch(_) {}
+        finally
+        {
+            setActionBusy(false);
+        }
+    };
+
+    const handleTogglePrivacy = async () =>
+    {
+        if(!userProfile || actionBusy || userProfile.id !== GetSessionDataManager().userId) return;
+        setActionBusy(true);
+        const nextPrivate = !profileMeta.profilePrivate;
+        try
+        {
+            const res = await fetch('/api/client/privacy/me', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ profilePrivate: nextPrivate })
+            });
+            const data = await res.json();
+            if(data && data.success)
+            {
+                setProfileMeta(prev => ({ ...prev, profilePrivate: Boolean(data.profilePrivate) }));
+                window.dispatchEvent(new CustomEvent('habbten-privacy-updated', { detail: Boolean(data.profilePrivate) }));
+            }
+        }
+        catch(_) {}
+        finally
+        {
+            setActionBusy(false);
+        }
+    };
+
     if(!userProfile) return null;
+
+    const isOwnProfile = (userProfile.id === GetSessionDataManager().userId);
+    const isHidden = !isOwnProfile && profileMeta.isHidden;
+    const isBlocked = !isOwnProfile && (profileMeta.isBlockedByMe || profileMeta.hasBlockedMe);
 
     return (
         <NitroCardView uniqueKey="nitro-user-profile" theme="primary-slim" className="user-profile no-resize">
             <NitroCardHeaderView headerText={ LocalizeText('extendedprofile.caption') } onCloseClick={ onClose } />
-            <NitroCardContentView overflow="hidden">
+            <NitroCardContentView overflow="hidden" className="position-relative">
+                { !isOwnProfile ? (
+                    <button
+                        type="button"
+                        className={ `up-corner-action-btn up-block-btn ${ profileMeta.isBlockedByMe ? 'is-active' : '' }` }
+                        title={ profileMeta.isBlockedByMe ? 'Desbloquear usuario' : 'Bloquear usuario' }
+                        disabled={ actionBusy }
+                        onClick={ handleToggleBlock }
+                    >
+                        <FaBan />
+                    </button>
+                ) : (
+                    <button
+                        type="button"
+                        className={ `up-corner-action-btn up-privacy-btn ${ profileMeta.profilePrivate ? 'is-private' : '' }` }
+                        title={ profileMeta.profilePrivate ? 'Perfil privado (clic para hacerlo público)' : 'Perfil público (clic para hacerlo privado)' }
+                        disabled={ actionBusy }
+                        onClick={ handleTogglePrivacy }
+                    >
+                        { profileMeta.profilePrivate ? <FaLock /> : <FaLockOpen /> }
+                    </button>
+                ) }
                 <Grid fullHeight={ false } gap={ 2 }>
                     <Column size={ 7 } gap={ 1 } className="user-container pe-2">
-                        <UserContainerView userProfile={ userProfile } />
-                        { (userProfile.id === GetSessionDataManager().userId) && (
+                        <UserContainerView userProfile={ userProfile } isHidden={ isHidden } isBlocked={ isBlocked } />
+                        { isOwnProfile && (
                             <Flex justifyContent="between" className="px-1 mt-1" style={ { fontSize: '11px' } }>
                                 <Text underline pointer onClick={ () => CreateLinkEvent('avatar-editor/toggle') }>Cambiar look</Text>
                                 <Text underline pointer onClick={ () => CreateLinkEvent('inventory/badges') }>Cambiar placas</Text>
                             </Flex>
                         ) }
-                        <Grid columnCount={ 5 } className="bg-muted rounded px-2 py-1 d-flex align-items-center" style={{ minHeight: '52px' }}>
-                            <BadgesContainerView fullWidth center badges={ userBadges } />
-                        </Grid>
+                        { isHidden ? (
+                            <div className="up-hidden-badges-placeholder rounded" />
+                        ) : (
+                            <Grid columnCount={ 5 } className="bg-muted rounded px-2 py-1 d-flex align-items-center" style={{ minHeight: '52px' }}>
+                                <BadgesContainerView fullWidth center badges={ userBadges } />
+                            </Grid>
+                        ) }
                     </Column>
-                    <Column size={ 5 }>
-                        { userRelationships &&
-                            <FriendsContainerView relationships={ userRelationships } friendsCount={ Math.max(0, userProfile.friendsCount - 1) } /> }
+                    <Column size={ 5 } className="pe-4">
+                        { isHidden ? (
+                            <Column gap={ 1 }>
+                                <Text small>
+                                    <b>{ LocalizeText('extendedprofile.friends.count') }</b> -
+                                </Text>
+                                <Text bold small>{ LocalizeText('extendedprofile.relstatus') }</Text>
+                                <Column gap={ 1 }>
+                                    <div className="up-hidden-rel-row">
+                                        <i className="nitro-friends-spritesheet icon-heart" />
+                                        <div className="up-hidden-rel-text">
+                                            <div className="up-hidden-rel-head">Añadir amigos</div>
+                                            <div className="up-hidden-rel-sub">No hay amig@s en esta categoría</div>
+                                        </div>
+                                    </div>
+                                    <div className="up-hidden-rel-row">
+                                        <i className="nitro-friends-spritesheet icon-smile" />
+                                        <div className="up-hidden-rel-text">
+                                            <div className="up-hidden-rel-head">Añadir amigos</div>
+                                            <div className="up-hidden-rel-sub">No hay amig@s en esta categoría</div>
+                                        </div>
+                                    </div>
+                                    <div className="up-hidden-rel-row">
+                                        <i className="nitro-friends-spritesheet icon-bobba" />
+                                        <div className="up-hidden-rel-text">
+                                            <div className="up-hidden-rel-head">Añadir amigos</div>
+                                            <div className="up-hidden-rel-sub">No hay amig@s en esta categoría</div>
+                                        </div>
+                                    </div>
+                                </Column>
+                            </Column>
+                        ) : (
+                            userRelationships &&
+                                <FriendsContainerView relationships={ userRelationships } friendsCount={ Math.max(0, userProfile.friendsCount - 1) } />
+                        ) }
                     </Column>
                 </Grid>
                 <div className="user-profile-stats-bar-2012">
@@ -193,7 +339,13 @@ export const UserProfileView: FC<{}> = props =>
                         <span className="up-stat-label"><u>Racha</u> { userStreak }</span>
                     </div>
                 </div>
-                <GroupsContainerView fullWidth itsMe={ userProfile.id === GetSessionDataManager().userId } groups={ userProfile.groups } onLeaveGroup={ onLeaveGroup } />
+                { isHidden ? (
+                    <div className="up-hidden-groups-box">
+                        El perfil completo de este Habbten está oculto.
+                    </div>
+                ) : (
+                    <GroupsContainerView fullWidth itsMe={ isOwnProfile } groups={ userProfile.groups } onLeaveGroup={ onLeaveGroup } />
+                ) }
             </NitroCardContentView>
         </NitroCardView>
     )

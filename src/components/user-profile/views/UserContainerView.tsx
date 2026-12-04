@@ -6,14 +6,16 @@ import { Column, Flex, LayoutAvatarImageView, Text } from '../../../common';
 interface UserContainerViewProps
 {
     userProfile: UserProfileParser;
+    isHidden?: boolean;
+    isBlocked?: boolean;
 }
 
 export const UserContainerView: FC<UserContainerViewProps> = props =>
 {
-    const { userProfile = null } = props;
+    const { userProfile = null, isHidden = false, isBlocked = false } = props;
     const [ requestSent, setRequestSent ] = useState(userProfile.requestSent);
     const isOwnProfile = (userProfile.id === GetSessionDataManager().userId);
-    const canSendFriendRequest = !requestSent && (!isOwnProfile && !userProfile.isMyFriend && !userProfile.requestSent);
+    const canSendFriendRequest = !isBlocked && !requestSent && (!isOwnProfile && !userProfile.isMyFriend && !userProfile.requestSent);
 
     const addFriend = () =>
     {
@@ -42,7 +44,7 @@ export const UserContainerView: FC<UserContainerViewProps> = props =>
                         <b>{ LocalizeText('extendedprofile.created') }</b> { userProfile.registration }
                     </Text>
                     <Text small>
-                        <b>{ LocalizeText('extendedprofile.last.login') }</b> { FriendlyTime.format(userProfile.secondsSinceLastVisit, '.ago', 2) }
+                        <b>{ LocalizeText('extendedprofile.last.login') }</b> { isHidden ? '-' : FriendlyTime.format(userProfile.secondsSinceLastVisit, '.ago', 2) }
                     </Text>
                     <Text small>
                         <b>{ LocalizeText('extendedprofile.achievementscore') }</b> { userProfile.achievementPoints }

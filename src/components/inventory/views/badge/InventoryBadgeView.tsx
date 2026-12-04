@@ -1,5 +1,6 @@
 import { FC, useEffect, useState } from 'react';
-import { LocalizeBadgeName, LocalizeText, UnseenItemCategory } from '../../../../api';
+import { LocalizeBadgeDescription, LocalizeBadgeName, LocalizeText, UnseenItemCategory } from '../../../../api';
+import { getBadgeRarityCategory } from '../../../../api/badge/GetBadgeRarityCategory';
 import { AutoGrid, Button, Column, Flex, Grid, LayoutBadgeImageView, Text } from '../../../../common';
 import { useInventoryBadges, useInventoryUnseenTracker } from '../../../../hooks';
 import { InventoryBadgeItemView } from './InventoryBadgeItemView';
@@ -33,6 +34,10 @@ export const InventoryBadgeView: FC<{}> = props =>
         return () => setIsVisible(false);
     }, []);
 
+    const selectedBadgeDesc = selectedBadgeCode ? LocalizeBadgeDescription(selectedBadgeCode) : '';
+    const hasSelectedBadgeDesc = Boolean(selectedBadgeDesc && !selectedBadgeDesc.startsWith('badge_desc_'));
+    const selectedRarity = selectedBadgeCode ? getBadgeRarityCategory(selectedBadgeCode, false) : null;
+
     return (
         <Grid>
             <Column size={ 7 } overflow="hidden">
@@ -54,10 +59,21 @@ export const InventoryBadgeView: FC<{}> = props =>
                 </Column>
                 { !!selectedBadgeCode &&
                     <Column grow justifyContent="end" gap={ 2 }>
-                        <Flex alignItems="center" gap={ 2 }>
+                        <div className="badge-detail-card">
                             <LayoutBadgeImageView shrink badgeCode={ selectedBadgeCode } />
-                            <Text>{ LocalizeBadgeName(selectedBadgeCode) }</Text>
-                        </Flex>
+                            <div className="badge-detail-meta">
+                                <div className="badge-detail-title">{ LocalizeBadgeName(selectedBadgeCode) }</div>
+                                { hasSelectedBadgeDesc && <div className="badge-detail-desc">{ selectedBadgeDesc }</div> }
+                                { selectedRarity && (
+                                    <span
+                                        className="badge-rarity-pill"
+                                        style={ { backgroundColor: selectedRarity.bgColor, color: selectedRarity.textColor } }
+                                    >
+                                        { selectedRarity.label }
+                                    </span>
+                                ) }
+                            </div>
+                        </div>
                         <Button variant={ (isWearingBadge(selectedBadgeCode) ? 'danger' : 'success') } disabled={ !isWearingBadge(selectedBadgeCode) && !canWearBadges() } onClick={ event => toggleBadge(selectedBadgeCode) }>{ LocalizeText(isWearingBadge(selectedBadgeCode) ? 'inventory.badges.clearbadge' : 'inventory.badges.wearbadge') }</Button>
                     </Column> }
             </Column>

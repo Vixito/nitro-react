@@ -20,6 +20,7 @@ export const FriendsListView: FC<{}> = props =>
     const [ showRoomInvite, setShowRoomInvite ] = useState<boolean>(false);
     const [ showRemoveFriendsConfirmation, setShowRemoveFriendsConfirmation ] = useState<boolean>(false);
     const [ ignoredUsers, setIgnoredUsers ] = useState<{ id: number; username: string; look: string; online: boolean }[]>([]);
+    const [ blockedUsers, setBlockedUsers ] = useState<{ id: number; username: string; look: string; online: boolean }[]>([]);
     const { onlineFriends = [], offlineFriends = [], requests = [], requestFriend = null, followFriend = null } = useFriends();
 
     const loadIgnoredUsers = useCallback(async () =>
@@ -39,15 +40,70 @@ export const FriendsListView: FC<{}> = props =>
         }
     }, []);
 
+    const loadBlockedUsers = useCallback(async () =>
+    {
+        try
+        {
+            const res = await fetch('/api/client/blocks', { credentials: 'include' });
+            const data = await res.json();
+            if(data && data.success && Array.isArray(data.blocked))
+            {
+                setBlockedUsers(data.blocked);
+            }
+        }
+        catch
+        {
+            // Ignore
+        }
+    }, []);
+
     useEffect(() =>
     {
-        if(isVisible) loadIgnoredUsers();
-    }, [ isVisible, loadIgnoredUsers ]);
+        if(isVisible)
+        {
+            loadIgnoredUsers();
+            loadBlockedUsers();
+        }
+    }, [ isVisible, loadIgnoredUsers, loadBlockedUsers ]);
+
+    useEffect(() =>
+    {
+        const onBlocksUpdated = () =>
+        {
+            loadBlockedUsers();
+            loadIgnoredUsers();
+        };
+        window.addEventListener('habbten-blocks-updated', onBlocksUpdated);
+        return () => window.removeEventListener('habbten-blocks-updated', onBlocksUpdated);
+    }, [ loadBlockedUsers, loadIgnoredUsers ]);
 
     useMessageEvent<IgnoreResultEvent>(IgnoreResultEvent, () =>
     {
         setTimeout(() => loadIgnoredUsers(), 250);
     });
+
+    const handleUnblock = async (user: { id: number; username: string }) =>
+    {
+        try
+        {
+            GetSessionDataManager().unignoreUser(user.username);
+        }
+        catch
+        {
+            // Fallback to DB removal below
+        }
+        setBlockedUsers(prev => prev.filter(u => u.id !== user.id));
+        setIgnoredUsers(prev => prev.filter(u => u.id !== user.id));
+        try
+        {
+            await fetch(`/api/client/blocks/${ user.id }`, { method: 'DELETE', credentials: 'include' });
+            window.dispatchEvent(new CustomEvent('habbten-blocks-updated'));
+        }
+        catch
+        {
+            // Ignore
+        }
+    };
 
     const handleUnignore = async (user: { id: number; username: string }) =>
     {
@@ -220,6 +276,32 @@ export const FriendsListView: FC<{}> = props =>
                                             onClick={ event => { event.stopPropagation(); handleUnignore(user); } }
                                         >
                                             Quitar
+                                        </button>
+                                    </NitroCardAccordionItemView>
+                                ))
+                            ) }
+                        </NitroCardAccordionSetView>
+                        <NitroCardAccordionSetView className="friends-blocked-set" headerText={ `Bloqueados (${ blockedUsers.length })` }>
+                            { blockedUsers.length === 0 ? (
+                                <div className="px-2 py-2 text-muted" style={ { fontSize: '11px', fontStyle: 'italic' } }>
+                                    No tienes usuarios bloqueados.
+                                </div>
+                            ) : (
+                                blockedUsers.map(user => (
+                                    <NitroCardAccordionItemView key={ user.id } justifyContent="between" className="px-2 py-1">
+                                        <Flex alignItems="center" gap={ 1 }>
+                                            <Base onClick={ event => event.stopPropagation() }>
+                                                <UserProfileIconView userId={ user.id } />
+                                            </Base>
+                                            <span>{ user.username }</span>
+                                        </Flex>
+                                        <button
+                                            type="button"
+                                            className="friends-unignore-btn"
+                                            title="Desbloquear usuario"
+                                            onClick={ event => { event.stopPropagation(); handleUnblock(user); } }
+                                        >
+                                            Desbloquear
                                         </button>
                                     </NitroCardAccordionItemView>
                                 ))

@@ -13,9 +13,48 @@ export const UserSettingsView: FC<{}> = props => {
     const [catalogPlaceMultipleObjects, setCatalogPlaceMultipleObjects] = useCatalogPlaceMultipleItems();
     const [catalogSkipPurchaseConfirmation, setCatalogSkipPurchaseConfirmation] = useCatalogSkipPurchaseConfirmation();
     const [infinitePermissions, setInfinitePermissions] = useState<{ credits: { rankHas: boolean, enabled: boolean }, pixels: { rankHas: boolean, enabled: boolean }, points: { rankHas: boolean, enabled: boolean } }>(null);
+    const [profilePrivate, setProfilePrivate] = useState<boolean>(false);
     const { currentEra, setEra, eras } = useEraTheme();
     const isMobile = useIsMobile();
     const { enabled: dpadEnabled, side: dpadSide, setEnabled: setDpadEnabled, setSide: setDpadSide } = useMobileDpadSettings();
+
+    const loadProfilePrivacy = async () => {
+        try {
+            const response = await fetch('/api/client/privacy/me', { credentials: 'include' });
+            if (response.ok) {
+                const data = await response.json();
+                if (data && data.success) setProfilePrivate(Boolean(data.profilePrivate));
+            }
+        } catch (_) {}
+    };
+
+    const toggleProfilePrivacy = async (nextVal: boolean) => {
+        setProfilePrivate(nextVal);
+        try {
+            const response = await fetch('/api/client/privacy/me', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ profilePrivate: nextVal })
+            });
+            const data = await response.json();
+            if (data && data.success) {
+                window.dispatchEvent(new CustomEvent('habbten-privacy-updated', { detail: Boolean(data.profilePrivate) }));
+            }
+        } catch (_) {
+            setProfilePrivate(!nextVal);
+        }
+    };
+
+    useEffect(() => {
+        if (isVisible) loadProfilePrivacy();
+    }, [isVisible]);
+
+    useEffect(() => {
+        const handler = (e: CustomEvent<boolean>) => setProfilePrivate(Boolean(e.detail));
+        window.addEventListener('habbten-privacy-updated' as any, handler);
+        return () => window.removeEventListener('habbten-privacy-updated' as any, handler);
+    }, []);
 
     const loadInfinitePermissions = async () => {
         try {
@@ -328,6 +367,10 @@ export const UserSettingsView: FC<{}> = props => {
                                 <input className="form-check-input" type="checkbox" checked={ catalogPlaceMultipleObjects } onChange={ event => setCatalogPlaceMultipleObjects(event.target.checked) } />
                                 <span>{ LocalizeText('memenu.settings.other.place.multiple.objects') }</span>
                             </label>
+                            <label className="settings-2012-check-row">
+                                <input className="form-check-input" type="checkbox" checked={ profilePrivate } onChange={ event => toggleProfilePrivacy(event.target.checked) } />
+                                <span>Perfil privado (ocultar mi perfil completo)</span>
+                            </label>
                         </div>
 
                         { infinitePermissions && (infinitePermissions.credits.rankHas || infinitePermissions.pixels.rankHas || infinitePermissions.points.rankHas) && (
@@ -430,6 +473,10 @@ export const UserSettingsView: FC<{}> = props => {
                         <Flex alignItems="center" gap={1}>
                             <input className="form-check-input" type="checkbox" checked={catalogSkipPurchaseConfirmation} onChange={event => setCatalogSkipPurchaseConfirmation(event.target.checked)} />
                             <Text>{LocalizeText('memenu.settings.other.skip.purchase.confirmation')}</Text>
+                        </Flex>
+                        <Flex alignItems="center" gap={1}>
+                            <input className="form-check-input" type="checkbox" checked={profilePrivate} onChange={event => toggleProfilePrivacy(event.target.checked)} />
+                            <Text>Perfil privado (ocultar perfil completo)</Text>
                         </Flex>
                         { isMobile ? (
                             <>

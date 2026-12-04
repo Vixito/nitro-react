@@ -290,45 +290,153 @@
     }
 }
 
-.nitro-widget-high-score {
-    width: 280px;
-    min-width: 280px;
-    max-width: 280px;
-    height: 215px;
+.nitro-widget-high-score.hs-modern-board {
+    width: 296px;
+    min-width: 296px;
+    max-width: 296px;
+    height: auto;
+    background: #1b1b1b;
+    border: 2px solid #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 0 0 1px #000000, 0 8px 24px rgba(0, 0, 0, 0.7);
+    padding: 10px 8px 8px;
+    color: #ffffff;
+    pointer-events: auto;
+    user-select: none;
+    font-family: 'Ubuntu', -apple-system, BlinkMacSystemFont, sans-serif;
 
-    .menu-header {
-        height: auto !important;
-        max-height: none !important;
-        min-height: 26px;
-        padding: 4px 8px !important;
-        font-size: 12px !important;
-        line-height: 1.25 !important;
-        text-align: center;
-        white-space: normal;
-        word-break: break-word;
-    }
-
-    .nitro-context-menu-list,
-    .menu-list {
-        padding: 4px 6px;
-    }
-
-    .high-score-col-header {
-        font-size: 11px;
+    .hs-board-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #ffffff;
         line-height: 1.2;
-        padding: 2px 4px;
+        padding: 0 4px 8px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
 
-    .high-score-row-cell {
-        font-size: 11px;
-        line-height: 1.25;
-        padding: 1px 4px;
+    .hs-board-frame {
+        border: 1.5px solid #595959;
+        border-radius: 6px;
+        overflow: hidden;
+        background: #1b1b1b;
+    }
+
+    .hs-board-head {
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr) 54px;
+        align-items: center;
+        padding: 5px 8px;
+        background: linear-gradient(180deg, #dfdfdf 0%, #c8c8c8 52%, #b9b9b9 100%);
+        border-bottom: 1px solid #000000;
+        color: #1c1c1c;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .hs-board-rows {
+        display: flex;
+        flex-direction: column;
+        min-height: 52px;
+    }
+
+    .hs-board-empty {
+        padding: 16px 8px;
+        text-align: center;
+        font-size: 12px;
+        color: #9ca3af;
+    }
+
+    .hs-board-row {
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr) 54px;
+        align-items: center;
+        min-height: 27px;
+        padding: 2px 8px;
+        background: #1b1b1b;
+        color: #ffffff;
+        font-size: 12.5px;
+
+        &.is-alt {
+            background: #252525;
+        }
+    }
+
+    .hs-col-rank {
+        text-align: center;
+        font-weight: 700;
+    }
+
+    .hs-col-user {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .hs-row-head {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+        object-fit: contain;
+        image-rendering: pixelated;
+
+        &.is-placeholder {
+            opacity: 0.9;
+        }
+    }
+
+    .hs-row-name {
+        font-weight: 700;
+        color: #ffffff;
+        white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        white-space: nowrap;
+    }
+
+    .hs-col-val {
+        text-align: right;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .hs-board-pager {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 8px;
+        background: linear-gradient(180deg, #dcdcdc 0%, #c6c6c6 55%, #b8b8b8 100%);
+        border-top: 1px solid #3f3f3f;
+    }
+
+    .hs-pager-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #222222;
+    }
+
+    .hs-pager-btn {
+        width: 26px;
+        height: 24px;
+        padding: 0;
+        border-radius: 4px !important;
+        border: 1.5px solid #111111 !important;
+        background: linear-gradient(180deg, #f3f3f3 0%, #d4d4d4 100%) !important;
+        color: #111111 !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+
+        &:disabled {
+            opacity: 0.45;
+            border-color: #6b7280 !important;
+            cursor: default;
+        }
     }
 }
 

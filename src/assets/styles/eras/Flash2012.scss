@@ -5780,6 +5780,16 @@ body[data-era="flash2012"] {
                     font-smooth: never !important;
                 }
 
+                .badge-rarity-pill {
+                    color: #ffffff !important;
+                    -webkit-text-fill-color: #ffffff !important;
+                    font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                    font-size: 10px !important;
+                    font-weight: 700 !important;
+                    line-height: 1.2 !important;
+                    -webkit-font-smoothing: antialiased !important;
+                }
+
                 .badge-desc,
                 div:not(.fw-bold) {
                     color: #000000 !important;

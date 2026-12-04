@@ -2,6 +2,7 @@ import { BadgeImageReadyEvent, NitroSprite, TextureUtils } from '@nitrots/nitro-
 import { CSSProperties, FC, MouseEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { GetConfiguration, GetSessionDataManager, LocalizeBadgeDescription, LocalizeBadgeName, LocalizeText } from '../../api';
+import { getBadgeRarityCategory } from '../../api/badge/GetBadgeRarityCategory';
 import { useIsMobile } from '../../hooks/mobile/useIsMobile';
 import { Base, BaseProps } from '../Base';
 
@@ -214,6 +215,7 @@ export const LayoutBadgeImageView: FC<LayoutBadgeImageViewProps> = props =>
     const badgeName = isGroup ? customTitle : LocalizeBadgeName(badgeCode);
     const rawDesc = isGroup ? LocalizeText('group.badgepopup.body') : LocalizeBadgeDescription(badgeCode);
     const hasDescription = Boolean(rawDesc && rawDesc.length > 0 && !rawDesc.startsWith('badge_desc_'));
+    const rarity = useMemo(() => getBadgeRarityCategory(badgeCode, isGroup), [ badgeCode, isGroup ]);
 
     return (
         <>
@@ -222,6 +224,14 @@ export const LayoutBadgeImageView: FC<LayoutBadgeImageViewProps> = props =>
                     <Base className="badge-information text-black py-1 px-2 small">
                         <div className="badge-title fw-bold mb-1">{ badgeName }</div>
                         { hasDescription && <div className="badge-desc">{ rawDesc }</div> }
+                        <div className="mt-1">
+                            <span
+                                className="badge-rarity-pill"
+                                style={ { backgroundColor: rarity.bgColor, color: rarity.textColor } }
+                            >
+                                { rarity.label }
+                            </span>
+                        </div>
                     </Base> }
                 { children }
             </Base>
@@ -239,6 +249,14 @@ export const LayoutBadgeImageView: FC<LayoutBadgeImageViewProps> = props =>
                 >
                     <div className="hmob-badge-tooltip-title">{ badgeName }</div>
                     { hasDescription && <div className="hmob-badge-tooltip-desc">{ rawDesc }</div> }
+                    <div className="mt-1">
+                        <span
+                            className="badge-rarity-pill"
+                            style={ { backgroundColor: rarity.bgColor, color: rarity.textColor } }
+                        >
+                            { rarity.label }
+                        </span>
+                    </div>
                 </div>,
                 document.body
             ) }

@@ -1,5 +1,6 @@
 import { Vector3d } from '@nitrots/nitro-renderer';
-import { FC, useEffect, useRef } from 'react';
+import { FC, MouseEvent, useEffect, useRef } from 'react';
+import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { FurniCategory, GetAvatarRenderManager, GetPetIndexFromLocalization, GetSessionDataManager, Offer, ProductTypeEnum } from '../../../../../api';
 import { AutoGrid, Column, LayoutGridItem, LayoutRoomPreviewerView } from '../../../../../common';
 import { useCatalog } from '../../../../../hooks';
@@ -56,6 +57,7 @@ export const CatalogViewProductWidgetView: FC<{}> = props =>
                     else
                     {
                         roomPreviewer.reset(false);
+                        roomPreviewer.updateObjectRoom('default', 'default', 'default');
                         roomPreviewer.addAvatarIntoRoom(figureString, product.productClassId);
                     }
 
@@ -65,6 +67,7 @@ export const CatalogViewProductWidgetView: FC<{}> = props =>
                 {
                     prevPreviewIsAvatar.current = false;
                     roomPreviewer.reset(false);
+                    roomPreviewer.updateObjectRoom('default', 'default', 'default');
                     const res = roomPreviewer.addFurnitureIntoRoom(product.productClassId, new Vector3d(90), previewStuffData, product.extraParam);
                     if(res === -1 && product.furnitureData && (roomPreviewer as any)._roomEngine)
                     {
@@ -121,14 +124,20 @@ export const CatalogViewProductWidgetView: FC<{}> = props =>
             }
             case ProductTypeEnum.ROBOT:
                 prevPreviewIsAvatar.current = true;
+                roomPreviewer.reset(false);
+                roomPreviewer.updateObjectRoom('default', 'default', 'default');
                 roomPreviewer.addAvatarIntoRoom(product.extraParam, 0);
                 return;
             case ProductTypeEnum.EFFECT:
                 prevPreviewIsAvatar.current = true;
+                roomPreviewer.reset(false);
+                roomPreviewer.updateObjectRoom('default', 'default', 'default');
                 roomPreviewer.addAvatarIntoRoom(GetSessionDataManager().figure, product.productClassId);
                 return;
             case ProductTypeEnum.PET: {
                 prevPreviewIsAvatar.current = false;
+                roomPreviewer.reset(false);
+                roomPreviewer.updateObjectRoom('default', 'default', 'default');
                 let petType = 0;
                 if(product.extraParam) {
                     const parsed = parseInt(product.extraParam);
@@ -159,5 +168,41 @@ export const CatalogViewProductWidgetView: FC<{}> = props =>
         );
     }
     
-    return <LayoutRoomPreviewerView roomPreviewer={ roomPreviewer } height={ 140 } />;
+    const rotateLeft = (e: MouseEvent<HTMLButtonElement>) =>
+    {
+        e.stopPropagation();
+        if(!roomPreviewer) return;
+        roomPreviewer.changeRoomObjectDirection();
+        roomPreviewer.changeRoomObjectDirection();
+        roomPreviewer.changeRoomObjectDirection();
+    };
+
+    const rotateRight = (e: MouseEvent<HTMLButtonElement>) =>
+    {
+        e.stopPropagation();
+        if(!roomPreviewer) return;
+        roomPreviewer.changeRoomObjectDirection();
+    };
+
+    const showRotateControls = currentOffer?.product && (
+        currentOffer.product.productType === ProductTypeEnum.FLOOR ||
+        currentOffer.product.productType === ProductTypeEnum.PET ||
+        currentOffer.product.productType === ProductTypeEnum.ROBOT ||
+        currentOffer.product.productType === ProductTypeEnum.EFFECT
+    );
+
+    return (
+        <LayoutRoomPreviewerView roomPreviewer={ roomPreviewer } height={ 140 }>
+            { showRotateControls && (
+                <div className="catalog-preview-rotate-controls" onClick={ e => e.stopPropagation() }>
+                    <button type="button" className="catalog-preview-rotate-btn" title="Rotar a la izquierda" onClick={ rotateLeft }>
+                        <FaArrowLeft />
+                    </button>
+                    <button type="button" className="catalog-preview-rotate-btn" title="Rotar a la derecha" onClick={ rotateRight }>
+                        <FaArrowRight />
+                    </button>
+                </div>
+            ) }
+        </LayoutRoomPreviewerView>
+    );
 }
