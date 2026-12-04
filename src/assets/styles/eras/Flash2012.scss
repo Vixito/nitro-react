@@ -5783,11 +5783,16 @@ body[data-era="flash2012"] {
                 .badge-rarity-pill {
                     color: #ffffff !important;
                     -webkit-text-fill-color: #ffffff !important;
-                    font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-                    font-size: 10px !important;
+                    font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', monospace, sans-serif !important;
+                    font-size: 9px !important;
                     font-weight: 700 !important;
-                    line-height: 1.2 !important;
-                    -webkit-font-smoothing: antialiased !important;
+                    line-height: 11px !important;
+                    padding: 1px 6px !important;
+                    border-radius: 3px !important;
+                    letter-spacing: 0 !important;
+                    -webkit-font-smoothing: none !important;
+                    -moz-osx-font-smoothing: none !important;
+                    font-smooth: never !important;
                 }
 
                 .badge-desc,
@@ -5871,6 +5876,11 @@ body[data-era="flash2012"] {
                 background: transparent !important;
                 border: none !important;
                 box-shadow: none !important;
+
+                &.is-editable,
+                &.is-editable * {
+                    cursor: text !important;
+                }
             }
 
             input.motto-input {
@@ -7763,4 +7773,132 @@ body.era-flash-2012 .nitro-card .layout-grid-item.unseen:not(.active),
 body[data-era="flash2012"] .nitro-card .layout-grid-item.unseen:not(.active) {
     background-color: rgba(25, 135, 84, 0.4) !important;
     box-shadow: inset 0 0 0 2px rgba(120, 220, 160, 0.55) !important;
+}
+
+// Era 2012 adaptations: Inventory Volter badge rarity card, Highscore board & Profile block button
+body.era-flash-2012,
+body[data-era="flash2012"] {
+    .nitro-inventory .badge-detail-card,
+    .nitro-card[data-skin-2012="volter-blue"] .badge-detail-card {
+        background: #ffffff !important;
+        border: 1px solid #000000 !important;
+        border-radius: 3px !important;
+        padding: 6px 8px !important;
+
+        .badge-detail-title {
+            font-family: 'Volter2012', 'Volter', monospace !important;
+            font-size: 9px !important;
+            font-weight: 700 !important;
+            line-height: 12px !important;
+            color: #000000 !important;
+            -webkit-font-smoothing: none !important;
+            font-smooth: never !important;
+        }
+
+        .badge-detail-desc {
+            font-family: 'Volter2012', 'Volter', monospace !important;
+            font-size: 9px !important;
+            line-height: 12px !important;
+            color: #222222 !important;
+            -webkit-font-smoothing: none !important;
+            font-smooth: never !important;
+        }
+
+        .badge-rarity-pill {
+            font-family: 'Volter2012', 'Volter', monospace !important;
+            font-size: 9px !important;
+            font-weight: 700 !important;
+            line-height: 11px !important;
+            padding: 2px 6px !important;
+            border-radius: 3px !important;
+            letter-spacing: 0 !important;
+            -webkit-font-smoothing: none !important;
+            font-smooth: never !important;
+        }
+    }
+
+    .nitro-widget-high-score.hs-modern-board {
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+        border-radius: 6px !important;
+
+        .hs-board-title {
+            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+            font-size: 14px !important;
+        }
+
+        .hs-board-head,
+        .hs-board-row,
+        .hs-pager-label {
+            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+        }
+    }
+
+    // Authentic Habbo 2012 "?" header button + "Navega por las salas" modal
+    .nitro-card-header-help {
+        width: 19px !important;
+        height: 20px !important;
+        min-width: 19px !important;
+        min-height: 20px !important;
+        padding: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: transparent url('@/assets/images/eras/flash2012/skins/help_ubuntu_normal.png') center no-repeat !important;
+        image-rendering: pixelated !important;
+        cursor: pointer !important;
+
+        span {
+            display: none !important;
+        }
+
+        &:hover {
+            filter: none !important;
+            background-image: url('@/assets/images/eras/flash2012/skins/help_ubuntu_hover.png') !important;
+        }
+
+        &:active {
+            filter: none !important;
+            background-image: url('@/assets/images/eras/flash2012/skins/help_ubuntu_pressed.png') !important;
+        }
+    }
+
+    .nitro-navigator-help {
+        background-color: #efefe9 !important;
+        border: 1px solid #000000 !important;
+        border-radius: 6px !important;
+
+        .nitro-card-header {
+            background: #367897 !important;
+            box-shadow: inset 0 0 0 2px #408caf !important;
+            border-bottom: 1px solid #000000 !important;
+
+            .nitro-card-header-text {
+                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                font-size: 12px !important;
+                font-weight: 700 !important;
+                color: #ffffff !important;
+            }
+        }
+
+        .navigator-help-content {
+            background: #ffffff !important;
+            margin: 6px !important;
+            border: 1px solid #bdbdb5 !important;
+            border-radius: 4px !important;
+            padding: 12px 14px !important;
+        }
+
+        .navigator-help-heading {
+            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+            font-size: 14px !important;
+            font-weight: 700 !important;
+            color: #ff6600 !important;
+        }
+
+        .navigator-help-text {
+            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+            font-size: 12px !important;
+            color: #111111 !important;
+        }
+    }
 }

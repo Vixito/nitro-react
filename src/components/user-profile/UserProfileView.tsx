@@ -1,6 +1,5 @@
 import { ExtendedProfileChangedMessageEvent, RelationshipStatusInfoEvent, RelationshipStatusInfoMessageParser, RoomEngineObjectEvent, RoomObjectCategory, RoomObjectType, UserCurrentBadgesComposer, UserCurrentBadgesEvent, UserProfileEvent, UserProfileParser, UserRelationshipsComposer } from '@nitrots/nitro-renderer';
 import { FC, useEffect, useState } from 'react';
-import { FaBan, FaLock, FaLockOpen } from 'react-icons/fa';
 import { CreateLinkEvent, GetRoomSession, GetSessionDataManager, GetUserProfile, LocalizeText, SendMessageComposer } from '../../api';
 import { Column, Flex, Grid, NitroCardContentView, NitroCardHeaderView, NitroCardView, Text } from '../../common';
 import { useMessageEvent, useRoomEngineEvent } from '../../hooks';
@@ -13,6 +12,7 @@ import iconRooms2012Img from '../../assets/images/eras/flash2012/profile/icon_ro
 import iconLevel2012Img from '../../assets/images/eras/flash2012/profile/icon_level_2012.png';
 import iconBadges2012Img from '../../assets/images/eras/flash2012/profile/icon_badges_2012.png';
 import iconStreak2012Img from '../../assets/images/eras/flash2012/profile/icon_streak_2012.png';
+import iconBlockUserImg from '../../assets/images/friends/icon_block_user.png';
 
 export const UserProfileView: FC<{}> = props =>
 {
@@ -209,33 +209,6 @@ export const UserProfileView: FC<{}> = props =>
         }
     };
 
-    const handleTogglePrivacy = async () =>
-    {
-        if(!userProfile || actionBusy || userProfile.id !== GetSessionDataManager().userId) return;
-        setActionBusy(true);
-        const nextPrivate = !profileMeta.profilePrivate;
-        try
-        {
-            const res = await fetch('/api/client/privacy/me', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify({ profilePrivate: nextPrivate })
-            });
-            const data = await res.json();
-            if(data && data.success)
-            {
-                setProfileMeta(prev => ({ ...prev, profilePrivate: Boolean(data.profilePrivate) }));
-                window.dispatchEvent(new CustomEvent('habbten-privacy-updated', { detail: Boolean(data.profilePrivate) }));
-            }
-        }
-        catch(_) {}
-        finally
-        {
-            setActionBusy(false);
-        }
-    };
-
     if(!userProfile) return null;
 
     const isOwnProfile = (userProfile.id === GetSessionDataManager().userId);
@@ -246,7 +219,7 @@ export const UserProfileView: FC<{}> = props =>
         <NitroCardView uniqueKey="nitro-user-profile" theme="primary-slim" className="user-profile no-resize">
             <NitroCardHeaderView headerText={ LocalizeText('extendedprofile.caption') } onCloseClick={ onClose } />
             <NitroCardContentView overflow="hidden" className="position-relative">
-                { !isOwnProfile ? (
+                { !isOwnProfile && (
                     <button
                         type="button"
                         className={ `up-corner-action-btn up-block-btn ${ profileMeta.isBlockedByMe ? 'is-active' : '' }` }
@@ -254,17 +227,7 @@ export const UserProfileView: FC<{}> = props =>
                         disabled={ actionBusy }
                         onClick={ handleToggleBlock }
                     >
-                        <FaBan />
-                    </button>
-                ) : (
-                    <button
-                        type="button"
-                        className={ `up-corner-action-btn up-privacy-btn ${ profileMeta.profilePrivate ? 'is-private' : '' }` }
-                        title={ profileMeta.profilePrivate ? 'Perfil privado (clic para hacerlo público)' : 'Perfil público (clic para hacerlo privado)' }
-                        disabled={ actionBusy }
-                        onClick={ handleTogglePrivacy }
-                    >
-                        { profileMeta.profilePrivate ? <FaLock /> : <FaLockOpen /> }
+                        <img src={ iconBlockUserImg } alt="" width={ 15 } height={ 15 } className="up-block-ico" />
                     </button>
                 ) }
                 <Grid fullHeight={ false } gap={ 2 }>

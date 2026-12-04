@@ -215,3 +215,42 @@
     width: 328px;
     max-width: 328px;
 }
+
+.nitro-navigator-help {
+    width: 470px;
+    max-width: calc(100vw - 24px);
+    height: 540px;
+    max-height: calc(100vh - 48px);
+
+    .navigator-help-content {
+        background: #ffffff;
+        padding: 14px 16px;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    .navigator-help-sheet {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .navigator-help-section {
+        margin: 0;
+    }
+
+    .navigator-help-heading {
+        margin: 0 0 6px;
+        color: #ff6600;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    .navigator-help-text {
+        margin: 0;
+        color: #111111;
+        font-size: 12px;
+        line-height: 1.42;
+    }
+}

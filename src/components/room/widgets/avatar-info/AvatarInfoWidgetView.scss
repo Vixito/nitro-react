@@ -97,6 +97,11 @@
 
         .motto-content {
             min-height: 18px;
+
+            &.is-editable,
+            &.is-editable .motto-editable-text {
+                cursor: text !important;
+            }
         }
 
         .motto-input {

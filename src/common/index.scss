@@ -320,11 +320,15 @@
         .badge-rarity-pill {
             color: #ffffff !important;
             -webkit-text-fill-color: #ffffff !important;
-            font-family: 'Ubuntu', -apple-system, BlinkMacSystemFont, sans-serif !important;
-            font-size: 10px !important;
+            font-family: 'Volter', 'Volter (Goldfish)', monospace !important;
+            font-size: 9px !important;
             font-weight: 700 !important;
-            line-height: 1.2 !important;
-            -webkit-font-smoothing: antialiased !important;
+            line-height: 11px !important;
+            padding: 1px 6px !important;
+            border-radius: 3px !important;
+            letter-spacing: 0 !important;
+            -webkit-font-smoothing: none !important;
+            -moz-osx-font-smoothing: none !important;
         }
 
         &:before {

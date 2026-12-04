@@ -15,6 +15,7 @@ interface NavigatorShockwaveViewProps
 {
     isVisible: boolean;
     onClose: () => void;
+    onHelpClick?: () => void;
     isCreatorOpen: boolean;
     setCreatorOpen: (flag: boolean) => void;
     sendSearch: (searchValue: string, contextCode: string) => void;
@@ -35,6 +36,7 @@ const sanitizeHabbtenName = (text: string): string =>
 export const NavigatorShockwaveView: FC<NavigatorShockwaveViewProps> = ({
     isVisible,
     onClose,
+    onHelpClick,
     isCreatorOpen,
     setCreatorOpen,
     sendSearch
@@ -476,6 +478,17 @@ export const NavigatorShockwaveView: FC<NavigatorShockwaveViewProps> = ({
                         { isCreatorOpen ? 'Crear Sala en Habbten' : 'Navegador Habbten' }
                     </span>
                     <div className="nav-header-dots right" />
+                    { onHelpClick && (
+                        <button
+                            type="button"
+                            className="nav-shockwave-help"
+                            onClick={ onHelpClick }
+                            title="Navega por las salas"
+                            aria-label="Ayuda del navegador"
+                        >
+                            ?
+                        </button>
+                    ) }
                     <button
                         type="button"
                         className="nav-shockwave-close"

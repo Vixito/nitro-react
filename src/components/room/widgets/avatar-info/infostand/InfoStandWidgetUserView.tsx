@@ -317,16 +317,16 @@ export const InfoStandWidgetUserView: FC<InfoStandWidgetUserViewProps> = props =
                     <Flex alignItems="center" className="motto-row py-1 px-1">
                         { (avatarInfo.type !== AvatarInfoUser.OWN_USER) &&
                             <Flex grow alignItems="center" className="motto-content">
-                                <Text fullWidth pointer wrap textBreak small variant="white">{ motto }</Text>
+                                <Text fullWidth wrap textBreak small variant="white">{ motto }</Text>
                             </Flex> }
                         { avatarInfo.type === AvatarInfoUser.OWN_USER &&
                             <Flex grow alignItems="center" gap={ 2 }>
                                 { isFlash2012
                                     ? <img src={ pencilIconImg } alt="Editar misión" className="infostand-pencil-2012 cursor-pointer" onClick={ () => setIsEditingMotto(true) } />
-                                    : <FaPencilAlt className="small fa-icon" /> }
-                                <Flex grow alignItems="center" className="motto-content">
+                                    : <FaPencilAlt className="small fa-icon cursor-pointer" onClick={ () => setIsEditingMotto(true) } /> }
+                                <Flex grow alignItems="center" className="motto-content is-editable">
                                     { !isEditingMotto &&
-                                        <Text fullWidth pointer wrap textBreak small variant="white" onClick={ event => setIsEditingMotto(true) }>{ motto }&nbsp;</Text> }
+                                        <Text fullWidth wrap textBreak small variant="white" className="motto-editable-text" onClick={ event => setIsEditingMotto(true) }>{ motto }&nbsp;</Text> }
                                     { isEditingMotto &&
                                         <input type="text" className="motto-input" maxLength={ GetConfiguration<number>('motto.max.length', 38) } value={ motto } onChange={ event => setMotto(event.target.value) } onBlur={ onMottoBlur } onKeyDown={ onMottoKeyDown } autoFocus={ true } /> }
                                 </Flex>

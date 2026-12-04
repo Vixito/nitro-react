@@ -15,6 +15,7 @@ $nitro-card-tabs-height: 33px;
     .cursor-pointer,
     [role="button"],
     .nitro-card-header-close,
+    .nitro-card-header-help,
     .nitro-card-header-report-camera,
     a,
     select,
@@ -78,6 +79,33 @@ $nitro-card-tabs-height: 33px;
                 padding: 0 4px;
                 display: inline-block;
                 text-align: center;
+            }
+
+            .nitro-card-header-help {
+                cursor: pointer;
+                width: 19px;
+                height: 19px;
+                line-height: 1;
+                font-size: 12px;
+                font-weight: 700;
+                color: $white;
+                border-radius: $border-radius;
+                box-shadow: 0 0 0 1.6px $white;
+                border: 2px solid #1f4659;
+                background: repeating-linear-gradient(
+                    rgba(72, 134, 165, 1),
+                    rgba(72, 134, 165, 1) 50%,
+                    rgba(48, 97, 122, 1) 50%,
+                    rgba(48, 97, 122, 1) 100%
+                );
+
+                &:hover {
+                    filter: brightness(1.18);
+                }
+
+                &:active {
+                    filter: brightness(0.85);
+                }
             }
 
             .nitro-card-header-close {
@@ -205,6 +233,33 @@ $nitro-card-tabs-height: 33px;
                 padding: 0 4px;
                 display: inline-block;
                 text-align: center;
+            }
+
+            .nitro-card-header-help {
+                cursor: pointer;
+                width: 19px;
+                height: 19px;
+                line-height: 1;
+                font-size: 12px;
+                font-weight: 700;
+                color: $white;
+                border-radius: $border-radius;
+                box-shadow: 0 0 0 1.6px $white;
+                border: 2px solid #1f4659;
+                background: repeating-linear-gradient(
+                    rgba(72, 134, 165, 1),
+                    rgba(72, 134, 165, 1) 50%,
+                    rgba(48, 97, 122, 1) 50%,
+                    rgba(48, 97, 122, 1) 100%
+                );
+
+                &:hover {
+                    filter: brightness(1.18);
+                }
+
+                &:active {
+                    filter: brightness(0.85);
+                }
             }
 
             .nitro-card-header-close {

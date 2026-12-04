@@ -2,12 +2,13 @@ import { ConvertGlobalRoomIdMessageComposer, HabboWebTools, ILinkEventTracker, L
 import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { FaPlus } from 'react-icons/fa';
 import { AddEventLinkTracker, GetConfiguration, LocalizeText, RemoveLinkEventTracker, SendMessageComposer, TryVisitRoom } from '../../api';
-import { Base, Column, DraggableWindowPosition, NitroCardContentView, NitroCardHeaderView, NitroCardTabsItemView, NitroCardTabsView, NitroCardView } from '../../common';
+import { Base, Column, DraggableWindowPosition, Flex, NitroCardContentView, NitroCardHeaderView, NitroCardTabsItemView, NitroCardTabsView, NitroCardView } from '../../common';
 import { useNavigator, useRoomSessionManagerEvent } from '../../hooks';
 import { useEraTheme } from '../../hooks/era/useEraTheme';
 import btnCreateRoom2012 from '../../assets/images/eras/flash2012/navigator/btn_create_room_2012.png';
 import btnRandomRoom2012 from '../../assets/images/eras/flash2012/navigator/btn_random_room_2012.png';
 import { NavigatorDoorStateView } from './views/NavigatorDoorStateView';
+import { NavigatorHelpView } from './views/NavigatorHelpView';
 import { NavigatorRoomCreatorView } from './views/NavigatorRoomCreatorView';
 import { NavigatorRoomInfoView } from './views/NavigatorRoomInfoView';
 import { NavigatorRoomLinkView } from './views/NavigatorRoomLinkView';
@@ -24,6 +25,7 @@ export const NavigatorView: FC<{}> = props =>
     const [ isCreatorOpen, setCreatorOpen ] = useState(false);
     const [ isRoomInfoOpen, setRoomInfoOpen ] = useState(false);
     const [ isRoomLinkOpen, setRoomLinkOpen ] = useState(false);
+    const [ isHelpOpen, setIsHelpOpen ] = useState(false);
     const [ isLoading, setIsLoading ] = useState(false);
     const [ needsInit, setNeedsInit ] = useState(true);
     const [ needsSearch, setNeedsSearch ] = useState(false);
@@ -252,6 +254,7 @@ export const NavigatorView: FC<{}> = props =>
                 <NavigatorShockwaveView
                     isVisible={ isVisible }
                     onClose={ () => setIsVisible(false) }
+                    onHelpClick={ () => setIsHelpOpen(prev => !prev) }
                     isCreatorOpen={ isCreatorOpen }
                     setCreatorOpen={ setCreatorOpen }
                     sendSearch={ sendSearch }
@@ -259,7 +262,17 @@ export const NavigatorView: FC<{}> = props =>
             ) : currentEra === 'flash2012' ? (
                 <>
                     <NitroCardView uniqueKey="navigator" className="nitro-navigator navigator-flash2012">
-                        <NitroCardHeaderView headerText={ LocalizeText('navigator.title') } onCloseClick={ event => setIsVisible(false) } />
+                        <NitroCardHeaderView headerText={ LocalizeText('navigator.title') } onCloseClick={ event => setIsVisible(false) }>
+                            <Flex
+                                center
+                                className="nitro-card-header-help"
+                                title="Navega por las salas"
+                                onMouseDownCapture={ event => { event.stopPropagation(); event.nativeEvent.stopImmediatePropagation(); } }
+                                onClick={ () => setIsHelpOpen(prev => !prev) }
+                            >
+                                <span>?</span>
+                            </Flex>
+                        </NitroCardHeaderView>
                         <NitroCardTabsView>
                             { topLevelContexts && (topLevelContexts.length > 0) && topLevelContexts.map((context, index) => (
                                 <NitroCardTabsItemView key={ index } isActive={ (topLevelContext === context) } onClick={ event => sendSearch('', context.code) }>
@@ -295,7 +308,17 @@ export const NavigatorView: FC<{}> = props =>
                 </>
             ) : (
                 <NitroCardView uniqueKey="navigator" className="nitro-navigator">
-                    <NitroCardHeaderView headerText={ LocalizeText(isCreatorOpen ? 'navigator.createroom.title' : 'navigator.title') } onCloseClick={ event => setIsVisible(false) } />
+                    <NitroCardHeaderView headerText={ LocalizeText(isCreatorOpen ? 'navigator.createroom.title' : 'navigator.title') } onCloseClick={ event => setIsVisible(false) }>
+                        <Flex
+                            center
+                            className="nitro-card-header-help"
+                            title="Navega por las salas"
+                            onMouseDownCapture={ event => { event.stopPropagation(); event.nativeEvent.stopImmediatePropagation(); } }
+                            onClick={ () => setIsHelpOpen(prev => !prev) }
+                        >
+                            <span>?</span>
+                        </Flex>
+                    </NitroCardHeaderView>
                     <NitroCardTabsView>
                         { topLevelContexts && (topLevelContexts.length > 0) && topLevelContexts.map((context, index) =>
                         {
@@ -324,6 +347,7 @@ export const NavigatorView: FC<{}> = props =>
                 </NitroCardView>
             )) }
             <NavigatorDoorStateView />
+            { isHelpOpen && <NavigatorHelpView onCloseClick={ () => setIsHelpOpen(false) } /> }
             { isRoomInfoOpen && <NavigatorRoomInfoView onCloseClick={ () => setRoomInfoOpen(false) } /> }
             { isRoomLinkOpen && <NavigatorRoomLinkView onCloseClick={ () => setRoomLinkOpen(false) } /> }
             <NavigatorRoomSettingsView />
