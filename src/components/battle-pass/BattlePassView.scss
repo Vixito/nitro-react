@@ -265,7 +265,8 @@
 
     /* Bottom Section Layout */
     .bp-bottom-section {
-        min-height: 380px;
+        min-height: 0;
+        overflow: hidden;
     }
 
     /* Vertical Rewards Track */
@@ -273,6 +274,8 @@
         width: 340px;
         min-width: 340px;
         max-width: 340px;
+        min-height: 0;
+        overflow: hidden;
         display: flex;
         flex-direction: column;
     }
@@ -510,15 +513,43 @@
     /* Category Cards Grid */
     .bp-challenges-column {
         flex-grow: 1;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
         display: flex;
         flex-direction: column;
+    }
+
+    .bp-categories-grid {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        align-content: flex-start;
+        padding-top: 2px;
+        padding-bottom: 4px;
+
+        &::-webkit-scrollbar {
+            width: 6px;
+        }
+        &::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        &::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+            &:hover {
+                background: #64748b;
+            }
+        }
     }
 
     .bp-category-card {
         background: #f8fafc;
         border: 1px solid #cbd5e1;
         border-radius: 6px;
-        padding: 12px 16px;
+        padding: 10px 14px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;

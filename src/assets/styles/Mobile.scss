@@ -838,10 +838,13 @@ body.is-mobile-ui {
                 }
             }
 
-            .row {
+            .row,
+            .bp-categories-grid {
                 margin-left: 0 !important;
                 margin-right: 0 !important;
                 row-gap: 8px !important;
+                overflow: visible !important;
+                height: auto !important;
 
                 > .col-6 {
                     flex: 0 0 100% !important;

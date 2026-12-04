@@ -884,7 +884,7 @@ export const BattlePassView: FC<{}> = () => {
                                 </div>
 
                                 {searchQuery.trim().length > 0 ? (
-                                    <div className="overflow-auto pe-2 flex-grow-1 d-flex flex-column gap-2" style={{ maxHeight: '340px' }}>
+                                    <div className="overflow-auto pe-2 flex-grow-1 d-flex flex-column gap-2" style={{ minHeight: 0 }}>
                                         <div className="d-flex align-items-center justify-content-between px-1 py-1 text-secondary" style={{ fontSize: '12px' }}>
                                             <span>Resultados para "<strong>{searchQuery}</strong>":</span>
                                             <div className="d-flex align-items-center" style={{ gap: '6px' }}>
@@ -942,7 +942,7 @@ export const BattlePassView: FC<{}> = () => {
                                     </div>
                                 ) : (
                                     /* 2x3 Grid of Category Cards */
-                                    <div className="row g-2.5 flex-grow-1">
+                                    <div className="row g-2.5 flex-grow-1 bp-categories-grid">
 
                                         { /* Card 1: Primeros Retos */}
                                         <div className="col-6">
@@ -1120,7 +1120,7 @@ export const BattlePassView: FC<{}> = () => {
                                 </div>
 
                                 { /* Challenges List */}
-                                <div className="overflow-auto pe-2 flex-grow-1 d-flex flex-column gap-2" style={{ maxHeight: '340px' }}>
+                                <div className="overflow-auto pe-2 flex-grow-1 d-flex flex-column gap-2" style={{ minHeight: 0 }}>
                                     {displayedCategoryMissions.length === 0 ? (
                                         <div className="d-flex flex-column align-items-center justify-content-center py-5 text-center text-muted">
                                             <FaSearch className="fs-4 mb-2 text-secondary opacity-50" />
