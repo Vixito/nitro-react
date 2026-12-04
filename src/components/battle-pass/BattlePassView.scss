@@ -547,19 +547,31 @@
         overflow: hidden;
     }
 
+    .bp-category-header {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .bp-category-title {
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
     /* Digital timer box inside category card - strict 1-line no-wrap pill */
     .bp-category-timer-pill {
         background: #0f172a;
         color: #ffffff;
         border-radius: 4px;
-        padding: 3px 7px;
-        display: flex;
+        padding: 3px 6px;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
         white-space: nowrap;
         flex-shrink: 0;
-        min-width: 102px;
-        line-height: 1;
+        min-width: 86px;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.3px;
     }
 
     /* Challenge List Item */

@@ -995,11 +995,11 @@ export const BattlePassView: FC<{}> = () => {
                                                         <span className="badge bg-danger text-white mt-1" style={{ fontSize: '10px' }}>{getCategoryCompleted(2)}/{getCategoryMissions(2).length}</span>
                                                     </div>
                                                     <div className="min-w-0 flex-grow-1">
-                                                        <div className="d-flex align-items-center justify-content-between gap-2">
-                                                            <span className="fw-bold text-dark" style={{ fontSize: '14px' }}>RETOS DIARIOS</span>
+                                                        <div className="bp-category-header d-flex align-items-start justify-content-between gap-2 mb-1">
+                                                            <span className="bp-category-title fw-bold text-dark" style={{ fontSize: '13.5px', lineHeight: 1.15 }}>RETOS DIARIOS</span>
                                                             <div className="bp-category-timer-pill" title="Días : Horas : Minutos : Segundos">
                                                                 <span className="font-monospace fw-bold" style={{ fontSize: '10.5px' }}>
-                                                                    {dailyTimeRemaining.days} : {dailyTimeRemaining.hours} : {dailyTimeRemaining.minutes} : {dailyTimeRemaining.seconds}
+                                                                    {dailyTimeRemaining.days}:{dailyTimeRemaining.hours}:{dailyTimeRemaining.minutes}:{dailyTimeRemaining.seconds}
                                                                 </span>
                                                             </div>
                                                         </div>
@@ -1042,11 +1042,11 @@ export const BattlePassView: FC<{}> = () => {
                                                         <span className="badge bg-danger text-white mt-1" style={{ fontSize: '10px' }}>{getCategoryCompleted(3)}/{getCategoryMissions(3).length}</span>
                                                     </div>
                                                     <div className="min-w-0 flex-grow-1">
-                                                        <div className="d-flex align-items-center justify-content-between gap-2">
-                                                            <span className="fw-bold text-dark" style={{ fontSize: '14px' }}>RETOS SEMANALES</span>
+                                                        <div className="bp-category-header d-flex align-items-start justify-content-between gap-2 mb-1">
+                                                            <span className="bp-category-title fw-bold text-dark" style={{ fontSize: '13.5px', lineHeight: 1.15 }}>RETOS SEMANALES</span>
                                                             <div className="bp-category-timer-pill" title="Días : Horas : Minutos : Segundos">
                                                                 <span className="font-monospace fw-bold" style={{ fontSize: '10.5px' }}>
-                                                                    {weeklyTimeRemaining.days} : {weeklyTimeRemaining.hours} : {weeklyTimeRemaining.minutes} : {weeklyTimeRemaining.seconds}
+                                                                    {weeklyTimeRemaining.days}:{weeklyTimeRemaining.hours}:{weeklyTimeRemaining.minutes}:{weeklyTimeRemaining.seconds}
                                                                 </span>
                                                             </div>
                                                         </div>
