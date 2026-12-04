@@ -18,9 +18,11 @@ export const NitroCardAccordionSetView: FC<NitroCardAccordionSetViewProps> = pro
 
     const onClick = () =>
     {
-        closeAll();
-        
-        setIsOpen(prevValue => !prevValue);
+        const shouldOpen = !isOpen;
+
+        if(closeAll) closeAll();
+
+        if(shouldOpen) setIsOpen(true);
     }
 
     const onClose = useCallback(() => setIsOpen(false), []);
