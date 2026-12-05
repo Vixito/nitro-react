@@ -1,6 +1,6 @@
 import { ILinkEventTracker } from '@nitrots/nitro-renderer';
 import { FC, useCallback, useEffect, useState } from 'react';
-import { AddEventLinkTracker, RemoveLinkEventTracker } from '../../api';
+import { AddEventLinkTracker, GetSessionDataManager, RemoveLinkEventTracker } from '../../api';
 import { AdventCalendarDay, CalendarView } from './CalendarView';
 
 interface AdventCalendarPayload
@@ -72,6 +72,87 @@ export const CampaignView: FC<{}> = () =>
             setOpeningDay(null);
         }
     }, [ loadCalendar, openingDay ]);
+
+    // Abre el calendario una vez al día al entrar al client, siempre que la campaña ya haya empezado.
+    useEffect(() =>
+    {
+        let cancelled = false;
+        let attempts = 0;
+        let timer: ReturnType<typeof setTimeout> = null;
+
+        const getStorageKey = () =>
+        {
+            const uid = GetSessionDataManager()?.userId || 0;
+            const now = new Date();
+            const dayKey = `${ now.getFullYear() }-${ now.getMonth() + 1 }-${ now.getDate() }`;
+
+            return `habbten_calendar_autopen_${ uid }_${ dayKey }`;
+        };
+
+        const tryAutoOpen = async () =>
+        {
+            if(cancelled) return;
+
+            const uid = GetSessionDataManager()?.userId || 0;
+
+            if(!uid)
+            {
+                if(attempts < 20)
+                {
+                    attempts++;
+                    timer = setTimeout(tryAutoOpen, 1500);
+                }
+
+                return;
+            }
+
+            try
+            {
+                if(localStorage.getItem(getStorageKey())) return;
+            }
+            catch
+            {
+                // Ignore
+            }
+
+            try
+            {
+                const res = await fetch('/api/client/calendar', { credentials: 'include' });
+                const json = await res.json();
+
+                if(cancelled) return;
+
+                if(json && json.success && !json.isBeforeStart)
+                {
+                    setCalendarData(json as AdventCalendarPayload);
+                    setStatusMessage('');
+                    setCalendarOpen(true);
+
+                    try
+                    {
+                        localStorage.setItem(getStorageKey(), '1');
+                    }
+                    catch
+                    {
+                        // Ignore
+                    }
+                }
+            }
+            catch
+            {
+                // Silencioso: el calendario sigue disponible desde el tablón.
+            }
+        };
+
+        timer = setTimeout(tryAutoOpen, 2500);
+
+        return () =>
+        {
+            cancelled = true;
+
+            if(timer) clearTimeout(timer);
+        };
+    }, []);
 
     useEffect(() =>
     {

@@ -5,7 +5,7 @@
 //   2. volter-yellow  (Friends List, Messenger Console — Habbo Beta Yellow)
 //   3. ubuntu-blue    (Achievements, Catalog/Shop, Games — 2012 Steel Blue + Red [X])
 //   4. illumina-dark  (Avatar Editor, Settings, Wired, ModTools — Illumina Dark)
-//   5. illumina-light (User Profile, Alerts, Help — Illumina Light)
+//   5. illumina-light (User Profile, Alerts — Illumina Light)
 // Strictly scoped to body.era-flash-2012 / body[data-era="flash2012"].
 // =============================================================================
 
@@ -3296,7 +3296,7 @@ body[data-era="flash2012"] {
             gap: 8px !important;
             height: 406px !important;
             max-height: 406px !important;
-            overflow-y: auto !important;
+            overflow-y: scroll !important;
             overflow-x: hidden !important;
             padding-right: 4px !important;
             align-content: start !important;
@@ -4054,6 +4054,20 @@ body[data-era="flash2012"] {
                     height: 100% !important;
                     border: none !important;
                     border-radius: 0 !important;
+
+                    .room-preview-image {
+                        width: 100% !important;
+                        height: 100% !important;
+                    }
+
+                    canvas {
+                        display: block !important;
+                        width: 100% !important;
+                        height: 100% !important;
+                        max-width: 100% !important;
+                        max-height: 100% !important;
+                        object-fit: contain !important;
+                    }
                 }
 
                 .f12-price-pill {
@@ -5735,6 +5749,15 @@ body[data-era="flash2012"] {
         b,
         strong {
             font-weight: 700 !important;
+        }
+
+        .infostand-user-header .infostand-name {
+            font-size: 14px !important;
+            line-height: 18px !important;
+        }
+
+        .infostand-user-header + hr {
+            display: none !important;
         }
 
         // BADGE POPUP / TOOLTIP: Recuadro blanco con tipografía Volter pixelada original de Habbo 2012
@@ -7863,29 +7886,41 @@ body[data-era="flash2012"] {
     }
 
     .nitro-navigator-help {
-        background-color: #efefe9 !important;
-        border: 1px solid #000000 !important;
-        border-radius: 6px !important;
-
-        .nitro-card-header {
-            background: #367897 !important;
-            box-shadow: inset 0 0 0 2px #408caf !important;
-            border-bottom: 1px solid #000000 !important;
-
-            .nitro-card-header-text {
-                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-                font-size: 12px !important;
-                font-weight: 700 !important;
-                color: #ffffff !important;
-            }
-        }
+        width: 430px !important;
+        max-width: calc(100vw - 24px) !important;
+        height: 480px !important;
+        max-height: calc(100vh - 48px) !important;
+        display: flex !important;
+        flex-direction: column !important;
 
         .navigator-help-content {
+            flex: 1 1 0 !important;
+            height: 0 !important;
+            min-height: 0 !important;
+            overflow-y: scroll !important;
+            overflow-x: hidden !important;
             background: #ffffff !important;
-            margin: 6px !important;
-            border: 1px solid #bdbdb5 !important;
-            border-radius: 4px !important;
-            padding: 12px 14px !important;
+            margin: 5px !important;
+            border: 1px solid #8daebb !important;
+            border-radius: 2px !important;
+            padding: 11px 13px !important;
+            scrollbar-gutter: stable !important;
+            scrollbar-width: thin !important;
+            scrollbar-color: #7c858e #e4e7eb !important;
+
+            &::-webkit-scrollbar {
+                width: 12px;
+            }
+
+            &::-webkit-scrollbar-track {
+                background: #e4e7eb;
+                border-left: 1px solid #b8b8b8;
+            }
+
+            &::-webkit-scrollbar-thumb {
+                background: #9aa5ae;
+                border: 1px solid #65717a;
+            }
         }
 
         .navigator-help-heading {
@@ -7899,6 +7934,8 @@ body[data-era="flash2012"] {
             font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
             font-size: 12px !important;
             color: #111111 !important;
+            line-height: 1.4 !important;
         }
     }
+
 }

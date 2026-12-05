@@ -254,7 +254,6 @@ export const NavigatorView: FC<{}> = props =>
                 <NavigatorShockwaveView
                     isVisible={ isVisible }
                     onClose={ () => setIsVisible(false) }
-                    onHelpClick={ () => setIsHelpOpen(prev => !prev) }
                     isCreatorOpen={ isCreatorOpen }
                     setCreatorOpen={ setCreatorOpen }
                     sendSearch={ sendSearch }

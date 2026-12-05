@@ -1,12 +1,13 @@
-import { Vector3d } from '@nitrots/nitro-renderer';
+import { RoomObjectCategory, RoomPreviewer, Vector3d } from '@nitrots/nitro-renderer';
 import { FC, MouseEvent, useEffect, useRef } from 'react';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { FurniCategory, GetAvatarRenderManager, GetPetIndexFromLocalization, GetSessionDataManager, Offer, ProductTypeEnum } from '../../../../../api';
-import { AutoGrid, Column, LayoutGridItem, LayoutRoomPreviewerView } from '../../../../../common';
+import { AutoGrid, Button, Column, LayoutGridItem, LayoutRoomPreviewerView } from '../../../../../common';
 import { useCatalog } from '../../../../../hooks';
 
-export const CatalogViewProductWidgetView: FC<{}> = props =>
+export const CatalogViewProductWidgetView: FC<{ previewHeight?: number }> = props =>
 {
+    const { previewHeight = 140 } = props;
     const { currentOffer = null, roomPreviewer = null, purchaseOptions = null } = useCatalog();
     const { previewStuffData = null } = purchaseOptions;
     const prevPreviewIsAvatar = useRef<boolean>(false);
@@ -139,10 +140,13 @@ export const CatalogViewProductWidgetView: FC<{}> = props =>
                 roomPreviewer.reset(false);
                 roomPreviewer.updateObjectRoom('default', 'default', 'default');
                 let petType = 0;
-                if(product.extraParam) {
+                if(product.extraParam)
+                {
                     const parsed = parseInt(product.extraParam);
                     if(!isNaN(parsed)) petType = parsed;
-                } else if(currentOffer?.localizationId) {
+                }
+                else if(currentOffer?.localizationId)
+                {
                     const parsed = GetPetIndexFromLocalization(currentOffer.localizationId);
                     if(parsed > -1) petType = parsed;
                 }
@@ -168,39 +172,67 @@ export const CatalogViewProductWidgetView: FC<{}> = props =>
         );
     }
     
-    const rotateLeft = (e: MouseEvent<HTMLButtonElement>) =>
+    const rotatePreview = (clockwise: boolean) => (e: MouseEvent<HTMLDivElement>) =>
     {
         e.stopPropagation();
         if(!roomPreviewer) return;
-        roomPreviewer.changeRoomObjectDirection();
-        roomPreviewer.changeRoomObjectDirection();
-        roomPreviewer.changeRoomObjectDirection();
+
+        const preview = roomPreviewer as any;
+        const roomEngine = preview._roomEngine;
+        const roomId = preview._previewRoomId;
+        const category = preview._currentPreviewObjectCategory;
+        const objectId = RoomPreviewer.PREVIEW_OBJECT_ID;
+
+        if(!roomEngine || (category !== RoomObjectCategory.FLOOR && category !== RoomObjectCategory.WALL)) return;
+
+        const roomObject = roomEngine.getRoomObject(roomId, objectId, category);
+        if(!roomObject) return;
+
+        const direction = roomEngine.objectEventHandler.getValidRoomObjectDirection(roomObject, clockwise);
+
+        if(category === RoomObjectCategory.FLOOR)
+        {
+            roomEngine.updateRoomObjectFloor(
+                roomId,
+                objectId,
+                new Vector3d(RoomPreviewer.PREVIEW_OBJECT_LOCATION_X, RoomPreviewer.PREVIEW_OBJECT_LOCATION_Y),
+                new Vector3d(direction, direction, direction),
+                null,
+                null);
+        }
+        else
+        {
+            roomEngine.updateRoomObjectWall(roomId, objectId, null, new Vector3d(direction), null, null);
+        }
+
+        roomPreviewer.updatePreviewRoomView();
+
+        const renderingCanvas = roomPreviewer.getRenderingCanvas();
+
+        if(renderingCanvas) renderingCanvas.canvasUpdated = true;
     };
 
-    const rotateRight = (e: MouseEvent<HTMLButtonElement>) =>
-    {
-        e.stopPropagation();
-        if(!roomPreviewer) return;
-        roomPreviewer.changeRoomObjectDirection();
-    };
-
-    const showRotateControls = currentOffer?.product && (
-        currentOffer.product.productType === ProductTypeEnum.FLOOR ||
-        currentOffer.product.productType === ProductTypeEnum.PET ||
-        currentOffer.product.productType === ProductTypeEnum.ROBOT ||
-        currentOffer.product.productType === ProductTypeEnum.EFFECT
-    );
+    const rotateLeft = rotatePreview(false);
+    const rotateRight = rotatePreview(true);
+    const product = currentOffer?.product;
+    const isRotatableFloorFurniture = product?.productType === ProductTypeEnum.FLOOR &&
+        product.furnitureData?.specialType !== FurniCategory.FIGURE_PURCHASABLE_SET;
+    const isRotatableWallFurniture = product?.productType === ProductTypeEnum.WALL &&
+        product.furnitureData?.specialType !== FurniCategory.FLOOR &&
+        product.furnitureData?.specialType !== FurniCategory.WALL_PAPER &&
+        product.furnitureData?.specialType !== FurniCategory.LANDSCAPE;
+    const showRotateControls = isRotatableFloorFurniture || isRotatableWallFurniture;
 
     return (
-        <LayoutRoomPreviewerView roomPreviewer={ roomPreviewer } height={ 140 }>
+        <LayoutRoomPreviewerView roomPreviewer={ roomPreviewer } height={ previewHeight }>
             { showRotateControls && (
                 <div className="catalog-preview-rotate-controls" onClick={ e => e.stopPropagation() }>
-                    <button type="button" className="catalog-preview-rotate-btn" title="Rotar a la izquierda" onClick={ rotateLeft }>
+                    <Button variant="secondary" size="sm" className="catalog-preview-rotate-btn" title="Rotar a la izquierda" onClick={ rotateLeft }>
                         <FaArrowLeft />
-                    </button>
-                    <button type="button" className="catalog-preview-rotate-btn" title="Rotar a la derecha" onClick={ rotateRight }>
+                    </Button>
+                    <Button variant="secondary" size="sm" className="catalog-preview-rotate-btn" title="Rotar a la derecha" onClick={ rotateRight }>
                         <FaArrowRight />
-                    </button>
+                    </Button>
                 </div>
             ) }
         </LayoutRoomPreviewerView>

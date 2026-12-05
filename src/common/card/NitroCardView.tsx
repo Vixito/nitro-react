@@ -37,6 +37,7 @@ const SKIN_2012_BY_KEY: Record<string, string> = {
     'campaign-calendar': 'illumina-light',
     'navigator': 'ubuntu-blue',
     'navigator-room-creator': 'ubuntu-blue',
+    'navigator-help': 'ubuntu-blue',
     'login-streak': 'ubuntu-blue',
     'inventory': 'volter-blue',
     'nitro-room-settings': 'volter-blue',

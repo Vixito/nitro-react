@@ -7120,6 +7120,7 @@ body[data-era="shockwave2006"] {
                     background-image: url('@/assets/images/eras/shockwave_v14/close_button_down.png') !important;
                 }
             }
+
         }
 
         .nav-shockwave-creator-wrapper {
@@ -9005,27 +9006,53 @@ body[data-era="shockwave2006"] {
         }
     }
 
-    .nav-shockwave-help {
-        width: 15px !important;
-        height: 15px !important;
-        min-width: 15px !important;
-        min-height: 15px !important;
+    .shockwave-catalog-wrapper .catalog-preview-rotate-controls {
+        display: inline-flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        right: 4px !important;
+        bottom: 4px !important;
+        z-index: 20 !important;
+        gap: 4px !important;
         padding: 0 !important;
-        margin-right: 3px !important;
-        background: #4e8094 !important;
-        border: 1px solid #000000 !important;
-        box-shadow: inset 1px 1px 0 #8cc0d4, inset -1px -1px 0 #2d5160 !important;
-        color: #ffffff !important;
-        font-family: 'Volter (Goldfish)', 'Volter', monospace !important;
-        font-size: 9px !important;
-        font-weight: 700 !important;
-        line-height: 13px !important;
-        text-align: center !important;
-        cursor: pointer !important;
-        flex-shrink: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
 
-        &:hover {
-            background: #5f95aa !important;
+        .catalog-preview-rotate-btn {
+            display: inline-flex !important;
+            visibility: visible !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 27px !important;
+            height: 27px !important;
+            min-width: 27px !important;
+            min-height: 27px !important;
+            padding: 0 !important;
+            border: 2px solid !important;
+            border-color: #ffffff #5c5950 #5c5950 #ffffff !important;
+            border-radius: 0 !important;
+            background: #cfcbc0 !important;
+            background-image: none !important;
+            color: #000000 !important;
+            box-shadow: none !important;
+            font-family: 'Volter Bold', 'Volter', Tahoma, monospace, sans-serif !important;
+
+            svg {
+                display: block !important;
+                width: 12px !important;
+                height: 12px !important;
+            }
+
+            &:hover {
+                background: #dedad0 !important;
+            }
+
+            &:active {
+                background: #bfbbb0 !important;
+                border-color: #5c5950 #ffffff #ffffff #5c5950 !important;
+            }
         }
     }
 

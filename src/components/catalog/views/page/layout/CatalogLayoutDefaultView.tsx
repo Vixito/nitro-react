@@ -30,6 +30,7 @@ export const CatalogLayoutDefaultView: FC<CatalogLayoutProps> = props =>
     const { getCurrencyAmount = null } = usePurse();
     const { currentEra } = useEraTheme();
     const isMobile = useIsMobile();
+    const previewHeight = currentEra === 'shockwave2006' ? 180 : 140;
 
     if(currentEra === 'flash2012' && !isMobile)
     {
@@ -66,7 +67,7 @@ export const CatalogLayoutDefaultView: FC<CatalogLayoutProps> = props =>
                             <div className="f12-preview-box">
                                 { (currentOffer.product.productType !== ProductTypeEnum.BADGE) && (
                                     <>
-                                        <CatalogViewProductWidgetView />
+                                        <CatalogViewProductWidgetView previewHeight={ 162 } />
                                         { currentOffer.product.isUniqueLimitedItem ? (
                                             <div className="position-absolute bottom-1 start-1 d-flex flex-column align-items-start" style={ { zIndex: 10 } }>
                                                 <CatalogLimitedItemWidgetView />
@@ -138,10 +139,10 @@ export const CatalogLayoutDefaultView: FC<CatalogLayoutProps> = props =>
                         </> }
                     { currentOffer &&
                         <>
-                            <Flex center position="relative" overflow="hidden" className="rounded" style={ { height: 140 } }>
+                            <Flex center position="relative" overflow="hidden" className="rounded" style={ { height: previewHeight } }>
                                 { (currentOffer.product.productType !== ProductTypeEnum.BADGE) &&
                                     <>
-                                        <CatalogViewProductWidgetView />
+                                        <CatalogViewProductWidgetView previewHeight={ previewHeight } />
                                         { currentOffer.product.isUniqueLimitedItem ? (
                                             <div className="position-absolute top-2 end-2 d-flex flex-column align-items-end" style={ { zIndex: 10 } }>
                                                 <CatalogLimitedItemWidgetView />

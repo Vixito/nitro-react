@@ -216,6 +216,10 @@
     max-width: 328px;
 }
 
+body.era-modern .nitro-navigator .nitro-card-header-help {
+    margin-inline-end: 7px;
+}
+
 .nitro-navigator-help {
     width: 470px;
     max-width: calc(100vw - 24px);

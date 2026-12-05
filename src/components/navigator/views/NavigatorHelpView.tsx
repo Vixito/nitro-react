@@ -46,7 +46,7 @@ export const NavigatorHelpView: FC<NavigatorHelpViewProps> = ({ onCloseClick }) 
     return (
         <NitroCardView
             uniqueKey="navigator-help"
-            className="nitro-navigator-help"
+            className="nitro-navigator-help no-resize"
             theme="primary-slim"
             windowPosition={ DraggableWindowPosition.CENTER }
         >

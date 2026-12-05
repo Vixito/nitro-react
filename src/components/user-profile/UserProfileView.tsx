@@ -119,11 +119,14 @@ export const UserProfileView: FC<{}> = props =>
         GetUserProfile(userData.webID);
     });
 
+    const profileUserId = userProfile?.id;
+    const profileAchievementPoints = userProfile?.achievementPoints;
+
     useEffect(() =>
     {
-        if(!userProfile || !userProfile.id) return;
+        if(!profileUserId) return;
 
-        fetch(`/api/battlepass/data?user_id=${ userProfile.id }`)
+        fetch(`/api/battlepass/data?user_id=${ profileUserId }`)
             .then(r => r.json())
             .then(data =>
             {
@@ -131,19 +134,19 @@ export const UserProfileView: FC<{}> = props =>
                 {
                     setBattlePassLevel(data.user.level);
                 }
-                else if(userProfile.achievementPoints)
+                else if(profileAchievementPoints)
                 {
-                    setBattlePassLevel(Math.floor(userProfile.achievementPoints / 100) + 1);
+                    setBattlePassLevel(Math.floor(profileAchievementPoints / 100) + 1);
                 }
             })
             .catch(() =>
             {
-                if(userProfile.achievementPoints)
+                if(profileAchievementPoints)
                 {
-                    setBattlePassLevel(Math.floor(userProfile.achievementPoints / 100) + 1);
+                    setBattlePassLevel(Math.floor(profileAchievementPoints / 100) + 1);
                 }
             });
-        fetch(`/api/client/streak/${ userProfile.id }`, { credentials: 'include' })
+        fetch(`/api/client/streak/${ profileUserId }`, { credentials: 'include' })
             .then(r => r.json())
             .then(data =>
             {
@@ -157,7 +160,7 @@ export const UserProfileView: FC<{}> = props =>
                 }
             })
             .catch(() => setUserStreak(0));
-        fetch(`/api/client/profile-meta/${ userProfile.id }`, { credentials: 'include' })
+        fetch(`/api/client/profile-meta/${ profileUserId }`, { credentials: 'include' })
             .then(r => r.json())
             .then(data =>
             {
@@ -176,7 +179,7 @@ export const UserProfileView: FC<{}> = props =>
                 }
             })
             .catch(() => setProfileMeta({ profilePrivate: false, isBlockedByMe: false, hasBlockedMe: false, isHidden: false }));
-    }, [ userProfile?.id ]);
+    }, [ profileUserId, profileAchievementPoints ]);
 
     const handleToggleBlock = async () =>
     {
@@ -197,12 +200,14 @@ export const UserProfileView: FC<{}> = props =>
                     if(nextBlocked) GetSessionDataManager().ignoreUser(userProfile.username);
                     else GetSessionDataManager().unignoreUser(userProfile.username);
                 }
-                catch(_) {}
+                catch(_)
+                {}
                 setProfileMeta(prev => ({ ...prev, isBlockedByMe: nextBlocked }));
                 window.dispatchEvent(new CustomEvent('habbten-blocks-updated'));
             }
         }
-        catch(_) {}
+        catch(_)
+        {}
         finally
         {
             setActionBusy(false);
@@ -230,8 +235,8 @@ export const UserProfileView: FC<{}> = props =>
                         <img src={ iconBlockUserImg } alt="" width={ 15 } height={ 15 } className="up-block-ico" />
                     </button>
                 ) }
-                <Grid fullHeight={ false } gap={ 2 }>
-                    <Column size={ 7 } gap={ 1 } className="user-container pe-2">
+                <Grid fullHeight={ false } gap={ 2 } className="align-items-stretch">
+                    <Column size={ 7 } gap={ 1 } className="user-container pe-2 up-profile-user-column">
                         <UserContainerView userProfile={ userProfile } isHidden={ isHidden } isBlocked={ isBlocked } />
                         { isOwnProfile && (
                             <Flex justifyContent="between" className="px-1 mt-1" style={ { fontSize: '11px' } }>
@@ -242,9 +247,9 @@ export const UserProfileView: FC<{}> = props =>
                         { isHidden ? (
                             <div className="up-hidden-badges-placeholder rounded" />
                         ) : (
-                            <Grid columnCount={ 5 } className="bg-muted rounded px-2 py-1 d-flex align-items-center" style={{ minHeight: '52px' }}>
-                                <BadgesContainerView fullWidth center badges={ userBadges } />
-                            </Grid>
+                            <div className="up-badges-strip bg-muted rounded">
+                                <BadgesContainerView center badges={ userBadges } />
+                            </div>
                         ) }
                     </Column>
                     <Column size={ 5 } className="pe-4">

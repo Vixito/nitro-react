@@ -51,12 +51,14 @@ export const LayoutRoomPreviewerView: FC<LayoutRoomPreviewerViewProps> = props =
                     {
                         ctx.clearRect(0, 0, dest.width, dest.height);
                         ctx.drawImage(source, 0, 0);
+                        renderingCanvas.canvasUpdated = false;
                     }
                 }
             }
             else
             {
                 elementRef.current.style.backgroundImage = `url(${ TextureUtils.generateImageUrl(renderingCanvas.master) })`;
+                renderingCanvas.canvasUpdated = false;
             }
         }
 
@@ -73,9 +75,10 @@ export const LayoutRoomPreviewerView: FC<LayoutRoomPreviewerViewProps> = props =
 
                 roomPreviewer.backgroundColor = parseInt(backgroundColor, 16);
 
-                const width = elementRef.current.parentElement.clientWidth;
+                const width = Math.max(1, elementRef.current.clientWidth);
+                const canvasHeight = Math.max(1, elementRef.current.clientHeight || height);
                 
-                roomPreviewer.getRoomCanvas(width, height);
+                roomPreviewer.getRoomCanvas(width, canvasHeight);
 
                 const canvas = roomPreviewer.getRenderingCanvas();
 
@@ -93,9 +96,11 @@ export const LayoutRoomPreviewerView: FC<LayoutRoomPreviewerViewProps> = props =
         {
             if(!roomPreviewer || !elementRef.current) return;
 
-            const width = elementRef.current.parentElement.offsetWidth;
+            const width = Math.max(1, elementRef.current.clientWidth);
+            const canvasHeight = Math.max(1, elementRef.current.clientHeight || height);
 
-            roomPreviewer.modifyRoomCanvas(width, height);
+            roomPreviewer.modifyRoomCanvas(width, canvasHeight);
+            renderingCanvas.canvasUpdated = true;
 
             update(-1);
         });
@@ -114,7 +119,7 @@ export const LayoutRoomPreviewerView: FC<LayoutRoomPreviewerViewProps> = props =
     return (
         <div className="room-preview-container">
             <div ref={ elementRef } className="room-preview-image" style={ { height, display: 'flex', alignItems: 'center', justifyContent: 'center' } } onClick={ onClick }>
-                <canvas ref={ canvasRef } style={ { width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' } } />
+                <canvas ref={ canvasRef } style={ { width: 'auto', height: 'auto', maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', pointerEvents: 'none' } } />
             </div>
             { children }
         </div>
