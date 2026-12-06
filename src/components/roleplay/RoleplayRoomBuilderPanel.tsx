@@ -887,7 +887,7 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                 onMouseEnter={ () => !isMobile && setBarHovered(true) }
                 onMouseLeave={ () => { if(!isMobile) { setBarHovered(false); setHoveredLabel(''); } } }>
 
-                <div className={ `rp-builder-dock-card ${ isExpanded ? 'is-open' : '' } ${ activeTab ? 'has-panel' : '' }` }>
+                <div className={ `rp-builder-dock-card ${ isExpanded ? 'is-open' : '' } ${ activeTab ? 'has-panel' : '' } ${ isStaff ? 'has-staff-tools' : '' }` }>
                     <div className="rp-builder-icon-row" role="menu" aria-label="Herramientas de sala">
                         { tools.map(tool => (
                             <button

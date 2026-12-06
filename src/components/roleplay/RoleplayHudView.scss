@@ -516,7 +516,7 @@ body.habbten-rp-client .nitro-avatar-editor {
     border: 1px solid #595b58;
     border-radius: 7px;
     padding: 5px;
-    max-width: 520px;
+    max-width: 304px;
     opacity: 1;
     transform: translateX(0) scale(1);
     overflow: visible;
@@ -525,6 +525,10 @@ body.habbten-rp-client .nitro-avatar-editor {
                 transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
                 padding 0.22s ease,
                 border-color 0.18s ease;
+
+    &.has-staff-tools {
+        max-width: 520px;
+    }
 
     &:not(.is-open) {
         max-width: 0;
@@ -538,11 +542,11 @@ body.habbten-rp-client .nitro-avatar-editor {
     }
 
     &.has-panel {
-        width: 340px;
-        max-width: 92vw;
+        width: 284px;
+        max-width: 90vw;
         padding: 5px 7px 10px;
 
-        .rp-builder-icon-row {
+        &.has-staff-tools .rp-builder-icon-row {
             flex-wrap: wrap;
             justify-content: flex-start;
         }

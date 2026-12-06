@@ -4242,33 +4242,46 @@ body[data-era="flash2012"] {
             }
         }
 
-        // Botón gris claro clásico 2012 "Regalar"
+        // Botón "Regalar" con estilo auténtico 2012 (idéntico al botón "Volver")
         .nitro-catalog-gift-button {
             width: 100% !important;
-            min-height: 26px !important;
+            min-height: 27px !important;
             padding: 3px 10px !important;
-            background: linear-gradient(180deg, #ebebeb 0%, #d6d6d6 100%) !important;
-            border: 1px solid #9c9c9c !important;
-            border-radius: 5px !important;
-            box-shadow: inset 0 1px 0 #ffffff !important;
-            color: #333333 !important;
+            background-color: #ecece9 !important;
+            background-image: linear-gradient(180deg, #f3f3f1 0%, #f3f3f1 52%, #dcdcd9 52%, #dcdcd9 100%) !important;
+            border: 1px solid #000000 !important;
+            border-bottom-width: 2px !important;
+            border-radius: 4px !important;
+            box-shadow: inset 0 1px 0 #ffffff, inset 1px 0 0 rgba(255, 255, 255, 0.55), inset -1px 0 0 rgba(255, 255, 255, 0.55) !important;
+            color: #000000 !important;
             font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
             font-size: 12px !important;
-            font-weight: 700 !important;
+            font-weight: 400 !important;
+            line-height: 1.2 !important;
             text-shadow: none !important;
             cursor: pointer !important;
 
             &:hover:not(:disabled) {
-                background: linear-gradient(180deg, #f5f5f5 0%, #e0e0e0 100%) !important;
-                border-color: #666666 !important;
-                color: #111111 !important;
+                background-color: #f4f4f1 !important;
+                background-image: linear-gradient(180deg, #fafafa 0%, #fafafa 52%, #e6e6e3 52%, #e6e6e3 100%) !important;
+                border-color: #000000 !important;
+                color: #000000 !important;
+            }
+
+            &:active:not(:disabled) {
+                background-color: #dcdcd9 !important;
+                background-image: linear-gradient(180deg, #d6d6d3 0%, #d6d6d3 52%, #e8e8e5 52%, #e8e8e5 100%) !important;
+                border-bottom-width: 1px !important;
+                transform: translateY(1px);
             }
 
             &:disabled {
-                background: #e2e2e2 !important;
-                border-color: #c6c6c6 !important;
-                box-shadow: inset 0 1px 0 #f0f0f0 !important;
-                color: #8f8f8f !important;
+                background-color: #e4e4e1 !important;
+                background-image: linear-gradient(180deg, #ecece9 0%, #ecece9 52%, #d8d8d5 52%, #d8d8d5 100%) !important;
+                border-color: #8a8a88 !important;
+                border-bottom-width: 2px !important;
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+                color: #7c7c7a !important;
                 opacity: 1 !important;
                 cursor: default !important;
             }

@@ -1,4 +1,4 @@
-import { AvatarExpressionEnum, RoomEngineObjectEvent, RoomObjectCategory, RoomUnitChatComposer, RoomUnitChatShoutComposer, UserSettingsCameraFollowComposer } from '@nitrots/nitro-renderer';
+import { AvatarExpressionEnum, RoomEngineObjectEvent, RoomObjectCategory, RoomSessionEvent, RoomUnitChatComposer, RoomUnitChatShoutComposer, UserSettingsCameraFollowComposer } from '@nitrots/nitro-renderer';
 import { CSSProperties, FC, FormEvent, PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     FaBolt,
@@ -62,7 +62,7 @@ import iconForums from '@/assets/images/toolbar/icons/me-menu/forums.png';
 import iconProfile from '@/assets/images/toolbar/icons/me-menu/profile.png';
 import iconTalents from '@/assets/images/toolbar/icons/me-menu/talents.png';
 import { CreateLinkEvent, CreateRoomSession, GetFurnitureDataForRoomObject, GetNitroInstance, GetRoomEngine, GetRoomSession, GetSessionDataManager, GetUserProfile, MessengerThreadChat, SendMessageComposer } from '../../api';
-import { useFriends, useMessenger, useObjectSelectedEvent, useRoomEngineEvent, useSessionInfo } from '../../hooks';
+import { useFriends, useMessenger, useObjectSelectedEvent, useRoomEngineEvent, useRoomSessionManagerEvent, useSessionInfo } from '../../hooks';
 import { RoleplayRoomBuilderPanel } from './RoleplayRoomBuilderPanel';
 import {
     isRoleplayMode,
@@ -341,7 +341,19 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
     const { visibleThreads = [], activeThread = null, getMessageThread = null, setActiveThreadId = null, sendMessage = null } = useMessenger();
 
     const [ state, setState ] = useState<RpFullState | null>(null);
+    const [ liveRoomId, setLiveRoomId ] = useState<number>(() => Number(GetRoomSession()?.roomId || GetRoomEngine()?.activeRoomId || 0));
     const [ sideModal, setSideModal ] = useState<SideModalTab>(null);
+
+    useRoomSessionManagerEvent<RoomSessionEvent>(RoomSessionEvent.CREATED, event =>
+    {
+        const nextId = Number(event?.session?.roomId || GetRoomSession()?.roomId || 0);
+        if(nextId > 0) setLiveRoomId(nextId);
+    });
+
+    useRoomSessionManagerEvent<RoomSessionEvent>(RoomSessionEvent.ENDED, () =>
+    {
+        setLiveRoomId(0);
+    });
     const [ helpTopic, setHelpTopic ] = useState<HelpTopicId>('around');
 
     const [ phoneOpen, setPhoneOpen ] = useState<boolean>(false);
@@ -1302,8 +1314,57 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
     const currentLocation = useMemo(() =>
     {
         if(!state) return null;
-        return state.locations.find(l => l.slug === state.character.current_location) || state.locations[0] || null;
-    }, [ state ]);
+        const activeId = liveRoomId || Number(GetRoomSession()?.roomId || 0);
+        const homeRoomId = Number(state.character.home_room_id || 0);
+
+        if(activeId > 0)
+        {
+            const byRoom = state.locations.find(l => Number(l.room_id) === activeId);
+            if(byRoom) return byRoom;
+            if(homeRoomId > 0 && activeId === homeRoomId)
+            {
+                return {
+                    id: 0,
+                    slug: 'home',
+                    name: 'Mi Sala (Recibidor)',
+                    district: 'Personal',
+                    description: 'Tu sala privada de inicio en Habbten RP.',
+                    room_id: activeId,
+                    is_safe_zone: 1,
+                    color: '#22c55e',
+                    online_users: 1
+                } as any;
+            }
+            return {
+                id: 0,
+                slug: `room_${ activeId }`,
+                name: `Sala privada #${ activeId }`,
+                district: 'Ciudad',
+                description: 'Sala personalizada en Habbten RP.',
+                room_id: activeId,
+                is_safe_zone: 1,
+                color: '#64748b',
+                online_users: 1
+            } as any;
+        }
+
+        if(state.character.current_location === 'home' && homeRoomId > 0)
+        {
+            return {
+                id: 0,
+                slug: 'home',
+                name: 'Mi Sala (Recibidor)',
+                district: 'Personal',
+                description: 'Tu sala privada de inicio en Habbten RP.',
+                room_id: homeRoomId,
+                is_safe_zone: 1,
+                color: '#22c55e',
+                online_users: 1
+            } as any;
+        }
+
+        return state.locations.find(l => l.slug === state.character.current_location) || null;
+    }, [ state, liveRoomId ]);
 
     const formattedDate = useMemo(() =>
     {
@@ -3113,10 +3174,35 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                         )
                                     ) }
 
-                                    { phoneApp === 'map' && (
+                                    { phoneApp === 'map' && (() => {
+                                        const activeId = liveRoomId || Number(GetRoomSession()?.roomId || 0);
+                                        const homeRoomId = Number(character.home_room_id || 0);
+                                        const inHomeRoom = (homeRoomId > 0) && (activeId > 0 ? activeId === homeRoomId : character.current_location === 'home');
+                                        return (
                                         <div className="rp-app-stack">
+                                            { homeRoomId > 0 && (
+                                                <div className={ `rp-phone-card ${ inHomeRoom ? 'is-highlight' : '' }` }>
+                                                    <div className="rp-pc-top">
+                                                        <b>Mi Sala (Recibidor)</b>
+                                                        <span className="rp-tag is-safe">PERSONAL</span>
+                                                    </div>
+                                                    <span className="rp-pc-desc">Tu sala privada de inicio en Habbten RP.</span>
+                                                    <div className="rp-pc-foot">
+                                                        <span className="rp-pc-muted">Sala #{ homeRoomId }</span>
+                                                        { inHomeRoom ? (
+                                                            <span className="rp-tag is-safe">Aquí</span>
+                                                        ) : (
+                                                            <button type="button" className="rp-btn is-dark is-xs" disabled={ busy } onClick={ () => handleTravel('home', false) }>
+                                                                Ir
+                                                            </button>
+                                                        ) }
+                                                    </div>
+                                                </div>
+                                            ) }
                                             { state.locations.map(loc => {
-                                                const here = loc.slug === character.current_location;
+                                                const here = activeId > 0
+                                                    ? (Number(loc.room_id) > 0 && Number(loc.room_id) === activeId)
+                                                    : (loc.slug === character.current_location);
                                                 return (
                                                     <div key={ loc.slug } className={ `rp-phone-card ${ here ? 'is-highlight' : '' }` }>
                                                         <div className="rp-pc-top">
@@ -3147,7 +3233,8 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                                 );
                                             }) }
                                         </div>
-                                    ) }
+                                        );
+                                    })() }
 
                                     { phoneApp === 'jobs' && (() => {
                                         const workplaceSlug = job.location_slug || 'plaza_central';

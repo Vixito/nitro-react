@@ -9013,52 +9013,65 @@ body[data-era="shockwave2006"] {
         }
     }
 
-    .shockwave-catalog-wrapper .catalog-preview-rotate-controls {
-        display: inline-flex !important;
-        visibility: visible !important;
-        opacity: 1 !important;
-        right: 4px !important;
-        bottom: 4px !important;
-        z-index: 20 !important;
-        gap: 4px !important;
-        padding: 0 !important;
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        backdrop-filter: none !important;
+    .shockwave-catalog-wrapper {
+        .room-preview-container {
+            height: 100% !important;
+            max-height: 100% !important;
+            overflow: hidden !important;
 
-        .catalog-preview-rotate-btn {
+            .room-preview-image {
+                height: 100% !important;
+                max-height: 100% !important;
+            }
+        }
+
+        .catalog-preview-rotate-controls {
             display: inline-flex !important;
             visibility: visible !important;
-            align-items: center !important;
-            justify-content: center !important;
-            width: 27px !important;
-            height: 27px !important;
-            min-width: 27px !important;
-            min-height: 27px !important;
+            opacity: 1 !important;
+            right: 6px !important;
+            bottom: 6px !important;
+            z-index: 20 !important;
+            gap: 4px !important;
             padding: 0 !important;
-            border: 2px solid !important;
-            border-color: #ffffff #5c5950 #5c5950 #ffffff !important;
-            border-radius: 0 !important;
-            background: #cfcbc0 !important;
-            background-image: none !important;
-            color: #000000 !important;
+            background: transparent !important;
+            border: none !important;
             box-shadow: none !important;
-            font-family: 'Volter Bold', 'Volter', Tahoma, monospace, sans-serif !important;
+            backdrop-filter: none !important;
 
-            svg {
-                display: block !important;
-                width: 12px !important;
-                height: 12px !important;
-            }
+            .catalog-preview-rotate-btn {
+                display: inline-flex !important;
+                visibility: visible !important;
+                align-items: center !important;
+                justify-content: center !important;
+                width: 24px !important;
+                height: 24px !important;
+                min-width: 24px !important;
+                min-height: 24px !important;
+                padding: 0 !important;
+                border: 2px solid !important;
+                border-color: #ffffff #5c5950 #5c5950 #ffffff !important;
+                border-radius: 0 !important;
+                background: #cfcbc0 !important;
+                background-image: none !important;
+                color: #000000 !important;
+                box-shadow: none !important;
+                font-family: 'Volter Bold', 'Volter', Tahoma, monospace, sans-serif !important;
 
-            &:hover {
-                background: #dedad0 !important;
-            }
+                svg {
+                    display: block !important;
+                    width: 11px !important;
+                    height: 11px !important;
+                }
 
-            &:active {
-                background: #bfbbb0 !important;
-                border-color: #5c5950 #ffffff #ffffff #5c5950 !important;
+                &:hover {
+                    background: #dedad0 !important;
+                }
+
+                &:active {
+                    background: #bfbbb0 !important;
+                    border-color: #5c5950 #ffffff #ffffff #5c5950 !important;
+                }
             }
         }
     }
