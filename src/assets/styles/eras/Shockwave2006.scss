@@ -1554,6 +1554,13 @@ body[data-era="shockwave2006"] {
                 border-radius: 6px !important;
                 box-shadow: none !important;
                 color: #000000 !important;
+                text-shadow: none !important;
+
+                *,
+                &::before,
+                &::after {
+                    text-shadow: none !important;
+                }
             }
 
             // Barra superior de temporada
