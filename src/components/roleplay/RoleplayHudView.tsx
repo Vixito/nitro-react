@@ -64,6 +64,7 @@ import iconTalents from '@/assets/images/toolbar/icons/me-menu/talents.png';
 import { CreateLinkEvent, CreateRoomSession, GetFurnitureDataForRoomObject, GetNitroInstance, GetRoomEngine, GetRoomSession, GetSessionDataManager, GetUserProfile, MessengerThreadChat, SendMessageComposer } from '../../api';
 import { useFriends, useMessenger, useObjectSelectedEvent, useRoomEngineEvent, useRoomSessionManagerEvent, useSessionInfo } from '../../hooks';
 import { RoleplayRoomBuilderPanel } from './RoleplayRoomBuilderPanel';
+import { RoleplayMallModal } from './RoleplayMallModal';
 import {
     isRoleplayMode,
     RpFullState,
@@ -459,6 +460,7 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
     const [ selectedCropSlug, setSelectedCropSlug ] = useState<string>('wheat');
     const [ fishingData, setFishingData ] = useState<any>(null);
     const [ shopCart, setShopCart ] = useState<Array<{ slug: string; name: string; price: number; qty: number }>>([]);
+    const [ mallModalZone, setMallModalZone ] = useState<'mall' | 'luxury' | null>(null);
 
     // Logros / Misiones dentro del celular
     const [ achTab, setAchTab ] = useState<'quests' | 'achievements'>('quests');
@@ -849,6 +851,16 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         {
             const d = (ev as CustomEvent)?.detail;
             if(!d || !d.slug) return;
+            if(d.slug === '__mall_shop')
+            {
+                setMallModalZone('mall');
+                return;
+            }
+            if(d.slug === '__luxury_shop')
+            {
+                setMallModalZone('luxury');
+                return;
+            }
             setShopCart(prev =>
             {
                 const idx = prev.findIndex(x => x.slug === d.slug);
@@ -974,6 +986,38 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
             }
         }
     }, [ rpActive, liveRoomId, state?.character?.jailSecondsLeft, state?.character?.hospitalSecondsLeft, state?.locations, pushToast ]);
+
+    // Mantener el efecto visual del vehículo activo al cambiar de sala
+    useEffect(() =>
+    {
+        if(!rpActive || !liveRoomId || !state?.character?.active_vehicle) return;
+        const ch = state.character;
+        if(ch.jailSecondsLeft > 0 || ch.hospitalSecondsLeft > 0 || ch.cuffed_by > 0) return;
+
+        const timer = window.setTimeout(() =>
+        {
+            fetch('/api/rp/vehicle/sync', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ currentRoomId: liveRoomId })
+            }).catch(() => {});
+        }, 750);
+
+        return () => window.clearTimeout(timer);
+    }, [ rpActive, liveRoomId, state?.character?.active_vehicle, state?.character?.jailSecondsLeft, state?.character?.hospitalSecondsLeft, state?.character?.cuffed_by ]);
+
+    // Cerrar automáticamente el catálogo del Centro Comercial / Galería si el jugador sale de esa sala
+    useEffect(() =>
+    {
+        if(!mallModalZone) return;
+        const mallLoc = (state?.locations || []).find(l => l.slug === 'shopping_mall');
+        const luxLoc = (state?.locations || []).find(l => l.slug === 'luxury_gallery');
+        const mallRid = Number(mallLoc?.room_id || 228);
+        const luxRid = Number(luxLoc?.room_id || 229);
+        if(mallModalZone === 'mall' && liveRoomId > 0 && liveRoomId !== mallRid) setMallModalZone(null);
+        if(mallModalZone === 'luxury' && liveRoomId > 0 && liveRoomId !== luxRid) setMallModalZone(null);
+    }, [ mallModalZone, liveRoomId, state?.locations ]);
 
     useEffect(() =>
     {
@@ -2209,6 +2253,42 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                         <div key={ t.id } className={ `rp-toast is-${ t.type }` }>{ t.text }</div>
                     )) }
                 </div>
+            ) }
+
+            {/* ==================== ACCESO CONTEXTUAL AL CENTRO COMERCIAL / GALERÍA VIP ==================== */}
+            { (() =>
+            {
+                const mallLoc = (state?.locations || []).find(l => l.slug === 'shopping_mall');
+                const luxLoc = (state?.locations || []).find(l => l.slug === 'luxury_gallery');
+                const inMall = (liveRoomId > 0 && liveRoomId === Number(mallLoc?.room_id || 228)) || currentLocation?.slug === 'shopping_mall';
+                const inLuxury = (liveRoomId > 0 && liveRoomId === Number(luxLoc?.room_id || 229)) || currentLocation?.slug === 'luxury_gallery';
+                if(!inMall && !inLuxury) return null;
+                return (
+                    <div className={ `rp-mall-enter-bar ${ inLuxury ? 'is-luxury' : '' }` }>
+                        <button
+                            type="button"
+                            className="rp-mall-enter-btn"
+                            onClick={ () => setMallModalZone(inLuxury ? 'luxury' : 'mall') }>
+                            { inLuxury ? 'Abrir Galería de Exclusivos (VIP)' : 'Abrir Mueblería del Centro Comercial' }
+                        </button>
+                    </div>
+                );
+            })() }
+
+            { mallModalZone && (
+                <RoleplayMallModal
+                    zone={ mallModalZone }
+                    roomId={ liveRoomId }
+                    cash={ Number(character.cash || 0) }
+                    bank={ Number(character.bank || 0) }
+                    playerLevel={ Number(character.rp_level || 1) }
+                    onClose={ () => setMallModalZone(null) }
+                    onPurchased={ (nextState, msg) =>
+                    {
+                        if(nextState) setState(prev => prev ? { ...prev, ...nextState } : nextState);
+                        pushToast('ok', msg);
+                    } }
+                    onToast={ pushToast } />
             ) }
 
             {/* ==================== CARRITO DE TIENDA FÍSICA EN SALA ==================== */}
@@ -3844,6 +3924,14 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                     <span>{ cat.label }</span>
                                 </button>
                             )) }
+                            <button
+                                type="button"
+                                className="rp-cat-navitem is-furni-shortcut"
+                                title="Abrir tu inventario de muebles para decorar tu casa o propiedad"
+                                onClick={ () => { setSideModal(null); CreateLinkEvent('inventory/toggle'); } }>
+                                <img src={ iconInventory } alt="" className="rp-cat-sprite" />
+                                <span>Mis Muebles (Sala)</span>
+                            </button>
                         </div>
 
                         <div className="rp-inv-center">
@@ -3887,13 +3975,26 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                     </div>
                                     <p className="rp-detail-desc">{ selectedInvItem.description }</p>
                                     <div className="rp-inv-actions">
-                                        <button
-                                            type="button"
-                                            className="rp-inv-btn is-use"
-                                            disabled={ busy }
-                                            onClick={ () => runAction('/inventory/use', { itemSlug: selectedInvItem.item_slug || selectedInvItem.slug }) }>
-                                            { selectedInvItem.category === 'weapon' || selectedInvItem.category === 'vehicle' ? 'Equipar' : 'Usar' }
-                                        </button>
+                                        { (() =>
+                                        {
+                                            const selSlug = selectedInvItem.item_slug || selectedInvItem.slug || '';
+                                            const isActiveVehicle = selectedInvItem.category === 'vehicle' && character.active_vehicle === selSlug;
+                                            const isEquippedWeapon = selectedInvItem.category === 'weapon' && character.equipped_weapon === selSlug;
+                                            const btnLabel = selectedInvItem.category === 'vehicle'
+                                                ? (isActiveVehicle ? 'Estacionar' : 'Conducir')
+                                                : selectedInvItem.category === 'weapon'
+                                                    ? (isEquippedWeapon ? 'Equipada' : 'Equipar')
+                                                    : 'Usar';
+                                            return (
+                                                <button
+                                                    type="button"
+                                                    className={ `rp-inv-btn ${ isActiveVehicle ? 'is-cancel' : 'is-use' }` }
+                                                    disabled={ busy || isEquippedWeapon }
+                                                    onClick={ () => runAction('/inventory/use', { itemSlug: selSlug }) }>
+                                                    { btnLabel }
+                                                </button>
+                                            );
+                                        })() }
                                         <button
                                             type="button"
                                             className="rp-inv-btn is-cancel"

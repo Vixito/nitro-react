@@ -247,7 +247,7 @@ export const NavigatorView: FC<{}> = props =>
     {
         const roomId = Number(room?.roomId || 0);
         const categoryId = Number(room?.categoryId || 0);
-        return categoryId === 14 || (roomId >= 210 && roomId <= 219);
+        return categoryId === 14 || (roomId >= 210 && roomId <= 219) || roomId === 228 || roomId === 229;
     };
 
     const filteredResults = (searchResult?.results || []).filter(result =>

@@ -293,7 +293,7 @@ export const NavigatorShockwaveView: FC<NavigatorShockwaveViewProps> = ({
                 if(groupLabel.includes('ciudad habbten')) continue;
                 for(const r of group.rooms)
                 {
-                    if(r.roomId >= 210 && r.roomId <= 219) continue;
+                    if((r.roomId >= 210 && r.roomId <= 219) || r.roomId === 228 || r.roomId === 229) continue;
                     if(!list.some(existing => existing.roomId === r.roomId))
                     {
                         list.push(r);

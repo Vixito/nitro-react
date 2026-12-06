@@ -28,6 +28,16 @@ export function getRpPhysicalShopOffer(roomId: number, furniName: string, classN
     const hay = `${ rawName } ${ rawClass }`.trim();
     if(!hay) return null;
 
+    // 0. Mostradores del Centro Comercial (#228) y Galería de Exclusivos (#229)
+    if(roomId === 228 && (rawClass.includes('mall_c17_kiosk') || rawClass.includes('kiosk') || rawClass.includes('cashreg') || rawName.includes('quiosco')))
+    {
+        return { slug: '__mall_shop', name: 'Mueblería del Centro Comercial', price: 0 };
+    }
+    if(roomId === 229 && (rawClass.includes('mall_c17_kiosk') || rawClass.includes('kiosk') || rawClass.includes('cashreg') || rawName.includes('quiosco')))
+    {
+        return { slug: '__luxury_shop', name: 'Galería de Exclusivos (VIP)', price: 0 };
+    }
+
     // 1. Explicit allowlist of exact known shoppable RP furnis first
     if(rawClass.includes('coffeem') || rawClass.includes('espresso') || rawClass.includes('coffee_m') || rawClass.includes('barista') || rawName.includes('máquina de café') || rawName.includes('maquina de cafe'))
     {

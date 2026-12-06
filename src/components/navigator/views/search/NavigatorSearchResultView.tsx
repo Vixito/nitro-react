@@ -24,7 +24,7 @@ export const NavigatorSearchResultView: FC<NavigatorSearchResultViewProps> = pro
     const isRpOfficialRoom = (room: any): boolean =>
     {
         const roomId = Number(room?.roomId || 0);
-        return roomId >= 210 && roomId <= 219;
+        return (roomId >= 210 && roomId <= 219) || roomId === 228 || roomId === 229;
     };
 
     const isRpRoom = (room: any): boolean =>
