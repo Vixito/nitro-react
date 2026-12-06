@@ -207,6 +207,7 @@ export const MainView: FC<{}> = props =>
     }, []);
 
     // Cliente Roleplay dedicado (independiente del cliente clásico: solo Navegador RP y Móvil RP, sin monedero/barra Holo)
+    // Los componentes CatalogView, InventoryView, NavigatorView y WiredView permanecen ocultos y solo el panel Constructor Staff puede abrirlos.
     if(isRpClient)
     {
         return (
@@ -216,6 +217,10 @@ export const MainView: FC<{}> = props =>
                 <div className="rp-notifications-slot">
                     <NotificationCenterView />
                 </div>
+                <CatalogView />
+                <InventoryView />
+                <NavigatorView />
+                <WiredView />
                 <AvatarEditorView />
                 <FriendsView />
                 <CameraWidgetView />

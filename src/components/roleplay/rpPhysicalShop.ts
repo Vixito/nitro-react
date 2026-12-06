@@ -65,9 +65,15 @@ export function getRpPhysicalShopOffer(roomId: number, furniName: string, classN
     {
         return { slug: 'energy_drink', name: 'Bebida Energética', price: 55 };
     }
-    if(roomId === 216 && (rawClass.includes('car') || rawClass.includes('limo') || rawClass.includes('moto') || rawClass.includes('bike') || rawClass.includes('scooter') || rawClass.includes('vespa') || rawClass.includes('taxi') || rawClass.includes('truck')))
+    if(roomId === 216 && (rawClass.includes('car') || rawClass.includes('limo') || rawClass.includes('moto') || rawClass.includes('bike') || rawClass.includes('scooter') || rawClass.includes('vespa') || rawClass.includes('taxi') || rawClass.includes('truck') || rawClass.includes('ambul') || rawClass.includes('police')))
     {
-        return { slug: 'moto_sport', name: 'Moto Deportiva', price: 1650 };
+        if(rawClass.includes('scooter') || rawClass.includes('vespa')) return { slug: 'moto_urban', name: 'Scooter Urbano', price: 1100 };
+        if(rawClass.includes('moto') || rawClass.includes('bike')) return { slug: 'moto_sport', name: 'Moto Deportiva', price: 1650 };
+        if(rawClass.includes('truck') || rawClass.includes('van')) return { slug: 'car_truck', name: 'Camioneta de Carga', price: 3900 };
+        if(rawClass.includes('ambul')) return { slug: 'car_ambulance', name: 'Ambulancia EMS', price: 4000 };
+        if(rawClass.includes('police') || rawClass.includes('cop')) return { slug: 'car_police', name: 'Patrulla HPD', price: 4200 };
+        if(rawClass.includes('limo') || rawClass.includes('sport') || rawClass.includes('turbo') || rawClass.includes('race')) return { slug: 'car_turbo', name: 'Deportivo Turbo', price: 8500 };
+        return { slug: 'car_sedan', name: 'Sedán Ejecutivo', price: 3600 };
     }
 
     return null;

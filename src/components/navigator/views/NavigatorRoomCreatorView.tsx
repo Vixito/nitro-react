@@ -5,6 +5,7 @@ import { GetClubMemberLevel, GetConfiguration, IRoomModel, LocalizeText, SendMes
 import { Button, Column, Flex, Grid, LayoutCurrencyIcon, LayoutGridItem, ShockwaveDropdown, Text } from '../../../common';
 import { useNavigator } from '../../../hooks';
 import { useEraTheme } from '../../../hooks/era/useEraTheme';
+import { isRoleplayMode } from '../../roleplay/RoleplayService';
 import arrowSelectedModelImg from '../../../assets/images/eras/flash2012/navigator/arrow_selected_model.png';
 
 export interface NavigatorRoomCreatorViewProps
@@ -42,7 +43,9 @@ export const NavigatorRoomCreatorView: FC<NavigatorRoomCreatorViewProps> = props
         const trimmedName = name.trim();
         if(!trimmedName || trimmedName.length < 3) return;
         const resolvedModel = selectedModelName || roomModels?.[0]?.name || 'a';
-        const resolvedCategory = (category !== null && category !== undefined) ? Number(category) : (categories?.[0]?.id ?? 11);
+        const resolvedCategory = isRoleplayMode()
+            ? 14
+            : ((category !== null && category !== undefined) ? Number(category) : (categories?.[0]?.id ?? 11));
         const resolvedVisitors = (visitorsCount !== null && visitorsCount !== undefined) ? Number(visitorsCount) : 10;
         SendMessageComposer(new CreateFlatMessageComposer(trimmedName, description, 'model_' + resolvedModel, resolvedCategory, resolvedVisitors, tradesSetting));
     };
@@ -62,6 +65,11 @@ export const NavigatorRoomCreatorView: FC<NavigatorRoomCreatorViewProps> = props
 
     useEffect(() =>
     {
+        if(isRoleplayMode())
+        {
+            setCategory(14);
+            return;
+        }
         if(categories && categories.length)
         {
             setCategory(prev => (prev !== null && prev !== undefined) ? prev : categories[0].id);
