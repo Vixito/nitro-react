@@ -126,25 +126,26 @@ export const UserProfileView: FC<{}> = props =>
     {
         if(!profileUserId) return;
 
+        let cancelled = false;
+        setBattlePassLevel(1);
+
         fetch(`/api/battlepass/data?user_id=${ profileUserId }`)
             .then(r => r.json())
             .then(data =>
             {
+                if(cancelled) return;
                 if(data && data.success && data.user && data.user.level)
                 {
                     setBattlePassLevel(data.user.level);
                 }
-                else if(profileAchievementPoints)
+                else
                 {
-                    setBattlePassLevel(Math.floor(profileAchievementPoints / 100) + 1);
+                    setBattlePassLevel(1);
                 }
             })
             .catch(() =>
             {
-                if(profileAchievementPoints)
-                {
-                    setBattlePassLevel(Math.floor(profileAchievementPoints / 100) + 1);
-                }
+                if(!cancelled) setBattlePassLevel(1);
             });
         fetch(`/api/client/streak/${ profileUserId }`, { credentials: 'include' })
             .then(r => r.json())
@@ -179,7 +180,8 @@ export const UserProfileView: FC<{}> = props =>
                 }
             })
             .catch(() => setProfileMeta({ profilePrivate: false, isBlockedByMe: false, hasBlockedMe: false, isHidden: false }));
-    }, [ profileUserId, profileAchievementPoints ]);
+        return () => { cancelled = true; };
+    }, [ profileUserId ]);
 
     const handleToggleBlock = async () =>
     {
