@@ -248,6 +248,20 @@ class WobbleAudio
     private ctx: AudioContext | null = null;
     public sfxMuted = false;
 
+    public setMuted(muted: boolean)
+    {
+        this.sfxMuted = muted;
+        if (!this.ctx) return;
+        if (muted)
+        {
+            if (this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+        }
+        else if (this.ctx.state === 'suspended')
+        {
+            this.ctx.resume().catch(() => {});
+        }
+    }
+
     private ensureCtx(): AudioContext | null
     {
         if (this.sfxMuted) return null;
@@ -1162,12 +1176,19 @@ export const WobbleSquabbleGameView: FC = () =>
 
     const toggleSfx = useCallback(() =>
     {
-        setSfxMuted(prev =>
-        {
-            const next = !prev;
-            audioRef.current.sfxMuted = next;
-            return next;
-        });
+        const next = !audioRef.current.sfxMuted;
+        audioRef.current.setMuted(next);
+        setSfxMuted(next);
+    }, []);
+
+    useEffect(() =>
+    {
+        audioRef.current.setMuted(sfxMuted);
+    }, [ sfxMuted ]);
+
+    useEffect(() => () =>
+    {
+        audioRef.current.setMuted(true);
     }, []);
 
     const handleChatSubmit = useCallback((e: FormEvent) =>

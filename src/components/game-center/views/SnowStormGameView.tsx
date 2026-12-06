@@ -437,6 +437,20 @@ class SnowStormAudio
     private ctx: AudioContext | null = null;
     public muted = false;
 
+    public setMuted(muted: boolean)
+    {
+        this.muted = muted;
+        if (!this.ctx) return;
+        if (muted)
+        {
+            if (this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+        }
+        else if (this.ctx.state === 'suspended')
+        {
+            this.ctx.resume().catch(() => {});
+        }
+    }
+
     private ensure(): AudioContext | null
     {
         if (this.muted) return null;
@@ -699,12 +713,19 @@ export const SnowStormGameView: FC = () =>
 
     const toggleMute = useCallback(() =>
     {
-        setMuted(prev =>
-        {
-            const next = !prev;
-            audioRef.current.muted = next;
-            return next;
-        });
+        const next = !audioRef.current.muted;
+        audioRef.current.setMuted(next);
+        setMuted(next);
+    }, []);
+
+    useEffect(() =>
+    {
+        audioRef.current.setMuted(muted);
+    }, [ muted ]);
+
+    useEffect(() => () =>
+    {
+        audioRef.current.setMuted(true);
     }, []);
 
     const exitToLobby = useCallback(async (applyPenalty: boolean) =>

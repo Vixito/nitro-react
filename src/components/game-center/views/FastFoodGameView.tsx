@@ -212,6 +212,20 @@ class FastFoodSfx
     private ctx: AudioContext | null = null;
     public muted = false;
 
+    public setMuted(muted: boolean)
+    {
+        this.muted = muted;
+        if (!this.ctx) return;
+        if (muted)
+        {
+            if (this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+        }
+        else if (this.ctx.state === 'suspended')
+        {
+            this.ctx.resume().catch(() => {});
+        }
+    }
+
     private getCtx(): AudioContext | null
     {
         if (this.muted) return null;
@@ -749,16 +763,25 @@ export const FastFoodGameView: FC = () =>
     // Sync audio mute state
     useEffect(() =>
     {
-        sfxRef.current.muted = audioMuted;
+        sfxRef.current.setMuted(audioMuted);
         if (audioElRef.current)
         {
             audioElRef.current.muted = audioMuted;
-            if (!audioMuted && stage === 'playing')
+            if (audioMuted)
+            {
+                audioElRef.current.pause();
+            }
+            else if (stage === 'playing')
             {
                 audioElRef.current.play().catch(() => {});
             }
         }
     }, [ audioMuted, stage ]);
+
+    useEffect(() => () =>
+    {
+        sfxRef.current.setMuted(true);
+    }, []);
 
     // Preload real trimmed Habbo Waiter avatar sprite
     const ensureWaiterSprite = useCallback((waiterFigure: string) =>
@@ -981,8 +1004,9 @@ export const FastFoodGameView: FC = () =>
             setStage('playing');
 
             // Start looping official FastFood theme music
-            if (audioElRef.current && !audioMuted)
+            if (audioElRef.current && !sfxRef.current.muted)
             {
+                audioElRef.current.muted = false;
                 audioElRef.current.currentTime = 0;
                 audioElRef.current.play().catch(() => {});
             }
@@ -1908,7 +1932,18 @@ export const FastFoodGameView: FC = () =>
                     type="button"
                     className={ `ff-gold-circle-btn ${ audioMuted ? 'is-muted' : '' }` }
                     title={ audioMuted ? 'Activar música y sonidos' : 'Silenciar música y sonidos' }
-                    onClick={ () => setAudioMuted(prev => !prev) }
+                    onClick={ () =>
+                    {
+                        const next = !sfxRef.current.muted;
+                        sfxRef.current.setMuted(next);
+                        if (audioElRef.current)
+                        {
+                            audioElRef.current.muted = next;
+                            if (next) audioElRef.current.pause();
+                            else if (stage === 'playing') audioElRef.current.play().catch(() => {});
+                        }
+                        setAudioMuted(next);
+                    } }
                 >
                     <img src={ ffBtnAudioImg } alt="Sonido" className="ff-btn-sprite" />
                 </button>

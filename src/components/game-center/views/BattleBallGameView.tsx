@@ -571,6 +571,20 @@ class BattleBallAudio
     private ctx: AudioContext | null = null;
     public muted = false;
 
+    public setMuted(muted: boolean)
+    {
+        this.muted = muted;
+        if (!this.ctx) return;
+        if (muted)
+        {
+            if (this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+        }
+        else if (this.ctx.state === 'suspended')
+        {
+            this.ctx.resume().catch(() => {});
+        }
+    }
+
     private ensure(): AudioContext | null
     {
         if (this.muted) return null;
@@ -971,23 +985,38 @@ export const BattleBallGameView: FC = () =>
 
     const toggleMusic = useCallback(() =>
     {
-        setMusicMuted(prev =>
-        {
-            const next = !prev;
-            postYouTubeCommand(next ? 'mute' : 'unMute');
-            if (!next) postYouTubeCommand('playVideo');
-            return next;
-        });
-    }, [ postYouTubeCommand ]);
+        setMusicMuted(prev => !prev);
+    }, []);
 
     const toggleSfx = useCallback(() =>
     {
-        setSfxMuted(prev =>
+        const next = !audioRef.current.muted;
+        audioRef.current.setMuted(next);
+        setSfxMuted(next);
+    }, []);
+
+    useEffect(() =>
+    {
+        audioRef.current.setMuted(sfxMuted);
+    }, [ sfxMuted ]);
+
+    useEffect(() =>
+    {
+        if (musicMuted)
         {
-            const next = !prev;
-            audioRef.current.muted = next;
-            return next;
-        });
+            postYouTubeCommand('mute');
+            postYouTubeCommand('pauseVideo');
+        }
+        else
+        {
+            postYouTubeCommand('unMute');
+            postYouTubeCommand('playVideo');
+        }
+    }, [ musicMuted, postYouTubeCommand ]);
+
+    useEffect(() => () =>
+    {
+        audioRef.current.setMuted(true);
     }, []);
 
     // Load leaderboard when modal opens
@@ -2494,7 +2523,7 @@ export const BattleBallGameView: FC = () =>
     return (
         <div className="battleball-game-root">
             {/* Hidden looping official Battle Ball background soundtrack (https://www.youtube.com/watch?v=hNqAvTN2B3s) */}
-            { stage === 'playing' && (
+            { stage === 'playing' && !musicMuted && (
                 <iframe
                     ref={ ytIframeRef }
                     className="bb-yt-hidden"
