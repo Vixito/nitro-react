@@ -44,7 +44,11 @@ export const UserContainerView: FC<UserContainerViewProps> = props =>
                         <b>{ LocalizeText('extendedprofile.created') }</b> { userProfile.registration }
                     </Text>
                     <Text small>
-                        <b>{ LocalizeText('extendedprofile.last.login') }</b> { isHidden ? '-' : FriendlyTime.format(userProfile.secondsSinceLastVisit, '.ago', 2) }
+                        <b>{ LocalizeText('extendedprofile.last.login') }</b> { isHidden
+                            ? '-'
+                            : (userProfile.secondsSinceLastVisit > 0 && userProfile.secondsSinceLastVisit < 315360000)
+                                ? FriendlyTime.format(userProfile.secondsSinceLastVisit, '.ago', 2)
+                                : (userProfile.isOnline ? 'Ahora mismo' : '-') }
                     </Text>
                     <Text small>
                         <b>{ LocalizeText('extendedprofile.achievementscore') }</b> { userProfile.achievementPoints }

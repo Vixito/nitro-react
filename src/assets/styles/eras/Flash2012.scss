@@ -7856,6 +7856,32 @@ body[data-era="flash2012"] {
         }
     }
 
+    // Authentic Habbo 2012 2-tone split button for block action in UserProfile
+    .user-profile .up-corner-action-btn {
+        top: 6px !important;
+        right: 8px !important;
+        width: 26px !important;
+        height: 22px !important;
+        border: 1px solid #000000 !important;
+        border-radius: 3px !important;
+        background: linear-gradient(180deg, #f5f5f1 0%, #f5f5f1 50%, #dfdfd8 50%, #dfdfd8 100%) !important;
+        box-shadow: inset 0 1px 0 #ffffff, 0 1px 0 #ffffff !important;
+
+        &:hover {
+            background: linear-gradient(180deg, #ffffff 0%, #ffffff 50%, #ecece6 50%, #ecece6 100%) !important;
+        }
+
+        &:active {
+            background: #d5d5ce !important;
+            box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.25) !important;
+        }
+
+        &.up-block-btn.is-active {
+            background: linear-gradient(180deg, #dc2626 0%, #dc2626 50%, #b91c1c 50%, #b91c1c 100%) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 0 #ffffff !important;
+        }
+    }
+
     // Authentic Habbo 2012 "?" header button + "Navega por las salas" modal
     .nitro-card-header-help {
         width: 19px !important;
