@@ -31,6 +31,7 @@ export const DraggableWindow: FC<DraggableWindowProps> = props =>
     const [ isDragging, setIsDragging ] = useState(false);
     const [ dragHandler, setDragHandler ] = useState<HTMLElement>(null);
     const elementRef = useRef<HTMLDivElement>();
+    const userHasDraggedRef = useRef(false);
 
     const bringToTop = useCallback(() =>
     {
@@ -77,6 +78,7 @@ export const DraggableWindow: FC<DraggableWindowProps> = props =>
 
     const startDragging = useCallback((startX: number, startY: number) =>
     {
+        userHasDraggedRef.current = true;
         setStart({ x: startX, y: startY });
         setIsDragging(true);
     }, []);
@@ -211,58 +213,63 @@ export const DraggableWindow: FC<DraggableWindowProps> = props =>
             element.style.top = `${ clampedTop }px`;
         };
 
+        const positionDesktopWindow = () =>
+        {
+            const vw = window.innerWidth || document.documentElement.clientWidth;
+            const vh = window.innerHeight || document.documentElement.clientHeight;
+            const w = element.offsetWidth;
+            const h = element.offsetHeight;
+            switch(windowPosition)
+            {
+                case DraggableWindowPosition.TOP_CENTER:
+                    element.style.top = `${ Math.max(12, 50 + offsetTop) }px`;
+                    element.style.left = `${ Math.max(12, Math.round((vw - w) / 2 - offsetLeft)) }px`;
+                    break;
+                case DraggableWindowPosition.CENTER:
+                    element.style.top = `${ Math.max(12, Math.round((vh - h) / 2 - offsetTop)) }px`;
+                    element.style.left = `${ Math.max(12, Math.round((vw - w) / 2 - offsetLeft)) }px`;
+                    break;
+                case DraggableWindowPosition.TOP_LEFT:
+                    element.style.top = `${ Math.max(12, 50 + offsetTop) }px`;
+                    element.style.left = `${ Math.max(12, 50 + offsetLeft) }px`;
+                    break;
+            }
+        };
+
         if(isMobileUi)
         {
             positionMobileWindow();
         }
         else
         {
-            switch(windowPosition)
-            {
-                case DraggableWindowPosition.TOP_CENTER:
-                    element.style.top = 50 + offsetTop + 'px';
-                    element.style.left = `calc(50vw - ${ (element.offsetWidth / 2 + offsetLeft) }px)`;
-                    break;
-                case DraggableWindowPosition.CENTER:
-                    element.style.top = `calc(50vh - ${ (element.offsetHeight / 2) + offsetTop }px)`;
-                    element.style.left = `calc(50vw - ${ (element.offsetWidth / 2) + offsetLeft }px)`;
-                    break;
-                case DraggableWindowPosition.TOP_LEFT:
-                    element.style.top = 50 + offsetTop + 'px';
-                    element.style.left = 50 + offsetLeft + 'px';
-                    break;
-            }
+            positionDesktopWindow();
         }
 
         setDelta({ x: 0, y: 0 });
         setOffset({ x: offsetX, y: offsetY });
 
         let resizeObserver: ResizeObserver = null;
-        const onMobileViewportResize = () =>
+        const onViewportResize = () =>
         {
             if(document.body.classList.contains('is-mobile-ui')) positionMobileWindow();
+            else if(!userHasDraggedRef.current && windowPosition === DraggableWindowPosition.CENTER) positionDesktopWindow();
         };
 
-        if(isMobileUi)
+        window.addEventListener('resize', onViewportResize);
+        if(typeof ResizeObserver !== 'undefined')
         {
-            window.addEventListener('resize', onMobileViewportResize);
-            if(typeof ResizeObserver !== 'undefined')
+            resizeObserver = new ResizeObserver(() =>
             {
-                resizeObserver = new ResizeObserver(() =>
-                {
-                    if(document.body.classList.contains('is-mobile-ui')) positionMobileWindow();
-                });
-                resizeObserver.observe(element);
-            }
+                if(document.body.classList.contains('is-mobile-ui')) positionMobileWindow();
+                else if(!userHasDraggedRef.current && windowPosition === DraggableWindowPosition.CENTER) positionDesktopWindow();
+            });
+            resizeObserver.observe(element);
         }
 
         return () =>
         {
-            if(isMobileUi)
-            {
-                window.removeEventListener('resize', onMobileViewportResize);
-                if(resizeObserver) resizeObserver.disconnect();
-            }
+            window.removeEventListener('resize', onViewportResize);
+            if(resizeObserver) resizeObserver.disconnect();
 
             const index = CURRENT_WINDOWS.indexOf(element);
 

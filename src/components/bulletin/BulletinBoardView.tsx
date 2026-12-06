@@ -317,7 +317,7 @@ export const BulletinBoardView: FC<{}> = () =>
     const dayEvents = (data?.eventsByDay && data.eventsByDay[String(selectedDay)]) || [];
 
     return (
-        <DraggableWindow uniqueKey="bulletin-board" handleSelector=".bulletin-drag-handle" windowPosition={ DraggableWindowPosition.CENTER }>
+        <DraggableWindow handleSelector=".bulletin-drag-handle" windowPosition={ DraggableWindowPosition.CENTER }>
             <div className="bulletin-board-window">
                 <div className="bulletin-titlebar bulletin-drag-handle">
                     <div className="bulletin-dots" />
