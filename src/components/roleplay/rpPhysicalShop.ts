@@ -23,26 +23,16 @@ const EXCLUDED_KEYWORDS = [
 
 export function getRpPhysicalShopOffer(roomId: number, furniName: string, className: string): RpPhysicalShopOffer | null
 {
+    // En Centro Comercial (#228) y Galería de Exclusivos (#229) las compras las resuelve el menú contextual dinámico del servidor
+    if(roomId === 228 || roomId === 229) return null;
+
     const rawName = String(furniName || '').toLowerCase();
     const rawClass = String(className || '').toLowerCase();
     const hay = `${ rawName } ${ rawClass }`.trim();
     if(!hay) return null;
 
-    // 0. Mostradores del Centro Comercial (#228) y Galería de Exclusivos (#229)
-    if(roomId === 228 && (rawClass.includes('mall_c17_kiosk') || rawClass.includes('kiosk') || rawClass.includes('cashreg') || rawName.includes('quiosco')))
-    {
-        return { slug: '__mall_shop', name: 'Mueblería del Centro Comercial', price: 0 };
-    }
-    if(roomId === 229 && (rawClass.includes('mall_c17_kiosk') || rawClass.includes('kiosk') || rawClass.includes('cashreg') || rawName.includes('quiosco')))
-    {
-        return { slug: '__luxury_shop', name: 'Galería de Exclusivos (VIP)', price: 0 };
-    }
-
-    // 1. Explicit allowlist of exact known shoppable RP furnis first
-    if(rawClass.includes('coffeem') || rawClass.includes('espresso') || rawClass.includes('coffee_m') || rawClass.includes('barista') || rawName.includes('máquina de café') || rawName.includes('maquina de cafe'))
-    {
-        return { slug: 'coffee', name: 'Café Expreso', price: 35 };
-    }
+    // 1. Tiendas especializadas RP (farmacia, armería, ropa, estanterías de comida)
+    // Los dispensadores (neveras, cafeteras, máquinas de bebidas, heladeras, flores, bares) los gestiona /api/rp/furni-context
     if(rawClass === 'hosptl_cab1' || rawClass === 'hosptl_cab2' || rawClass.includes('medcab') || rawClass.includes('firstaid') || rawClass.includes('pharmacy') || rawName.includes('botiquín') || rawName.includes('botiquin') || rawName.includes('farmacia'))
     {
         return { slug: 'medkit', name: 'Botiquín Profesional', price: 240 };
@@ -55,7 +45,7 @@ export function getRpPhysicalShopOffer(roomId: number, furniName: string, classN
     {
         return { slug: '__clothing_shop', name: furniName || 'Prenda de Tienda', price: 85 };
     }
-    if(rawClass.includes('ads_711shelf') || rawClass.includes('supermarket_shelf') || rawClass.includes('saladbar') || rawClass.includes('food_display') || rawClass.includes('hotdog') || rawClass.includes('burger_stand') || rawClass.includes('diner_cashreg') || rawClass.includes('mall_c17_kiosk'))
+    if(rawClass.includes('ads_711shelf') || rawClass.includes('supermarket_shelf') || rawClass.includes('saladbar') || rawClass.includes('food_display') || rawClass.includes('hotdog') || rawClass.includes('burger_stand') || rawClass.includes('diner_cashreg'))
     {
         return { slug: 'burger', name: 'Hamburguesa Habbten', price: 60 };
     }
@@ -70,11 +60,7 @@ export function getRpPhysicalShopOffer(roomId: number, furniName: string, classN
         return null;
     }
 
-    // 3. Secondary semantic checks for genuine vending machines, fridges, and showroom vehicles
-    if(rawClass.includes('vending') || rawClass.includes('fridge') || rawClass.includes('soda') || rawClass.includes('cola') || rawClass.includes('cooler') || rawClass.includes('juicer') || rawClass.includes('smoothie'))
-    {
-        return { slug: 'energy_drink', name: 'Bebida Energética', price: 55 };
-    }
+    // 3. Vehículos exhibidos en el Concesionario (#216)
     if(roomId === 216 && (rawClass.includes('car') || rawClass.includes('limo') || rawClass.includes('moto') || rawClass.includes('bike') || rawClass.includes('scooter') || rawClass.includes('vespa') || rawClass.includes('taxi') || rawClass.includes('truck') || rawClass.includes('ambul') || rawClass.includes('police')))
     {
         if(rawClass.includes('scooter') || rawClass.includes('vespa')) return { slug: 'moto_urban', name: 'Scooter Urbano', price: 1100 };

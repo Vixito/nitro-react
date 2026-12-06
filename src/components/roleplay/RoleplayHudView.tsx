@@ -64,7 +64,6 @@ import iconTalents from '@/assets/images/toolbar/icons/me-menu/talents.png';
 import { CreateLinkEvent, CreateRoomSession, GetFurnitureDataForRoomObject, GetNitroInstance, GetRoomEngine, GetRoomSession, GetSessionDataManager, GetUserProfile, MessengerThreadChat, SendMessageComposer } from '../../api';
 import { useFriends, useMessenger, useObjectSelectedEvent, useRoomEngineEvent, useRoomSessionManagerEvent, useSessionInfo } from '../../hooks';
 import { RoleplayRoomBuilderPanel } from './RoleplayRoomBuilderPanel';
-import { RoleplayMallModal } from './RoleplayMallModal';
 import {
     isRoleplayMode,
     RpFullState,
@@ -460,7 +459,6 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
     const [ selectedCropSlug, setSelectedCropSlug ] = useState<string>('wheat');
     const [ fishingData, setFishingData ] = useState<any>(null);
     const [ shopCart, setShopCart ] = useState<Array<{ slug: string; name: string; price: number; qty: number }>>([]);
-    const [ mallModalZone, setMallModalZone ] = useState<'mall' | 'luxury' | null>(null);
 
     // Logros / Misiones dentro del celular
     const [ achTab, setAchTab ] = useState<'quests' | 'achievements'>('quests');
@@ -851,16 +849,6 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         {
             const d = (ev as CustomEvent)?.detail;
             if(!d || !d.slug) return;
-            if(d.slug === '__mall_shop')
-            {
-                setMallModalZone('mall');
-                return;
-            }
-            if(d.slug === '__luxury_shop')
-            {
-                setMallModalZone('luxury');
-                return;
-            }
             setShopCart(prev =>
             {
                 const idx = prev.findIndex(x => x.slug === d.slug);
@@ -1006,18 +994,6 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
 
         return () => window.clearTimeout(timer);
     }, [ rpActive, liveRoomId, state?.character?.active_vehicle, state?.character?.jailSecondsLeft, state?.character?.hospitalSecondsLeft, state?.character?.cuffed_by ]);
-
-    // Cerrar automáticamente el catálogo del Centro Comercial / Galería si el jugador sale de esa sala
-    useEffect(() =>
-    {
-        if(!mallModalZone) return;
-        const mallLoc = (state?.locations || []).find(l => l.slug === 'shopping_mall');
-        const luxLoc = (state?.locations || []).find(l => l.slug === 'luxury_gallery');
-        const mallRid = Number(mallLoc?.room_id || 228);
-        const luxRid = Number(luxLoc?.room_id || 229);
-        if(mallModalZone === 'mall' && liveRoomId > 0 && liveRoomId !== mallRid) setMallModalZone(null);
-        if(mallModalZone === 'luxury' && liveRoomId > 0 && liveRoomId !== luxRid) setMallModalZone(null);
-    }, [ mallModalZone, liveRoomId, state?.locations ]);
 
     useEffect(() =>
     {
@@ -2253,42 +2229,6 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                         <div key={ t.id } className={ `rp-toast is-${ t.type }` }>{ t.text }</div>
                     )) }
                 </div>
-            ) }
-
-            {/* ==================== ACCESO CONTEXTUAL AL CENTRO COMERCIAL / GALERÍA VIP ==================== */}
-            { (() =>
-            {
-                const mallLoc = (state?.locations || []).find(l => l.slug === 'shopping_mall');
-                const luxLoc = (state?.locations || []).find(l => l.slug === 'luxury_gallery');
-                const inMall = (liveRoomId > 0 && liveRoomId === Number(mallLoc?.room_id || 228)) || currentLocation?.slug === 'shopping_mall';
-                const inLuxury = (liveRoomId > 0 && liveRoomId === Number(luxLoc?.room_id || 229)) || currentLocation?.slug === 'luxury_gallery';
-                if(!inMall && !inLuxury) return null;
-                return (
-                    <div className={ `rp-mall-enter-bar ${ inLuxury ? 'is-luxury' : '' }` }>
-                        <button
-                            type="button"
-                            className="rp-mall-enter-btn"
-                            onClick={ () => setMallModalZone(inLuxury ? 'luxury' : 'mall') }>
-                            { inLuxury ? 'Abrir Galería de Exclusivos (VIP)' : 'Abrir Mueblería del Centro Comercial' }
-                        </button>
-                    </div>
-                );
-            })() }
-
-            { mallModalZone && (
-                <RoleplayMallModal
-                    zone={ mallModalZone }
-                    roomId={ liveRoomId }
-                    cash={ Number(character.cash || 0) }
-                    bank={ Number(character.bank || 0) }
-                    playerLevel={ Number(character.rp_level || 1) }
-                    onClose={ () => setMallModalZone(null) }
-                    onPurchased={ (nextState, msg) =>
-                    {
-                        if(nextState) setState(prev => prev ? { ...prev, ...nextState } : nextState);
-                        pushToast('ok', msg);
-                    } }
-                    onToast={ pushToast } />
             ) }
 
             {/* ==================== CARRITO DE TIENDA FÍSICA EN SALA ==================== */}

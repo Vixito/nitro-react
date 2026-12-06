@@ -1,7 +1,7 @@
 import { ContextMenuEnum, CustomUserNotificationMessageEvent, RoomObjectCategory } from '@nitrots/nitro-renderer';
 import { FC } from 'react';
 import { GetGroupInformation, GetSessionDataManager, LocalizeText } from '../../../../../api';
-import { EFFECTBOX_OPEN, GROUP_FURNITURE, MONSTERPLANT_SEED_CONFIRMATION, MYSTERYTROPHY_OPEN_DIALOG, PURCHASABLE_CLOTHING_CONFIRMATION, RP_SHOP_FURNITURE, useFurnitureContextMenuWidget, useMessageEvent, useNotification } from '../../../../../hooks';
+import { EFFECTBOX_OPEN, GROUP_FURNITURE, MONSTERPLANT_SEED_CONFIRMATION, MYSTERYTROPHY_OPEN_DIALOG, PURCHASABLE_CLOTHING_CONFIRMATION, RP_DYNAMIC_FURNI, RP_SHOP_FURNITURE, useFurnitureContextMenuWidget, useMessageEvent, useNotification } from '../../../../../hooks';
 import { ContextMenuHeaderView } from '../../context-menu/ContextMenuHeaderView';
 import { ContextMenuListItemView } from '../../context-menu/ContextMenuListItemView';
 import { ContextMenuView } from '../../context-menu/ContextMenuView';
@@ -13,7 +13,7 @@ import { PurchasableClothingConfirmView } from './PurchasableClothingConfirmView
 
 export const FurnitureContextMenuView: FC<{}> = props =>
 {
-    const { closeConfirm = null, processAction = null, onClose = null, objectId = -1, mode = null, confirmMode = null, confirmingObjectId = -1, groupData = null, isGroupMember = false, objectOwnerId = -1, rpShopOffer = null } = useFurnitureContextMenuWidget();
+    const { closeConfirm = null, processAction = null, onClose = null, objectId = -1, objectCategory = RoomObjectCategory.FLOOR, mode = null, confirmMode = null, confirmingObjectId = -1, groupData = null, isGroupMember = false, objectOwnerId = -1, rpShopOffer = null, rpDynamicMenu = null, executeRpDynamicAction = null } = useFurnitureContextMenuWidget();
     const { simpleAlert = null } = useNotification();
 
     useMessageEvent<CustomUserNotificationMessageEvent>(CustomUserNotificationMessageEvent, event =>
@@ -52,7 +52,7 @@ export const FurnitureContextMenuView: FC<{}> = props =>
                 <FurnitureMysteryTrophyOpenDialogView objectId={ confirmingObjectId } onClose={ closeConfirm } /> }
             <FurnitureMysteryBoxOpenDialogView ownerId={ objectOwnerId } />
             { (objectId >= 0) && mode &&
-                <ContextMenuView key={ `${ mode }-${ objectId }` } objectId={ objectId } category={ RoomObjectCategory.FLOOR } onClose={ onClose } fades={ mode !== RP_SHOP_FURNITURE }>
+                <ContextMenuView key={ `${ mode }-${ objectId }` } objectId={ objectId } category={ objectCategory } onClose={ onClose } fades={ mode !== RP_SHOP_FURNITURE && mode !== RP_DYNAMIC_FURNI }>
                     { (mode === RP_SHOP_FURNITURE) && rpShopOffer &&
                         <>
                             <ContextMenuHeaderView>
@@ -63,6 +63,17 @@ export const FurnitureContextMenuView: FC<{}> = props =>
                                     ? `Probar y comprar ($${ rpShopOffer.price })`
                                     : `Comprar ($${ rpShopOffer.price })` }
                             </ContextMenuListItemView>
+                        </> }
+                    { (mode === RP_DYNAMIC_FURNI) && rpDynamicMenu &&
+                        <>
+                            <ContextMenuHeaderView>
+                                { rpDynamicMenu.title }
+                            </ContextMenuHeaderView>
+                            { rpDynamicMenu.actions.map((act, idx) => (
+                                <ContextMenuListItemView key={ `${ act.action }-${ act.itemId || act.handitemId || idx }` } onClick={ () => executeRpDynamicAction && executeRpDynamicAction(act) }>
+                                    { act.label }
+                                </ContextMenuListItemView>
+                            )) }
                         </> }
                     { (mode === ContextMenuEnum.FRIEND_FURNITURE) &&
                         <>

@@ -1,7 +1,7 @@
 import { ContextMenuEnum, GroupFurniContextMenuInfoMessageEvent, GroupFurniContextMenuInfoMessageParser, RoomEngineObjectEvent, RoomEngineTriggerWidgetEvent, RoomObjectCategory, RoomObjectVariable } from '@nitrots/nitro-renderer';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CreateLinkEvent, GetFurnitureDataForRoomObject, GetRoomEngine, IsOwnerOfFurniture, LocalizeText, TryJoinGroup, TryVisitRoom } from '../../../../api';
-import { isRoleplayMode } from '../../../../components/roleplay/RoleplayService';
+import { dispatchRpFeedback, isRoleplayMode } from '../../../../components/roleplay/RoleplayService';
 import { getRpPhysicalShopOffer, RpPhysicalShopOffer } from '../../../../components/roleplay/rpPhysicalShop';
 import { useMessageEvent, useRoomEngineEvent } from '../../../events';
 import { useNotification } from '../../../notification/useNotification';
@@ -13,10 +13,36 @@ export const GROUP_FURNITURE: string = 'GROUP_FURNITURE';
 export const EFFECTBOX_OPEN: string = 'EFFECTBOX_OPEN';
 export const MYSTERYTROPHY_OPEN_DIALOG: string = 'MYSTERYTROPHY_OPEN_DIALOG';
 export const RP_SHOP_FURNITURE: string = 'RP_SHOP_FURNITURE';
+export const RP_DYNAMIC_FURNI: string = 'RP_DYNAMIC_FURNI';
+
+export interface RpDynamicAction
+{
+    action: 'buy_furni' | 'take_handitem';
+    label: string;
+    price: number;
+    zone?: 'mall' | 'luxury';
+    itemId?: number;
+    minLevel?: number;
+    locked?: boolean;
+    handitemId?: number;
+    name?: string;
+    free?: boolean;
+}
+
+export interface RpDynamicFurniMenu
+{
+    title: string;
+    roomId: number;
+    objectId: number;
+    className: string;
+    isOwnRoom: boolean;
+    actions: RpDynamicAction[];
+}
 
 const useFurnitureContextMenuWidgetState = () =>
 {
     const [ objectId, setObjectId ] = useState(-1);
+    const [ objectCategory, setObjectCategory ] = useState<number>(RoomObjectCategory.FLOOR);
     const [ mode, setMode ] = useState<string>(null);
     const [ confirmMode, setConfirmMode ] = useState<string>(null);
     const [ confirmingObjectId, setConfirmingObjectId ] = useState(-1);
@@ -24,15 +50,20 @@ const useFurnitureContextMenuWidgetState = () =>
     const [ isGroupMember, setIsGroupMember ] = useState(false);
     const [ objectOwnerId, setObjectOwnerId ] = useState(-1);
     const [ rpShopOffer, setRpShopOffer ] = useState<RpPhysicalShopOffer>(null);
+    const [ rpDynamicMenu, setRpDynamicMenu ] = useState<RpDynamicFurniMenu>(null);
+    const dynamicReqRef = useRef<number>(0);
     const { roomSession = null } = useRoom();
     const { simpleAlert = null } = useNotification();
 
     const onClose = () =>
     {
+        dynamicReqRef.current++;
         setObjectId(-1);
+        setObjectCategory(RoomObjectCategory.FLOOR);
         setGroupData(null);
         setIsGroupMember(false);
         setRpShopOffer(null);
+        setRpDynamicMenu(null);
         setMode(null);
     }
 
@@ -101,6 +132,69 @@ const useFurnitureContextMenuWidgetState = () =>
         onClose();
     }
 
+    const executeRpDynamicAction = async (act: RpDynamicAction) =>
+    {
+        if(!rpDynamicMenu || !act) return;
+        const menu = rpDynamicMenu;
+        onClose();
+
+        if(act.locked)
+        {
+            dispatchRpFeedback({ ok: false, message: `Necesitas Nivel RP ${ act.minLevel || 1 } para adquirir este artículo.` });
+            return;
+        }
+
+        try
+        {
+            if(act.action === 'buy_furni')
+            {
+                const res = await fetch('/api/rp/mall/buy', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        zone: act.zone || 'mall',
+                        itemId: act.itemId,
+                        quantity: 1,
+                        paymentMethod: 'auto',
+                        currentRoomId: menu.roomId
+                    })
+                });
+                const json = await res.json();
+                dispatchRpFeedback({
+                    ok: Boolean(res.ok && json?.success),
+                    message: json?.message || json?.error || 'No se pudo completar la compra.',
+                    state: json?.state || null
+                });
+            }
+            else if(act.action === 'take_handitem')
+            {
+                const res = await fetch('/api/rp/dispenser/take', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        roomId: menu.roomId,
+                        objectId: menu.objectId,
+                        className: menu.className,
+                        handitemId: act.handitemId,
+                        currentRoomId: menu.roomId
+                    })
+                });
+                const json = await res.json();
+                dispatchRpFeedback({
+                    ok: Boolean(res.ok && json?.success),
+                    message: json?.message || json?.error || 'No se pudo usar el dispensador.',
+                    state: json?.state || null
+                });
+            }
+        }
+        catch (_)
+        {
+            dispatchRpFeedback({ ok: false, message: 'Error de conexión con el servidor RP.' });
+        }
+    };
+
     useRoomEngineEvent<RoomEngineObjectEvent>([
         RoomEngineObjectEvent.SELECTED,
         RoomEngineObjectEvent.DESELECTED
@@ -110,29 +204,75 @@ const useFurnitureContextMenuWidgetState = () =>
 
         if(event.type === RoomEngineObjectEvent.DESELECTED)
         {
-            if(mode === RP_SHOP_FURNITURE) onClose();
+            if(mode === RP_SHOP_FURNITURE || mode === RP_DYNAMIC_FURNI) onClose();
             return;
         }
 
-        if(event.category !== RoomObjectCategory.FLOOR)
+        if(event.category !== RoomObjectCategory.FLOOR && event.category !== RoomObjectCategory.WALL)
         {
-            if(mode === RP_SHOP_FURNITURE) onClose();
+            if(mode === RP_SHOP_FURNITURE || mode === RP_DYNAMIC_FURNI) onClose();
             return;
         }
 
         const furniMeta = GetFurnitureDataForRoomObject(roomSession.roomId, event.objectId, event.category);
-        const offer = getRpPhysicalShopOffer(roomSession.roomId, furniMeta?.name || '', furniMeta?.className || '');
+        const offer = event.category === RoomObjectCategory.FLOOR
+            ? getRpPhysicalShopOffer(roomSession.roomId, furniMeta?.name || '', furniMeta?.className || '')
+            : null;
 
         if(offer)
         {
+            dynamicReqRef.current++;
+            setRpDynamicMenu(null);
             setObjectId(event.objectId);
+            setObjectCategory(event.category);
             setRpShopOffer(offer);
             setMode(RP_SHOP_FURNITURE);
+            return;
         }
-        else if(mode === RP_SHOP_FURNITURE)
-        {
-            onClose();
-        }
+
+        const reqId = ++dynamicReqRef.current;
+        const rid = roomSession.roomId;
+        const oid = event.objectId;
+        const cat = event.category;
+        const cls = furniMeta?.className || '';
+        const qs = new URLSearchParams({
+            roomId: String(rid),
+            objectId: String(oid),
+            className: cls
+        });
+
+        fetch(`/api/rp/furni-context?${ qs.toString() }`, { credentials: 'include' })
+            .then(r => r.json())
+            .then(data =>
+            {
+                if(reqId !== dynamicReqRef.current) return;
+                if(data?.success && Array.isArray(data.actions) && data.actions.length > 0)
+                {
+                    setRpShopOffer(null);
+                    setObjectId(oid);
+                    setObjectCategory(cat);
+                    setRpDynamicMenu({
+                        title: data.title || furniMeta?.name || 'Artículo',
+                        roomId: rid,
+                        objectId: oid,
+                        className: cls,
+                        isOwnRoom: Boolean(data.isOwnRoom),
+                        actions: data.actions
+                    });
+                    setMode(RP_DYNAMIC_FURNI);
+                }
+                else if(mode === RP_SHOP_FURNITURE || mode === RP_DYNAMIC_FURNI)
+                {
+                    onClose();
+                }
+            })
+            .catch(() =>
+            {
+                if(reqId === dynamicReqRef.current && (mode === RP_SHOP_FURNITURE || mode === RP_DYNAMIC_FURNI))
+                {
+                    onClose();
+                }
+            });
     });
 
     useRoomEngineEvent<RoomEngineTriggerWidgetEvent>([
@@ -233,7 +373,7 @@ const useFurnitureContextMenuWidgetState = () =>
         setMode(GROUP_FURNITURE);
     });
 
-    return { objectId, mode, confirmMode, confirmingObjectId, groupData, isGroupMember, objectOwnerId, rpShopOffer, closeConfirm, processAction, onClose };
+    return { objectId, objectCategory, mode, confirmMode, confirmingObjectId, groupData, isGroupMember, objectOwnerId, rpShopOffer, rpDynamicMenu, executeRpDynamicAction, closeConfirm, processAction, onClose };
 }
 
 export const useFurnitureContextMenuWidget = useFurnitureContextMenuWidgetState;
