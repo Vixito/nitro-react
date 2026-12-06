@@ -2,7 +2,7 @@ import { RoomObjectCategory, RoomPreviewer, Vector3d } from '@nitrots/nitro-rend
 import { FC, MouseEvent, useEffect, useRef } from 'react';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { FurniCategory, GetAvatarRenderManager, GetPetIndexFromLocalization, GetSessionDataManager, Offer, ProductTypeEnum } from '../../../../../api';
-import { AutoGrid, Button, Column, LayoutGridItem, LayoutRoomPreviewerView } from '../../../../../common';
+import { AutoGrid, Button, Column, LayoutGridItem, LayoutRoomPreviewerView, ROOM_PREVIEW_REFRESH_EVENT } from '../../../../../common';
 import { useCatalog } from '../../../../../hooks';
 
 export const CatalogViewProductWidgetView: FC<{ previewHeight?: number }> = props =>
@@ -205,11 +205,8 @@ export const CatalogViewProductWidgetView: FC<{ previewHeight?: number }> = prop
             roomEngine.updateRoomObjectWall(roomId, objectId, null, new Vector3d(direction), null, null);
         }
 
-        roomPreviewer.updatePreviewRoomView();
-
-        const renderingCanvas = roomPreviewer.getRenderingCanvas();
-
-        if(renderingCanvas) renderingCanvas.canvasUpdated = true;
+        // Fuerza un render inmediato del frame girado (sin esperar al siguiente tick del ticker)
+        window.dispatchEvent(new CustomEvent(ROOM_PREVIEW_REFRESH_EVENT));
     };
 
     const rotateLeft = rotatePreview(false);

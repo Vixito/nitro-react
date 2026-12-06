@@ -9057,12 +9057,23 @@ body[data-era="shockwave2006"] {
     }
 
     .nitro-navigator-help {
+        height: auto !important;
+        max-height: none !important;
+
         .navigator-help-content {
             background: #ffffff !important;
             border: 2px solid !important;
             border-color: #797979 #ffffff #ffffff #797979 !important;
             margin: 4px !important;
-            padding: 10px 12px !important;
+            padding: 8px 4px 8px 10px !important;
+            overflow: hidden !important;
+        }
+
+        .navigator-help-scroll {
+            max-height: min(440px, calc(100vh - 150px)) !important;
+            overflow-y: scroll !important;
+            overflow-x: hidden !important;
+            padding-right: 8px !important;
         }
 
         .navigator-help-heading {

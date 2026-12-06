@@ -1,5 +1,7 @@
-import { ColorConverter, GetTicker, IRoomRenderingCanvas, RoomPreviewer, TextureUtils } from '@nitrots/nitro-renderer';
-import { FC, MouseEvent, ReactNode, useEffect, useRef, useState } from 'react';
+import { ColorConverter, GetTicker, RoomPreviewer, TextureUtils } from '@nitrots/nitro-renderer';
+import { FC, MouseEvent, ReactNode, useEffect, useRef } from 'react';
+
+export const ROOM_PREVIEW_REFRESH_EVENT = 'habbten-room-preview-refresh';
 
 export interface LayoutRoomPreviewerViewProps
 {
@@ -11,7 +13,6 @@ export interface LayoutRoomPreviewerViewProps
 export const LayoutRoomPreviewerView: FC<LayoutRoomPreviewerViewProps> = props =>
 {
     const { roomPreviewer = null, height = 0, children = null } = props;
-    const [ renderingCanvas, setRenderingCanvas ] = useState<IRoomRenderingCanvas>(null);
     const elementRef = useRef<HTMLDivElement>();
     const canvasRef = useRef<HTMLCanvasElement>();
 
@@ -25,101 +26,112 @@ export const LayoutRoomPreviewerView: FC<LayoutRoomPreviewerViewProps> = props =
 
     useEffect(() =>
     {
-        if(!roomPreviewer) return;
+        const element = elementRef.current;
 
-        const update = (time: number) =>
+        if(!roomPreviewer || !element) return;
+
+        const getSize = () => ({
+            width: Math.max(1, element.clientWidth),
+            height: Math.max(1, element.clientHeight || height)
+        });
+
+        const draw = (force: boolean) =>
         {
-            if(!roomPreviewer || !renderingCanvas || !elementRef.current) return;
-        
+            const renderingCanvas = roomPreviewer.getRenderingCanvas();
+
+            if(!renderingCanvas) return;
+
             roomPreviewer.updatePreviewRoomView();
 
-            if(!renderingCanvas.canvasUpdated) return;
+            if(!force && !renderingCanvas.canvasUpdated) return;
 
-            if(canvasRef.current)
+            const dest = canvasRef.current;
+
+            if(!dest) return;
+
+            const source = TextureUtils.generateCanvas(renderingCanvas.master);
+
+            if(!source) return;
+
+            // El canvas interno siempre coincide con el contenedor para evitar escalados y deformaciones entre versiones
+            if(dest.width !== source.width || dest.height !== source.height)
             {
-                const source = TextureUtils.generateCanvas(renderingCanvas.master);
-                if(source)
-                {
-                    const dest = canvasRef.current;
-                    if(dest.width !== source.width || dest.height !== source.height)
-                    {
-                        dest.width = source.width;
-                        dest.height = source.height;
-                    }
-                    const ctx = dest.getContext('2d');
-                    if(ctx)
-                    {
-                        ctx.clearRect(0, 0, dest.width, dest.height);
-                        ctx.drawImage(source, 0, 0);
-                        renderingCanvas.canvasUpdated = false;
-                    }
-                }
+                dest.width = source.width;
+                dest.height = source.height;
             }
-            else
-            {
-                elementRef.current.style.backgroundImage = `url(${ TextureUtils.generateImageUrl(renderingCanvas.master) })`;
-                renderingCanvas.canvasUpdated = false;
-            }
+
+            const ctx = dest.getContext('2d');
+
+            if(!ctx) return;
+
+            ctx.clearRect(0, 0, dest.width, dest.height);
+            ctx.drawImage(source, 0, 0);
+
+            renderingCanvas.canvasUpdated = false;
         }
 
-        if(!renderingCanvas)
+        const computed = document.defaultView.getComputedStyle(element, null);
+        const backgroundColor = ColorConverter.rgbStringToHex(computed.backgroundColor).replace('#', '0x');
+
+        roomPreviewer.backgroundColor = parseInt(backgroundColor, 16);
+
+        const size = getSize();
+
+        roomPreviewer.getRoomCanvas(size.width, size.height);
+        roomPreviewer.modifyRoomCanvas(size.width, size.height);
+
+        const initialCanvas = roomPreviewer.getRenderingCanvas();
+
+        if(initialCanvas) initialCanvas.canvasUpdated = true;
+
+        draw(true);
+
+        const onTick = () => draw(false);
+        const onRefresh = () =>
         {
-            if(elementRef.current && roomPreviewer)
-            {
-                const computed = document.defaultView.getComputedStyle(elementRef.current, null);
+            const renderingCanvas = roomPreviewer.getRenderingCanvas();
 
-                let backgroundColor = computed.backgroundColor;
+            if(!renderingCanvas) return;
 
-                backgroundColor = ColorConverter.rgbStringToHex(backgroundColor);
-                backgroundColor = backgroundColor.replace('#', '0x');
+            // Renderiza un frame completo al instante para que los giros se vean sin esperar al siguiente tick
+            renderingCanvas.render(-1, true);
+            renderingCanvas.canvasUpdated = true;
 
-                roomPreviewer.backgroundColor = parseInt(backgroundColor, 16);
-
-                const width = Math.max(1, elementRef.current.clientWidth);
-                const canvasHeight = Math.max(1, elementRef.current.clientHeight || height);
-                
-                roomPreviewer.getRoomCanvas(width, canvasHeight);
-
-                const canvas = roomPreviewer.getRenderingCanvas();
-
-                setRenderingCanvas(canvas);
-
-                canvas.canvasUpdated = true;
-
-                update(-1);
-            }
+            draw(true);
         }
 
-        GetTicker().add(update);
+        GetTicker().add(onTick);
+        window.addEventListener(ROOM_PREVIEW_REFRESH_EVENT, onRefresh);
 
         const resizeObserver = new ResizeObserver(() =>
         {
-            if(!roomPreviewer || !elementRef.current) return;
+            const next = getSize();
 
-            const width = Math.max(1, elementRef.current.clientWidth);
-            const canvasHeight = Math.max(1, elementRef.current.clientHeight || height);
+            roomPreviewer.modifyRoomCanvas(next.width, next.height);
 
-            roomPreviewer.modifyRoomCanvas(width, canvasHeight);
-            renderingCanvas.canvasUpdated = true;
+            const renderingCanvas = roomPreviewer.getRenderingCanvas();
 
-            update(-1);
+            if(renderingCanvas) renderingCanvas.canvasUpdated = true;
+
+            draw(true);
         });
-        
-        resizeObserver.observe(elementRef.current);
+
+        resizeObserver.observe(element);
 
         return () =>
         {
             resizeObserver.disconnect();
 
-            GetTicker().remove(update);
-        }
+            window.removeEventListener(ROOM_PREVIEW_REFRESH_EVENT, onRefresh);
 
-    }, [ renderingCanvas, roomPreviewer, elementRef, height ]);
+            GetTicker().remove(onTick);
+        }
+    }, [ roomPreviewer, height ]);
 
     return (
         <div className="room-preview-container">
-            <div ref={ elementRef } className="room-preview-image" style={ { height, display: 'flex', alignItems: 'center', justifyContent: 'center' } } onClick={ onClick }>
-                <canvas ref={ canvasRef } style={ { width: 'auto', height: 'auto', maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', pointerEvents: 'none' } } />
+            <div ref={ elementRef } className="room-preview-image" style={ { height } } onClick={ onClick }>
+                <canvas ref={ canvasRef } style={ { display: 'block', width: '100%', height: '100%', pointerEvents: 'none' } } />
             </div>
             { children }
         </div>

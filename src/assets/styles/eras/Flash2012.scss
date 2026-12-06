@@ -7888,24 +7888,30 @@ body[data-era="flash2012"] {
     .nitro-navigator-help {
         width: 430px !important;
         max-width: calc(100vw - 24px) !important;
-        height: 480px !important;
-        max-height: calc(100vh - 48px) !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
         display: flex !important;
         flex-direction: column !important;
 
         .navigator-help-content {
-            flex: 1 1 0 !important;
-            height: 0 !important;
+            flex: 0 0 auto !important;
+            height: auto !important;
             min-height: 0 !important;
-            overflow-y: scroll !important;
-            overflow-x: hidden !important;
+            overflow: hidden !important;
             background: #ffffff !important;
             margin: 5px !important;
             border: 1px solid #8daebb !important;
             border-radius: 2px !important;
-            padding: 11px 13px !important;
-            scrollbar-gutter: stable !important;
-            scrollbar-width: thin !important;
+            padding: 11px 5px 11px 13px !important;
+        }
+
+        .navigator-help-scroll {
+            max-height: min(440px, calc(100vh - 150px)) !important;
+            overflow-y: scroll !important;
+            overflow-x: hidden !important;
+            padding-right: 8px !important;
+            scrollbar-width: auto !important;
             scrollbar-color: #7c858e #e4e7eb !important;
 
             &::-webkit-scrollbar {

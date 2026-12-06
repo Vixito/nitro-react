@@ -223,14 +223,19 @@ body.era-modern .nitro-navigator .nitro-card-header-help {
 .nitro-navigator-help {
     width: 470px;
     max-width: calc(100vw - 24px);
-    height: 540px;
-    max-height: calc(100vh - 48px);
+    height: auto;
 
     .navigator-help-content {
         background: #ffffff;
-        padding: 14px 16px;
-        flex: 1 1 auto;
-        min-height: 0;
+        padding: 14px 6px 14px 16px;
+        overflow: hidden;
+    }
+
+    .navigator-help-scroll {
+        max-height: min(460px, calc(100vh - 150px));
+        overflow-x: hidden;
+        overflow-y: scroll;
+        padding-right: 10px;
     }
 
     .navigator-help-sheet {

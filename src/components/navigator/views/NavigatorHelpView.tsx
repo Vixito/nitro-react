@@ -13,11 +13,11 @@ const HELP_SECTIONS: { title: string; body: string }[] = [
     },
     {
         title: 'Las Cuatro Vistas',
-        body: 'Estas cuatro pestañas te facilitan cuatro opciones principales a la hora de decidir dónde ir en el Hotel: recomendadas, populares, eventos y mi mundo. Cada ventana te enseñará algo diferente.'
+        body: 'Estas pestañas te facilitan las opciones principales a la hora de decidir dónde ir en el Hotel: salas públicas, todas las salas, eventos y mi mundo. Cada ventana te enseñará algo diferente.'
     },
     {
-        title: 'Recomendado',
-        body: 'Estas son salas que el equipo staff ha seleccionado porque tienen algo interesante. Incluye tanto salas oficiales como salas hechas por los usuarios de Habbten.'
+        title: 'Público',
+        body: 'Estas son las salas públicas del hotel: espacios oficiales y destacados por el equipo de Habbten, abiertos para que cualquier usuario pueda entrar, conocer gente y jugar.'
     },
     {
         title: 'Todas las Salas',
@@ -51,7 +51,8 @@ export const NavigatorHelpView: FC<NavigatorHelpViewProps> = ({ onCloseClick }) 
             windowPosition={ DraggableWindowPosition.CENTER }
         >
             <NitroCardHeaderView headerText="Navega por las salas" onCloseClick={ onCloseClick } />
-            <NitroCardContentView className="navigator-help-content" overflow="auto">
+            <NitroCardContentView className="navigator-help-content" overflow="hidden">
+                <div className="navigator-help-scroll">
                 <div className="navigator-help-sheet">
                     { HELP_SECTIONS.map(section => (
                         <div key={ section.title } className="navigator-help-section">
@@ -59,6 +60,7 @@ export const NavigatorHelpView: FC<NavigatorHelpViewProps> = ({ onCloseClick }) 
                             <p className="navigator-help-text">{ section.body }</p>
                         </div>
                     )) }
+                </div>
                 </div>
             </NitroCardContentView>
         </NitroCardView>
