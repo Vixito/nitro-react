@@ -475,28 +475,37 @@ function loadSmallFigureLibrary(libId: string): void
         try
         {
             // 1. Try pre-generated exact SMALL (sh_) bundle from R2 (created by Housekeeping / converter)
-            const smallResp = await fetch(`/game/assets/bundled/figure_small/${ encodeURIComponent(libId) }.nitro`);
-            if(smallResp.ok)
+            try
             {
-                const buf = await smallResp.arrayBuffer();
-                if(buf.byteLength > 12)
+                const smallResp = await fetch(`/game/assets/bundled/figure_small/${ encodeURIComponent(libId) }.nitro`);
+                const smallCt = (smallResp.headers.get('content-type') || '').toLowerCase();
+                if(smallResp.ok && !smallCt.includes('text/html'))
                 {
-                    const bundle = new NitroBundle(buf);
-                    const j: any = bundle.jsonFile;
-                    const src = await waitBaseTextureSource(bundle.baseTexture);
-                    if(j && j.s && src)
+                    const buf = await smallResp.arrayBuffer();
+                    if(buf.byteLength > 12)
                     {
-                        smallLibCache.set(libId, { img: src, s: j.s });
-                        smallLibLoading.delete(libId);
-                        scheduleNotifyListeners();
-                        return;
+                        const bundle = new NitroBundle(buf);
+                        const j: any = bundle.jsonFile;
+                        const src = await waitBaseTextureSource(bundle.baseTexture);
+                        if(j && j.s && src)
+                        {
+                            smallLibCache.set(libId, { img: src, s: j.s });
+                            smallLibLoading.delete(libId);
+                            scheduleNotifyListeners();
+                            return;
+                        }
                     }
                 }
+            }
+            catch
+            {
+                // Fall through to large .nitro conversion below
             }
 
             // 2. Fallback: fetch the garment's exact LARGE .nitro bundle and convert 1:1 to exact SMALL pixel-art in memory
             const largeResp = await fetch(`/game/assets/bundled/figure/${ encodeURIComponent(libId) }.nitro`);
-            if(largeResp.ok)
+            const largeCt = (largeResp.headers.get('content-type') || '').toLowerCase();
+            if(largeResp.ok && !largeCt.includes('text/html'))
             {
                 const buf = await largeResp.arrayBuffer();
                 if(buf.byteLength > 12)
@@ -971,16 +980,32 @@ export function renderShockwaveSmallDataUrl(figure: string, opts: V9SmallRenderO
     const rightFrm = (arms === 'normal') ? frame : 0;
     const bounceY = (posture === 'wlk' && (frame === 1 || frame === 3)) ? -1 : 0;
 
-    // 1. Back arm (left hand + exact left sleeves from shirt & jacket)
-    drawV9Base(lookupV9BaseSprite(leftAct, 'lh', '001', bodyMap.d, leftFrm), skinHex, bodyMap.flipped, bounceY);
-    drawExactParts([ 'ls' ], leftAct, bodyMap, leftFrm, bounceY);
-    drawExactParts([ 'lc' ], leftAct, bodyMap, leftFrm, bounceY);
-
-    if(isBack)
+    // 1. Back arm (when flipped, avatar's right arm is the back arm and drawExactParts swaps rs->ls, rc->lc)
+    if(bodyMap.flipped)
     {
-        drawV9Base(lookupV9BaseSprite(rightAct, 'rh', '001', bodyMap.d, rightFrm), skinHex, bodyMap.flipped, bounceY);
+        drawV9Base(lookupV9BaseSprite(rightAct, 'lh', '001', bodyMap.d, rightFrm), skinHex, true, bounceY);
         drawExactParts([ 'rs' ], rightAct, bodyMap, rightFrm, bounceY);
         drawExactParts([ 'rc' ], rightAct, bodyMap, rightFrm, bounceY);
+
+        if(isBack)
+        {
+            drawV9Base(lookupV9BaseSprite(leftAct, 'rh', '001', bodyMap.d, leftFrm), skinHex, true, bounceY);
+            drawExactParts([ 'ls' ], leftAct, bodyMap, leftFrm, bounceY);
+            drawExactParts([ 'lc' ], leftAct, bodyMap, leftFrm, bounceY);
+        }
+    }
+    else
+    {
+        drawV9Base(lookupV9BaseSprite(leftAct, 'lh', '001', bodyMap.d, leftFrm), skinHex, false, bounceY);
+        drawExactParts([ 'ls' ], leftAct, bodyMap, leftFrm, bounceY);
+        drawExactParts([ 'lc' ], leftAct, bodyMap, leftFrm, bounceY);
+
+        if(isBack)
+        {
+            drawV9Base(lookupV9BaseSprite(rightAct, 'rh', '001', bodyMap.d, rightFrm), skinHex, false, bounceY);
+            drawExactParts([ 'rs' ], rightAct, bodyMap, rightFrm, bounceY);
+            drawExactParts([ 'rc' ], rightAct, bodyMap, rightFrm, bounceY);
+        }
     }
 
     // 2. Body + exact shoes, legs, shirt, chest print, waist, jacket, chest/back accessory
@@ -996,12 +1021,21 @@ export function renderShockwaveSmallDataUrl(figure: string, opts: V9SmallRenderO
     // 3. Head + exact hair/hat/eyewear/face accessories
     drawHead(bounceY);
 
-    // 4. Front arm (right hand + exact right sleeves from shirt & jacket)
+    // 4. Front arm (when flipped, avatar's left arm is the front arm and drawExactParts swaps ls->rs, lc->rc)
     if(!isBack)
     {
-        drawV9Base(lookupV9BaseSprite(rightAct, 'rh', '001', bodyMap.d, rightFrm), skinHex, bodyMap.flipped, bounceY);
-        drawExactParts([ 'rs' ], rightAct, bodyMap, rightFrm, bounceY);
-        drawExactParts([ 'rc' ], rightAct, bodyMap, rightFrm, bounceY);
+        if(bodyMap.flipped)
+        {
+            drawV9Base(lookupV9BaseSprite(leftAct, 'rh', '001', bodyMap.d, leftFrm), skinHex, true, bounceY);
+            drawExactParts([ 'ls' ], leftAct, bodyMap, leftFrm, bounceY);
+            drawExactParts([ 'lc' ], leftAct, bodyMap, leftFrm, bounceY);
+        }
+        else
+        {
+            drawV9Base(lookupV9BaseSprite(rightAct, 'rh', '001', bodyMap.d, rightFrm), skinHex, false, bounceY);
+            drawExactParts([ 'rs' ], rightAct, bodyMap, rightFrm, bounceY);
+            drawExactParts([ 'rc' ], rightAct, bodyMap, rightFrm, bounceY);
+        }
     }
 
     return c.toDataURL('image/png');

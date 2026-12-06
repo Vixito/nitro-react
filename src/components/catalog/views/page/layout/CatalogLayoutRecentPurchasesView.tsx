@@ -1,7 +1,10 @@
 import { PurchaseFromCatalogComposer } from '@nitrots/nitro-renderer';
-import { FC, useEffect, useState } from 'react';
+import { CSSProperties, FC, useEffect, useState } from 'react';
 import { GetConfiguration, SendMessageComposer } from '../../../../../api';
+import recentPurchasesEmptyImg from '../../../../../assets/images/catalog/recent_purchases_empty.png';
 import { AutoGrid, Button, Column, Flex, LayoutGridItem, Text } from '../../../../../common';
+import { useIsMobile } from '../../../../../hooks/mobile/useIsMobile';
+import { useEraTheme } from '../../../../../hooks/era/useEraTheme';
 import { CatalogLayoutProps } from './CatalogLayout.types';
 
 interface RecentPurchaseItem
@@ -18,6 +21,8 @@ interface RecentPurchaseItem
 
 export const CatalogLayoutRecentPurchasesView: FC<CatalogLayoutProps> = () =>
 {
+    const { currentEra } = useEraTheme();
+    const isMobile = useIsMobile();
     const [ items, setItems ] = useState<RecentPurchaseItem[]>([]);
     const [ selected, setSelected ] = useState<RecentPurchaseItem | null>(null);
     const [ loading, setLoading ] = useState(true);
@@ -56,6 +61,14 @@ export const CatalogLayoutRecentPurchasesView: FC<CatalogLayoutProps> = () =>
         return tpl.replace('%libname%', lib).replace('%param%', param);
     };
 
+    const formatPrice = (item: RecentPurchaseItem) =>
+    {
+        const parts: string[] = [];
+        if(item.costCredits > 0) parts.push(`${ item.costCredits } créditos`);
+        if(item.costPoints > 0) parts.push(`${ item.costPoints } ${ item.pointsType === 5 ? 'diamantes' : 'duckets' }`);
+        return parts.length > 0 ? parts.join(' + ') : 'Gratis';
+    };
+
     const handleRebuy = (item: RecentPurchaseItem) =>
     {
         if(!item || !item.pageId || !item.catalogItemId) return;
@@ -64,57 +77,186 @@ export const CatalogLayoutRecentPurchasesView: FC<CatalogLayoutProps> = () =>
         window.setTimeout(() => setStatusMsg(''), 2500);
     };
 
-    return (
-        <Column grow gap={ 2 } overflow="hidden" className="text-black">
-            <Flex justifyContent="between" alignItems="center" className="bg-muted rounded px-2 py-1">
-                <Text bold small>Tus compras más recientes en la tienda</Text>
-                { statusMsg && <Text small variant="success">{ statusMsg }</Text> }
+    const summaryText = `¡Wow cuanto compras! Tienes un total de ${ items.length } furnis acumulados.`;
+
+    const renderGridContent = (cols: number) => (
+        loading ? (
+            <Flex center className="h-100 w-100">
+                <Text small muted>Cargando historial...</Text>
             </Flex>
-            { loading ? (
-                <Flex center grow>
-                    <Text small muted>Cargando historial de compras...</Text>
-                </Flex>
-            ) : items.length === 0 ? (
-                <Flex center grow className="bg-muted rounded p-3 text-center">
-                    <Text small muted>Aún no tienes compras recientes registradas. Los furnis que compres aparecerán aquí para adquirirlos de nuevo al instante.</Text>
-                </Flex>
-            ) : (
-                <Flex grow gap={ 2 } overflow="hidden">
-                    <Column grow overflow="hidden">
-                        <AutoGrid columnCount={ 5 } className="h-100">
-                            { items.map(item => (
-                                <LayoutGridItem
-                                    key={ `${ item.catalogItemId }-${ item.timestamp }` }
-                                    title={ item.catalogName }
-                                    itemImage={ getIconUrl(item.itemName) }
-                                    itemActive={ selected?.catalogItemId === item.catalogItemId }
-                                    onClick={ () => setSelected(item) }
+        ) : items.length === 0 ? (
+            <div className="h-100 w-100" />
+        ) : (
+            <AutoGrid columnCount={ cols } className="h-100">
+                { items.map(item => (
+                    <LayoutGridItem
+                        key={ `${ item.catalogItemId }-${ item.timestamp }` }
+                        title={ item.catalogName }
+                        itemImage={ getIconUrl(item.itemName) }
+                        itemActive={ selected?.catalogItemId === item.catalogItemId }
+                        onClick={ () => setSelected(item) }
+                    />
+                )) }
+            </AutoGrid>
+        )
+    );
+
+    // Era 2012 (Flash): 2-column classic Flash layout
+    if(currentEra === 'flash2012' && !isMobile)
+    {
+        return (
+            <div className="f12-default-layout">
+                <div className="f12-default-left">
+                    <div className="f12-choose-label">Últimas Compras ({ items.length })</div>
+                    <div className="f12-grid-wrap">
+                        { renderGridContent(3) }
+                    </div>
+                </div>
+                <div className="f12-default-right">
+                    { !selected ? (
+                        <div className="f12-empty-preview d-flex flex-column align-items-center justify-content-between h-100 py-2">
+                            <div className="d-flex flex-column align-items-center justify-content-center flex-grow-1 gap-2">
+                                <img
+                                    src={ recentPurchasesEmptyImg }
+                                    alt="Últimas compras"
+                                    style={ { maxWidth: '185px', maxHeight: '140px', imageRendering: 'pixelated' } }
                                 />
-                            )) }
-                        </AutoGrid>
-                    </Column>
-                    { selected && (
-                        <Column style={{ width: '165px', flexShrink: 0 }} className="bg-muted rounded p-2 justify-content-between">
-                            <Column gap={ 2 } alignItems="center" className="text-center">
+                                <Text center small muted>{ summaryText }</Text>
+                            </div>
+                            <button
+                                type="button"
+                                disabled
+                                className="w-100"
+                                style={ {
+                                    background: 'linear-gradient(180deg, #deddd6 0%, #cac9c2 100%)',
+                                    border: '1px solid #6b6a64',
+                                    borderRadius: '4px',
+                                    padding: '5px 8px',
+                                    fontSize: '12px',
+                                    fontWeight: 700,
+                                    color: '#3a3a37',
+                                    cursor: 'default'
+                                } }
+                            >
+                                ¡Selecciona un furni!
+                            </button>
+                        </div>
+                    ) : (
+                        <Column grow justifyContent="between" className="h-100 p-1">
+                            <Column gap={ 2 } alignItems="center" className="text-center flex-grow-1 justify-content-center">
                                 <img
                                     src={ getIconUrl(selected.itemName) }
                                     alt={ selected.catalogName }
-                                    style={{ maxWidth: '52px', maxHeight: '52px', imageRendering: 'pixelated' }}
+                                    style={ { maxWidth: '64px', maxHeight: '64px', imageRendering: 'pixelated' } }
                                 />
-                                <Text bold small>{ selected.catalogName }</Text>
-                                <Text small muted>
-                                    { selected.costCredits > 0 ? `${ selected.costCredits } créditos` : '' }
-                                    { selected.costCredits > 0 && selected.costPoints > 0 ? ' + ' : '' }
-                                    { selected.costPoints > 0 ? `${ selected.costPoints } ${ selected.pointsType === 5 ? 'diamantes' : 'duckets' }` : '' }
-                                    { selected.costCredits === 0 && selected.costPoints === 0 ? 'Gratis' : '' }
-                                </Text>
+                                <div className="f12-offer-title">{ selected.catalogName }</div>
+                                <Text small muted>{ formatPrice(selected) }</Text>
+                                { statusMsg && <Text small variant="success">{ statusMsg }</Text> }
                             </Column>
                             <Button fullWidth variant="success" onClick={ () => handleRebuy(selected) }>
                                 Comprar de nuevo
                             </Button>
                         </Column>
                     ) }
-                </Flex>
+                </div>
+            </div>
+        );
+    }
+
+    // Era 2006 (Shockwave) & Era 2016 (Modern): Vertical classic layout matching reference
+    const isShockwave = currentEra === 'shockwave2006';
+
+    const gridBoxStyle: CSSProperties = isShockwave
+        ? {
+            background: '#d8d2be',
+            border: '2px inset #9a927d',
+            borderRadius: '2px',
+            minHeight: '145px',
+            flex: '1 1 0',
+            overflow: 'hidden',
+            padding: '4px'
+        }
+        : {
+            background: '#d2d1ca',
+            border: '1px solid #8a8983',
+            boxShadow: 'inset 1px 1px 0 #b8b7b0, 0 1px 0 #ffffff',
+            borderRadius: '4px',
+            minHeight: '150px',
+            flex: '1 1 0',
+            overflow: 'hidden',
+            padding: '4px'
+        };
+
+    const disabledBarStyle: CSSProperties = isShockwave
+        ? {
+            background: 'linear-gradient(180deg, #e7e1cd 0%, #cfc8b2 100%)',
+            border: '2px outset #a49c87',
+            borderRadius: '2px',
+            padding: '4px 10px',
+            fontSize: '12px',
+            fontWeight: 700,
+            color: '#2b261d',
+            cursor: 'default'
+        }
+        : {
+            background: 'linear-gradient(180deg, #dfded7 0%, #c9c8c1 100%)',
+            border: '1px solid #595853',
+            boxShadow: 'inset 0 1px 0 #f2f1ec',
+            borderRadius: '4px',
+            padding: '5px 10px',
+            fontSize: '12px',
+            fontWeight: 700,
+            color: '#1e1e1c',
+            cursor: 'default'
+        };
+
+    return (
+        <Column grow gap={ 2 } overflow="hidden" className="h-100 text-black px-1 pb-1">
+            {/* Top preview / supermarket cashier scene */}
+            <Flex
+                column
+                center
+                gap={ 1 }
+                style={ { minHeight: '165px', flexShrink: 0 } }
+                className="position-relative text-center"
+            >
+                { !selected ? (
+                    <>
+                        <img
+                            src={ recentPurchasesEmptyImg }
+                            alt="Últimas compras"
+                            style={ { maxWidth: '201px', maxHeight: '142px', imageRendering: 'pixelated' } }
+                        />
+                        <Text small muted style={ { fontSize: '11px' } }>{ summaryText }</Text>
+                    </>
+                ) : (
+                    <>
+                        <img
+                            src={ getIconUrl(selected.itemName) }
+                            alt={ selected.catalogName }
+                            style={ { maxWidth: '64px', maxHeight: '64px', imageRendering: 'pixelated' } }
+                        />
+                        <Text bold>{ selected.catalogName }</Text>
+                        <Text small muted>{ formatPrice(selected) }</Text>
+                        { statusMsg && <Text small variant="success">{ statusMsg }</Text> }
+                    </>
+                ) }
+            </Flex>
+
+            {/* Middle recessed catalog grid box */}
+            <div style={ gridBoxStyle }>
+                { renderGridContent(5) }
+            </div>
+
+            {/* Bottom action button bar */}
+            { selected ? (
+                <Button fullWidth variant="success" onClick={ () => handleRebuy(selected) }>
+                    Comprar de nuevo ({ formatPrice(selected) })
+                </Button>
+            ) : (
+                <button type="button" disabled className="w-100" style={ disabledBarStyle }>
+                    ¡Selecciona un furni!
+                </button>
             ) }
         </Column>
     );
