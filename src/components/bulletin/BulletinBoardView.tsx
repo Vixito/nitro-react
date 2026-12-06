@@ -1,7 +1,9 @@
-import { ILinkEventTracker } from '@nitrots/nitro-renderer';
-import { FC, Fragment, useCallback, useEffect, useState } from 'react';
+import { ILinkEventTracker, UserInfoEvent } from '@nitrots/nitro-renderer';
+import { FC, Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { AddEventLinkTracker, CreateLinkEvent, GetSessionDataManager, RemoveLinkEventTracker } from '../../api';
 import { DraggableWindow, DraggableWindowPosition } from '../../common';
+import { useMessageEvent } from '../../hooks';
+import { isRoleplayMode } from '../roleplay/RoleplayService';
 import noteBlueImg from '../../assets/images/eras/flash2012/bulletin/note_blue.png';
 import notePinkImg from '../../assets/images/eras/flash2012/bulletin/note_pink.png';
 import noteYellowImg from '../../assets/images/eras/flash2012/bulletin/note_yellow.png';
@@ -182,6 +184,7 @@ export const BulletinBoardView: FC<{}> = () =>
     const [ selectedDay, setSelectedDay ] = useState<number>(new Date().getDate());
     const [ page, setPage ] = useState<number>(1);
     const [ activeArticle, setActiveArticle ] = useState<BulletinArticle | null>(null);
+    const hasAutoOpenedRef = useRef(false);
 
     const openAdventCalendar = useCallback(() =>
     {
@@ -206,6 +209,31 @@ export const BulletinBoardView: FC<{}> = () =>
             // Ignore
         }
     }, []);
+
+    const triggerAutoOpen = useCallback(() =>
+    {
+        if(hasAutoOpenedRef.current || isRoleplayMode()) return;
+        hasAutoOpenedRef.current = true;
+        setActiveArticle(null);
+        setPage(1);
+        setIsVisible(true);
+        loadBulletin();
+    }, [ loadBulletin ]);
+
+    useMessageEvent<UserInfoEvent>(UserInfoEvent, () =>
+    {
+        window.setTimeout(() => triggerAutoOpen(), 700);
+    });
+
+    useEffect(() =>
+    {
+        if(isRoleplayMode() || hasAutoOpenedRef.current) return;
+        const timer = window.setTimeout(() =>
+        {
+            if(GetSessionDataManager()?.userName) triggerAutoOpen();
+        }, 1200);
+        return () => window.clearTimeout(timer);
+    }, [ triggerAutoOpen ]);
 
     useEffect(() =>
     {

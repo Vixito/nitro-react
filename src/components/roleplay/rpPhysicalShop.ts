@@ -5,11 +5,20 @@ export interface RpPhysicalShopOffer
     price: number;
 }
 
-const NON_SHOP_KEYWORDS = [
-    'floor', 'wall', 'tile', 'rug', 'carpet', 'mat', 'lamp', 'light', 'plant', 'tree',
-    'flower', 'window', 'door', 'gate', 'fence', 'divider', 'chair', 'sofa', 'stool',
-    'bench', 'table', 'poster', 'painting', 'picture', 'clock', 'sign', 'flag', 'grass',
-    'road', 'street', 'pavement', 'curb', 'block', 'pillar', 'stair', 'bed'
+// Strict exclusion keywords: structural, decorative, trash, hospital beds/curtains, seating, lighting, etc.
+const EXCLUDED_KEYWORDS = [
+    'trash', 'basura', 'bin', 'rubbish', 'dumpster',
+    'bed', 'cama', 'curtain', 'cortina', 'drape', 'screen', 'divider', 'dvdr',
+    'chair', 'silla', 'sillon', 'sillón', 'sofa', 'sofá', 'bench', 'banco', 'stool', 'taburete', 'seat',
+    'table', 'mesa', 'desk', 'escritorio', 'floor', 'suelo', 'wall', 'pared', 'tile', 'rug', 'alfombra',
+    'carpet', 'mat', 'lamp', 'lampara', 'lámpara', 'light', 'foco', 'candle', 'torch', 'lantern',
+    'plant', 'planta', 'tree', 'arbol', 'árbol', 'flower', 'flor', 'bush', 'hedge', 'grass', 'water',
+    'fountain', 'fuente', 'window', 'ventana', 'door', 'puerta', 'gate', 'barrera', 'fence', 'valla',
+    'poster', 'painting', 'cuadro', 'picture', 'clock', 'reloj', 'sign', 'cartel', 'flag', 'bandera',
+    'sandbag', 'saco', 'jerrycan', 'garrafa', 'seccam', 'camera', 'cámara', 'pillar', 'column', 'stair',
+    'curb', 'road', 'pavement', 'umbrella', 'parasol', 'towel', 'toalla', 'locker', 'safe', 'vault',
+    'monitor', 'computer', 'computador', 'tv', 'radio', 'book', 'bookshelf', 'trophy', 'statue',
+    'crosstrainer', 'treadmill', 'pommel', 'bbeam', 'dumbbell', 'weights', 'barbell', 'mat_'
 ];
 
 export function getRpPhysicalShopOffer(roomId: number, furniName: string, className: string): RpPhysicalShopOffer | null
@@ -19,46 +28,46 @@ export function getRpPhysicalShopOffer(roomId: number, furniName: string, classN
     const hay = `${ rawName } ${ rawClass }`.trim();
     if(!hay) return null;
 
-    if(hay.includes('coffee') || hay.includes('café') || hay.includes('cafe') || hay.includes('espresso') || hay.includes('mocha'))
+    // 1. Explicit allowlist of exact known shoppable RP furnis first
+    if(rawClass.includes('coffeem') || rawClass.includes('espresso') || rawClass.includes('coffee_m') || rawClass.includes('barista') || rawName.includes('máquina de café') || rawName.includes('maquina de cafe'))
     {
         return { slug: 'coffee', name: 'Café Expreso', price: 35 };
     }
-    if(hay.includes('pizza') || hay.includes('pizzeria'))
-    {
-        return { slug: 'pizza', name: 'Pizza Familiar', price: 105 };
-    }
-    if(hay.includes('burger') || hay.includes('diner') || hay.includes('food') || hay.includes('hotdog') || hay.includes('donut'))
-    {
-        return { slug: 'burger', name: 'Hamburguesa Habbten', price: 60 };
-    }
-    if(hay.includes('vending') || hay.includes('soda') || hay.includes('cola') || hay.includes('drink') || hay.includes('fridge') || hay.includes('juice') || hay.includes('cooler') || hay.includes('bar_'))
-    {
-        return { slug: 'energy_drink', name: 'Bebida Energética', price: 55 };
-    }
-    if(hay.includes('hosp') || hay.includes('med') || hay.includes('firstaid') || hay.includes('pharmacy'))
+    if(rawClass === 'hosptl_cab1' || rawClass === 'hosptl_cab2' || rawClass.includes('medcab') || rawClass.includes('firstaid') || rawClass.includes('pharmacy') || rawName.includes('botiquín') || rawName.includes('botiquin') || rawName.includes('farmacia'))
     {
         return { slug: 'medkit', name: 'Botiquín Profesional', price: 240 };
     }
-    if(hay.includes('car') || hay.includes('limo') || hay.includes('moto') || hay.includes('bike') || hay.includes('scooter') || hay.includes('vehicle'))
-    {
-        return { slug: 'moto_sport', name: 'Moto Deportiva', price: 1650 };
-    }
-    if(hay.includes('mannequin') || hay.includes('outfit') || hay.includes('clothing') || hay.includes('wardrobe') || hay.includes('rack'))
-    {
-        return { slug: '__clothing_shop', name: furniName || 'Prenda de Tienda', price: 85 };
-    }
-    if(hay.includes('weapon') || hay.includes('gun') || hay.includes('armor') || hay.includes('vest') || hay.includes('ammo') || hay.includes('crate_mil'))
+    if(rawClass.includes('gunrack') || rawClass.includes('weapon') || rawClass.includes('armory') || rawName.includes('armero'))
     {
         return { slug: 'vest_light', name: 'Chaleco Ligero', price: 450 };
     }
-
-    // Room-specific counters/displays only (never walls, floors, or plain decor)
-    const isDecor = NON_SHOP_KEYWORDS.some(k => rawClass.includes(k));
-    const isShopFixture = hay.includes('counter') || hay.includes('shelf') || hay.includes('stand') || hay.includes('display') || hay.includes('machine') || hay.includes('register') || hay.includes('kiosk') || hay.includes('booth');
-    if(!isDecor && isShopFixture)
+    if(rawClass.includes('mannequin') || rawName.includes('maniquí') || rawName.includes('maniqui'))
     {
-        if(roomId === 214) return { slug: 'coffee', name: 'Café Expreso', price: 35 };
-        if(roomId === 217) return { slug: 'vest_light', name: 'Chaleco Ligero', price: 450 };
+        return { slug: '__clothing_shop', name: furniName || 'Prenda de Tienda', price: 85 };
+    }
+    if(rawClass.includes('ads_711shelf') || rawClass.includes('supermarket_shelf') || rawClass.includes('saladbar') || rawClass.includes('food_display') || rawClass.includes('hotdog') || rawClass.includes('burger_stand') || rawClass.includes('diner_cashreg') || rawClass.includes('mall_c17_kiosk'))
+    {
+        return { slug: 'burger', name: 'Hamburguesa Habbten', price: 60 };
+    }
+    if(rawClass.includes('pizza_oven') || rawClass.includes('pizzeria_counter') || rawClass.includes('pizza_display'))
+    {
+        return { slug: 'pizza', name: 'Pizza Familiar', price: 105 };
+    }
+
+    // 2. Reject any excluded decorative/structural/trash/seating/bed/curtain furni
+    if(EXCLUDED_KEYWORDS.some(k => rawClass.includes(k) || rawName.includes(k)))
+    {
+        return null;
+    }
+
+    // 3. Secondary semantic checks for genuine vending machines, fridges, and showroom vehicles
+    if(rawClass.includes('vending') || rawClass.includes('fridge') || rawClass.includes('soda') || rawClass.includes('cola') || rawClass.includes('cooler') || rawClass.includes('juicer') || rawClass.includes('smoothie'))
+    {
+        return { slug: 'energy_drink', name: 'Bebida Energética', price: 55 };
+    }
+    if(roomId === 216 && (rawClass.includes('car') || rawClass.includes('limo') || rawClass.includes('moto') || rawClass.includes('bike') || rawClass.includes('scooter') || rawClass.includes('vespa') || rawClass.includes('taxi') || rawClass.includes('truck')))
+    {
+        return { slug: 'moto_sport', name: 'Moto Deportiva', price: 1650 };
     }
 
     return null;

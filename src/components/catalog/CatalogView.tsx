@@ -251,7 +251,7 @@ export const CatalogView: FC<{}> = props =>
     const f12ShowIntroText = Boolean(
         f12ShowPageBanner
         && currentPage?.localization?.getText(0)
-        && ![ 'guild_frontpage', 'info_loyalty', 'pets2', 'pets3', 'vip_buy', 'club_gift', 'club_gifts', 'roomads', 'single_bundle', 'room_bundle' ].includes(f12LayoutCode)
+        && ![ 'guild_frontpage', 'info_loyalty', 'pets2', 'pets3', 'furni_intro', 'recent_purchases', 'vip_buy', 'club_gift', 'club_gifts', 'roomads', 'single_bundle', 'room_bundle' ].includes(f12LayoutCode)
     );
     const f12HeadlineUrl = useMemo(() =>
     {

@@ -1,4 +1,5 @@
 import { FC } from 'react';
+import furniIntroVixis from '@/assets/images/catalog/furni_intro_vixis.png';
 import wiredFrontpageTower from '@/assets/images/catalog/wired_frontpage_tower.png';
 import { Base } from '../../../../../common/Base';
 import { Column } from '../../../../../common/Column';
@@ -10,7 +11,52 @@ export const CatalogLayoutPets3View: FC<CatalogLayoutProps> = props =>
     const { page = null } = props;
 
     const imageUrl = page.localization.getImage(1);
+    const isFurniIntro = page.layoutCode === 'furni_intro' || (page.localization.getImage(1) || '').toLowerCase().includes('furni_intro');
     const isWiredIntro = page.pageId === 218 || (imageUrl || '').toLowerCase().includes('ctlg_pic_teaser_wired');
+
+    if(isFurniIntro)
+    {
+        return (
+            <Column grow className="bg-muted rounded text-black p-3" overflow="auto" style={{ fontSize: '12px', lineHeight: '1.42' }}>
+                <div style={{ position: 'relative' }}>
+                    <img
+                        src={ furniIntroVixis }
+                        alt="Mobiliario Habbten"
+                        style={{
+                            float: 'right',
+                            marginLeft: '10px',
+                            marginBottom: '6px',
+                            marginTop: '2px',
+                            maxWidth: '104px',
+                            height: 'auto',
+                            imageRendering: 'pixelated'
+                        }}
+                    />
+                    <div style={{ color: '#1b6e94', fontSize: '16px', fontWeight: 700, fontStyle: 'italic', marginBottom: '6px' }}>
+                        ¡Bienvenid@ al Mobiliario!
+                    </div>
+                    <p style={{ marginBottom: '12px' }}>
+                        Los Furni del <strong>Mobiliario</strong> son la base perfecta para diseñar y construir tus salas desde cero. Puedes crear estructuras sólidas, estéticas y funcionales que harán destacar tus espacios en Habbten. Desde paredes y suelos hasta techos y detalles decorativos, estos furnis están diseñados para adaptarse a cualquier estilo y dar forma a tus ideas arquitectónicas más ambiciosas.
+                    </p>
+                    <div style={{ color: '#1b6e94', fontSize: '15px', fontWeight: 700, fontStyle: 'italic', marginBottom: '4px' }}>
+                        ¿Cómo funcionan?
+                    </div>
+                    <p style={{ marginBottom: '8px' }}>
+                        Transforma tu sala con estos prácticos consejos para el <strong>Mobiliario</strong>:
+                    </p>
+                    <p style={{ marginBottom: '6px' }}>
+                        <strong>Diseña la base:</strong> Empieza con paredes, suelos y techos para definir la estructura de tu sala.
+                    </p>
+                    <p style={{ marginBottom: '6px' }}>
+                        <strong>Agrega detalles:</strong> Usa columnas, ventanas y puertas para dar un toque realista y funcional a tu construcción.
+                    </p>
+                    <p style={{ marginBottom: '4px' }}>
+                        <strong>Combina elementos:</strong> Mezcla diferentes furnis de construcción para crear espacios únicos y bien definidos.
+                    </p>
+                </div>
+            </Column>
+        );
+    }
 
     if(isWiredIntro)
     {

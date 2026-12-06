@@ -17,6 +17,7 @@ import { CatalogLayoutHabbtenVipPrefixView } from './CatalogLayoutHabbtenVipPref
 import { CatalogLayoutInfoLoyaltyView } from './CatalogLayoutInfoLoyaltyView';
 import { CatalogLayoutPets2View } from './CatalogLayoutPets2View';
 import { CatalogLayoutPets3View } from './CatalogLayoutPets3View';
+import { CatalogLayoutRecentPurchasesView } from './CatalogLayoutRecentPurchasesView';
 import { CatalogLayoutRoomAdsView } from './CatalogLayoutRoomAdsView';
 import { CatalogLayoutRoomBundleView } from './CatalogLayoutRoomBundleView';
 import { CatalogLayoutSingleBundleView } from './CatalogLayoutSingleBundleView';
@@ -48,7 +49,10 @@ export const GetCatalogLayout = (page: ICatalogPage, hideNavigation: () => void)
         case 'pets2':
             return <CatalogLayoutPets2View { ...layoutProps } />;
         case 'pets3':
+        case 'furni_intro':
             return <CatalogLayoutPets3View { ...layoutProps } />;
+        case 'recent_purchases':
+            return <CatalogLayoutRecentPurchasesView { ...layoutProps } />;
         case 'vip_buy':
             return <CatalogLayoutVipBuyView { ...layoutProps } />;
         case 'habbten_vip_buy':
