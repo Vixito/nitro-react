@@ -4,6 +4,7 @@ import { FaBars, FaMinus, FaPlus, FaTh, FaWindowMaximize, FaWindowRestore } from
 import { LocalizeText, NavigatorSearchResultViewDisplayMode, SendMessageComposer } from '../../../../api';
 import { AutoGrid, AutoGridProps, Column, Flex, Grid, Text } from '../../../../common';
 import { useNavigator } from '../../../../hooks';
+import { isRoleplayMode } from '../../../roleplay/RoleplayService';
 import { NavigatorSearchResultItemView } from './NavigatorSearchResultItemView';
 
 export interface NavigatorSearchResultViewProps extends AutoGridProps
@@ -18,6 +19,18 @@ export const NavigatorSearchResultView: FC<NavigatorSearchResultViewProps> = pro
     const [ displayMode, setDisplayMode ] = useState<number>(0);
 
     const { topLevelContext = null } = useNavigator();
+    const isRpClient = isRoleplayMode();
+
+    const isRpOfficialRoom = (room: any): boolean =>
+    {
+        const roomId = Number(room?.roomId || 0);
+        return roomId >= 210 && roomId <= 219;
+    };
+
+    const isRpRoom = (room: any): boolean =>
+    {
+        return Number(room?.categoryId || 0) === 14 || isRpOfficialRoom(room);
+    };
 
     const getResultTitle = () =>
     {
@@ -52,10 +65,18 @@ export const NavigatorSearchResultView: FC<NavigatorSearchResultViewProps> = pro
 
         if (topLevelContext?.code === 'official_view')
         {
-            const title = LocalizeText(getResultTitle());
-            const isPublicRooms = (title === 'Salas Públicas' || searchResult.code === 'official_root' || searchResult.data === 'Salas Públicas' || searchResult.code === 'official-root');
-            setIsExtended(isPublicRooms);
-            setDisplayMode(searchResult.mode);
+            if (isRpClient)
+            {
+                setIsExtended(true);
+                setDisplayMode(searchResult.mode);
+            }
+            else
+            {
+                const title = LocalizeText(getResultTitle());
+                const isPublicRooms = (title === 'Salas Públicas' || searchResult.code === 'official_root' || searchResult.data === 'Salas Públicas' || searchResult.code === 'official-root');
+                setIsExtended(isPublicRooms);
+                setDisplayMode(searchResult.mode);
+            }
         }
         else if (topLevelContext?.code === 'hotel_view')
         {
@@ -74,9 +95,27 @@ export const NavigatorSearchResultView: FC<NavigatorSearchResultViewProps> = pro
     }, [ searchResult, topLevelContext ]);
 
     const isEventsView = (topLevelContext?.code === 'events_view') || (searchResult?.code === 'events_view') || (searchResult?.data === 'events_view');
-    const displayRooms = (isEventsView && searchResult?.rooms)
+    const rawRooms = (isEventsView && searchResult?.rooms)
         ? searchResult.rooms.filter(room => ((room as any).hasEvent || (room as any).staffPick || !!room.officialRoomPicRef))
         : (searchResult?.rooms || []);
+    const displayRooms = rawRooms.filter(room =>
+    {
+        if(isRpClient)
+        {
+            if(topLevelContext?.code === 'official_view' || topLevelContext?.code === 'hotel_view')
+            {
+                return isRpRoom(room);
+            }
+            return true;
+        }
+
+        if(topLevelContext?.code === 'official_view' || topLevelContext?.code === 'hotel_view')
+        {
+            return !isRpOfficialRoom(room);
+        }
+
+        return true;
+    });
     const gridHasTwoColumns = (displayMode >= NavigatorSearchResultViewDisplayMode.THUMBNAILS);
 
     return (

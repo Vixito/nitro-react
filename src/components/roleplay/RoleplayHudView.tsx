@@ -2033,7 +2033,6 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                 <RoleplayRoomBuilderPanel
                     isMobile={ isMobile }
                     currentRoomName={ currentLocation?.name || 'Habbten RP' }
-                    rpUserRank={ Number(state?.user?.rank || 0) }
                     onToast={ pushToast } />
 
                 <button

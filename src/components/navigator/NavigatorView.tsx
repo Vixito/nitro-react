@@ -5,6 +5,7 @@ import { AddEventLinkTracker, GetConfiguration, LocalizeText, RemoveLinkEventTra
 import { Base, Column, DraggableWindowPosition, Flex, NitroCardContentView, NitroCardHeaderView, NitroCardTabsItemView, NitroCardTabsView, NitroCardView } from '../../common';
 import { useNavigator, useRoomSessionManagerEvent } from '../../hooks';
 import { useEraTheme } from '../../hooks/era/useEraTheme';
+import { isRoleplayMode } from '../roleplay/RoleplayService';
 import btnCreateRoom2012 from '../../assets/images/eras/flash2012/navigator/btn_create_room_2012.png';
 import btnRandomRoom2012 from '../../assets/images/eras/flash2012/navigator/btn_random_room_2012.png';
 import { NavigatorDoorStateView } from './views/NavigatorDoorStateView';
@@ -234,9 +235,46 @@ export const NavigatorView: FC<{}> = props =>
         });
     }, []);
 
+    const isRpClient = isRoleplayMode();
+
+    const isRpPublicCategoryResult = (result: any): boolean =>
+    {
+        const label = `${ result?.code || '' } ${ result?.data || '' }`.toLowerCase();
+        return label.includes('ciudad habbten');
+    };
+
+    const isRpRoomEntry = (room: any): boolean =>
+    {
+        const roomId = Number(room?.roomId || 0);
+        const categoryId = Number(room?.categoryId || 0);
+        return categoryId === 14 || (roomId >= 210 && roomId <= 219);
+    };
+
+    const filteredResults = (searchResult?.results || []).filter(result =>
+    {
+        if(isRpClient)
+        {
+            if(topLevelContext?.code === 'official_view')
+            {
+                return isRpPublicCategoryResult(result);
+            }
+
+            if(topLevelContext?.code === 'hotel_view')
+            {
+                const label = `${ result?.code || '' } ${ result?.data || '' }`.toLowerCase();
+                const hasRpRooms = (result?.rooms || []).some(isRpRoomEntry);
+                return hasRpRooms || label.includes('popular') || label.includes('roleplay');
+            }
+
+            return true;
+        }
+
+        return !isRpPublicCategoryResult(result);
+    });
+
     const handleVisitRandomRoom = () =>
     {
-        const allRooms = (searchResult?.results || []).flatMap(r => r.rooms || []);
+        const allRooms = filteredResults.flatMap(r => r.rooms || []);
         const activeRooms = allRooms.filter(r => r.userCount > 0);
         const pool = activeRooms.length > 0 ? activeRooms : allRooms;
         if(pool.length > 0)
@@ -284,7 +322,7 @@ export const NavigatorView: FC<{}> = props =>
                                 <Base fit position="absolute" className="top-0 start-0 z-index-1 bg-muted opacity-0-5" /> }
                             <NavigatorSearchView sendSearch={ sendSearch } />
                             <Column innerRef={ elementRef } overflow="auto" className="navigator-2012-list flex-grow-1">
-                                { (searchResult && searchResult.results.map((result, index) => <NavigatorSearchResultView key={ index } searchResult={ result } />)) }
+                                { (searchResult && filteredResults.map((result, index) => <NavigatorSearchResultView key={ index } searchResult={ result } />)) }
                             </Column>
                             <div className="navigator-2012-bottom-actions">
                                 <button type="button" className="nav2012-big-btn" title="Crear Sala" onClick={ handleOpenCreator }>
@@ -338,7 +376,7 @@ export const NavigatorView: FC<{}> = props =>
                             <>
                                 <NavigatorSearchView sendSearch={ sendSearch } />
                                 <Column innerRef={ elementRef } overflow="auto">
-                                    { (searchResult && searchResult.results.map((result, index) => <NavigatorSearchResultView key={ index } searchResult={ result } />)) }
+                                    { (searchResult && filteredResults.map((result, index) => <NavigatorSearchResultView key={ index } searchResult={ result } />)) }
                                 </Column>
                             </> }
                         { isCreatorOpen && <NavigatorRoomCreatorView /> }

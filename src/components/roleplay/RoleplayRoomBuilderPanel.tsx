@@ -1,9 +1,7 @@
-import { FloorHeightMapEvent, GetOccupiedTilesMessageComposer, GetRoomEntryTileMessageComposer, RoomEntryTileMessageEvent, RoomOccupiedTilesMessageEvent, RoomVariableEnum, RoomVisualizationSettingsEvent, UpdateFloorPropertiesMessageComposer, UserPermissionsEvent, Vector3d } from '@nitrots/nitro-renderer';
+import { FloorHeightMapEvent, GetOccupiedTilesMessageComposer, GetRoomEntryTileMessageComposer, RoomEntryTileMessageEvent, RoomOccupiedTilesMessageEvent, RoomVariableEnum, RoomVisualizationSettingsEvent, UpdateFloorPropertiesMessageComposer, Vector3d } from '@nitrots/nitro-renderer';
 import { FC, MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FaCheck, FaCity, FaTimes, FaUndo } from 'react-icons/fa';
-import dockInventoryIcon from '@/assets/images/roleplay/dock-inventory.png';
-import dockShopIcon from '@/assets/images/roleplay/dock-shop.png';
+import { FaCheck, FaTimes, FaUndo } from 'react-icons/fa';
 import toolFloorPlanIcon from '@/assets/images/roleplay/tool-floor-plan.png';
 import toolRoomBuilderIcon from '@/assets/images/roleplay/tool-room-builder.png';
 import toolRoomDimmerIcon from '@/assets/images/roleplay/tool-room-dimmer.png';
@@ -11,7 +9,7 @@ import toolRoomSettingsIcon from '@/assets/images/roleplay/tool-room-settings.pn
 import toolWallDecorIcon from '@/assets/images/roleplay/tool-wall-decor.png';
 import toolWallsFloorsIcon from '@/assets/images/roleplay/tool-walls-floors.png';
 import toolWindowBgIcon from '@/assets/images/roleplay/tool-window-bg.png';
-import { CreateLinkEvent, GetNitroInstance, GetRoomEngine, GetRoomSession, GetSessionDataManager, SendMessageComposer } from '../../api';
+import { GetNitroInstance, GetRoomEngine, GetRoomSession, SendMessageComposer } from '../../api';
 import { useMessageEvent } from '../../hooks';
 import { convertNumbersForSaving, convertSettingToNumber } from '../floorplan-editor/common/Utils';
 
@@ -238,11 +236,10 @@ interface RoleplayRoomBuilderPanelProps
 {
     isMobile: boolean;
     currentRoomName: string;
-    rpUserRank?: number;
     onToast: (type: 'ok' | 'err' | 'warn', text: string) => void;
 }
 
-export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ isMobile, currentRoomName, rpUserRank = 0, onToast }) =>
+export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ isMobile, currentRoomName, onToast }) =>
 {
     const [ barHovered, setBarHovered ] = useState<boolean>(false);
     const [ activeTab, setActiveTab ] = useState<BuilderToolTab>(null);
@@ -855,16 +852,6 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
         floorplan: 'Editor de plano'
     };
 
-    const [ permIsStaff, setPermIsStaff ] = useState<boolean>(() => Boolean(GetSessionDataManager()?.isModerator || (GetSessionDataManager()?.securityLevel ?? 0) >= 4));
-
-    useMessageEvent<UserPermissionsEvent>(UserPermissionsEvent, event =>
-    {
-        const parser = event.getParser();
-        setPermIsStaff(Boolean(parser.securityLevel >= 4 || GetSessionDataManager()?.isModerator));
-    });
-
-    const isStaff = Boolean((rpUserRank >= 5) || permIsStaff);
-
     const isExpanded = barHovered || activeTab !== null;
 
     return (
@@ -887,7 +874,7 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                 onMouseEnter={ () => !isMobile && setBarHovered(true) }
                 onMouseLeave={ () => { if(!isMobile) { setBarHovered(false); setHoveredLabel(''); } } }>
 
-                <div className={ `rp-builder-dock-card ${ isExpanded ? 'is-open' : '' } ${ activeTab ? 'has-panel' : '' } ${ isStaff ? 'has-staff-tools' : '' }` }>
+                <div className={ `rp-builder-dock-card ${ isExpanded ? 'is-open' : '' } ${ activeTab ? 'has-panel' : '' }` }>
                     <div className="rp-builder-icon-row" role="menu" aria-label="Herramientas de sala">
                         { tools.map(tool => (
                             <button
@@ -901,38 +888,6 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                                 <img src={ tool.icon } alt={ tool.label } className="rp-builder-sprite" />
                             </button>
                         )) }
-                        { isStaff && (
-                            <>
-                                <span style={ { width: '1px', height: '24px', background: 'rgba(250,204,21,0.45)', margin: '0 2px', alignSelf: 'center' } } />
-                                <button
-                                    type="button"
-                                    className="rp-builder-sq-btn is-staff-tool"
-                                    title="Catálogo Staff (Furnis)"
-                                    onMouseEnter={ () => setHoveredLabel('Catálogo Staff (Furnis)') }
-                                    onMouseLeave={ () => setHoveredLabel('') }
-                                    onClick={ () => CreateLinkEvent('catalog/toggle') }>
-                                    <img src={ dockShopIcon } alt="Catálogo Staff" className="rp-builder-sprite" />
-                                </button>
-                                <button
-                                    type="button"
-                                    className="rp-builder-sq-btn is-staff-tool"
-                                    title="Inventario de Furnis"
-                                    onMouseEnter={ () => setHoveredLabel('Inventario de Furnis') }
-                                    onMouseLeave={ () => setHoveredLabel('') }
-                                    onClick={ () => CreateLinkEvent('inventory/toggle') }>
-                                    <img src={ dockInventoryIcon } alt="Inventario de Furnis" className="rp-builder-sprite" />
-                                </button>
-                                <button
-                                    type="button"
-                                    className="rp-builder-sq-btn is-staff-tool"
-                                    title="Crear / Gestionar Salas RP"
-                                    onMouseEnter={ () => setHoveredLabel('Crear / Gestionar Salas RP') }
-                                    onMouseLeave={ () => setHoveredLabel('') }
-                                    onClick={ () => CreateLinkEvent('navigator/toggle') }>
-                                    <FaCity style={ { fontSize: '15px', color: '#fde047' } } />
-                                </button>
-                            </>
-                        ) }
                     </div>
 
                     { activeTab && (

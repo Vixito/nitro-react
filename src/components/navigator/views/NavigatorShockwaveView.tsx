@@ -289,8 +289,11 @@ export const NavigatorShockwaveView: FC<NavigatorShockwaveViewProps> = ({
             for(const group of searchResult.results)
             {
                 if(!group || !group.rooms) continue;
+                const groupLabel = `${ group.code || '' } ${ group.data || '' }`.toLowerCase();
+                if(groupLabel.includes('ciudad habbten')) continue;
                 for(const r of group.rooms)
                 {
+                    if(r.roomId >= 210 && r.roomId <= 219) continue;
                     if(!list.some(existing => existing.roomId === r.roomId))
                     {
                         list.push(r);
