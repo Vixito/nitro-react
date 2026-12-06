@@ -238,10 +238,11 @@ interface RoleplayRoomBuilderPanelProps
 {
     isMobile: boolean;
     currentRoomName: string;
+    rpUserRank?: number;
     onToast: (type: 'ok' | 'err' | 'warn', text: string) => void;
 }
 
-export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ isMobile, currentRoomName, onToast }) =>
+export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ isMobile, currentRoomName, rpUserRank = 0, onToast }) =>
 {
     const [ barHovered, setBarHovered ] = useState<boolean>(false);
     const [ activeTab, setActiveTab ] = useState<BuilderToolTab>(null);
@@ -854,13 +855,15 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
         floorplan: 'Editor de plano'
     };
 
-    const [ isStaff, setIsStaff ] = useState<boolean>(() => Boolean(GetSessionDataManager()?.isModerator || (GetSessionDataManager()?.securityLevel ?? 0) >= 4));
+    const [ permIsStaff, setPermIsStaff ] = useState<boolean>(() => Boolean(GetSessionDataManager()?.isModerator || (GetSessionDataManager()?.securityLevel ?? 0) >= 4));
 
     useMessageEvent<UserPermissionsEvent>(UserPermissionsEvent, event =>
     {
         const parser = event.getParser();
-        setIsStaff(Boolean(parser.securityLevel >= 4 || GetSessionDataManager()?.isModerator));
+        setPermIsStaff(Boolean(parser.securityLevel >= 4 || GetSessionDataManager()?.isModerator));
     });
+
+    const isStaff = Boolean((rpUserRank >= 5) || permIsStaff);
 
     const isExpanded = barHovered || activeTab !== null;
 
@@ -900,10 +903,10 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                         )) }
                         { isStaff && (
                             <>
-                                <span style={ { width: '1px', height: '24px', background: 'rgba(0,0,0,0.2)', margin: '0 2px', alignSelf: 'center' } } />
+                                <span style={ { width: '1px', height: '24px', background: 'rgba(250,204,21,0.45)', margin: '0 2px', alignSelf: 'center' } } />
                                 <button
                                     type="button"
-                                    className="rp-builder-sq-btn"
+                                    className="rp-builder-sq-btn is-staff-tool"
                                     title="Catálogo Staff (Furnis)"
                                     onMouseEnter={ () => setHoveredLabel('Catálogo Staff (Furnis)') }
                                     onMouseLeave={ () => setHoveredLabel('') }
@@ -912,7 +915,7 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                                 </button>
                                 <button
                                     type="button"
-                                    className="rp-builder-sq-btn"
+                                    className="rp-builder-sq-btn is-staff-tool"
                                     title="Inventario de Furnis"
                                     onMouseEnter={ () => setHoveredLabel('Inventario de Furnis') }
                                     onMouseLeave={ () => setHoveredLabel('') }
@@ -921,12 +924,12 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                                 </button>
                                 <button
                                     type="button"
-                                    className="rp-builder-sq-btn"
+                                    className="rp-builder-sq-btn is-staff-tool"
                                     title="Crear / Gestionar Salas RP"
                                     onMouseEnter={ () => setHoveredLabel('Crear / Gestionar Salas RP') }
                                     onMouseLeave={ () => setHoveredLabel('') }
                                     onClick={ () => CreateLinkEvent('navigator/toggle') }>
-                                    <FaCity style={ { fontSize: '15px', color: '#1e3a5f' } } />
+                                    <FaCity style={ { fontSize: '15px', color: '#fde047' } } />
                                 </button>
                             </>
                         ) }

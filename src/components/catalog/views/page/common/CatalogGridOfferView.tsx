@@ -45,12 +45,14 @@ export const CatalogGridOfferView: FC<CatalogGridOfferViewProps> = props =>
         switch(event.type)
         {
             case MouseEventType.MOUSE_DOWN:
+                if(event.button !== 0) return;
                 selectOffer(offer);
                 setMouseDown(true);
                 return;
             case MouseEventType.MOUSE_UP:
                 setMouseDown(false);
                 return;
+            case 'mouseleave':
             case MouseEventType.ROLL_OUT:
                 if(!isMouseDown) return;
 
@@ -68,7 +70,7 @@ export const CatalogGridOfferView: FC<CatalogGridOfferViewProps> = props =>
     const isSoldOut = Boolean((isUniqueLimited && product.uniqueLimitedItemsLeft === 0) || currentPage?.pageId === 761 || offer.page?.pageId === 761);
 
     return (
-        <LayoutGridItem title={ offer.localizationName } itemImage={ iconUrl } itemCount={ totalCount } itemUniqueSoldout={ isSoldOut } itemUniqueNumber={ isUniqueLimited ? product.uniqueLimitedItemSeriesSize : -2 } itemActive={ itemActive } onMouseDown={ onMouseEvent } onMouseUp={ onMouseEvent } onMouseOut={ onMouseEvent } { ...rest }>
+        <LayoutGridItem title={ offer.localizationName } itemImage={ iconUrl } itemCount={ totalCount } itemUniqueSoldout={ isSoldOut } itemUniqueNumber={ isUniqueLimited ? product.uniqueLimitedItemSeriesSize : -2 } itemActive={ itemActive } onMouseDown={ onMouseEvent } onMouseUp={ onMouseEvent } onMouseLeave={ onMouseEvent } { ...rest }>
             { (offer.product.productType === ProductTypeEnum.ROBOT) &&
                 <LayoutAvatarImageView figure={ offer.product.extraParam } headOnly={ true } direction={ 3 } /> }
         </LayoutGridItem>

@@ -1,4 +1,4 @@
-import { ColorConverter, GetTicker, NitroRectangle, RoomPreviewer, TextureUtils } from '@nitrots/nitro-renderer';
+import { ColorConverter, GetTicker, GetTickerTime, NitroRectangle, RoomPreviewer, TextureUtils } from '@nitrots/nitro-renderer';
 import { FC, MouseEvent, ReactNode, useEffect, useRef } from 'react';
 
 export const ROOM_PREVIEW_REFRESH_EVENT = 'habbten-room-preview-refresh';
@@ -88,7 +88,7 @@ export const LayoutRoomPreviewerView: FC<LayoutRoomPreviewerViewProps> = props =
 
             renderingCanvas._renderTimestamp = -1;
             renderingCanvas._lastFrame = -1;
-            renderingCanvas.render(Date.now(), true);
+            renderingCanvas.render(GetTickerTime(), true);
         };
 
         const resetZoomState = () =>

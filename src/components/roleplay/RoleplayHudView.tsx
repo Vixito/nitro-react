@@ -1972,6 +1972,7 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                 <RoleplayRoomBuilderPanel
                     isMobile={ isMobile }
                     currentRoomName={ currentLocation?.name || 'Habbten RP' }
+                    rpUserRank={ Number(state?.user?.rank || 0) }
                     onToast={ pushToast } />
 
                 <button
@@ -2007,6 +2008,32 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                     <img src="/img/rp_phone_icon_hd.png" alt="Celular" className="rp-dock-icon-hd" />
                     { (claimableMissions > 0 || requests.length > 0 || !phoneUnlocked) && <span className="rp-dock-dot" /> }
                 </button>
+                { Number(state?.user?.rank || 0) >= 5 && (
+                    <>
+                        <div className="rp-dock-staff-divider" title="Herramientas de Staff RP">STAFF</div>
+                        <button
+                            type="button"
+                            className="rp-dock-btn is-staff-tool"
+                            title="Catálogo Staff (Furnis)"
+                            onClick={ () => CreateLinkEvent('catalog/toggle') }>
+                            <img src={ iconCatalog } alt="Catálogo Staff" className="rp-dock-pixel-sprite" />
+                        </button>
+                        <button
+                            type="button"
+                            className="rp-dock-btn is-staff-tool"
+                            title="Inventario de Furnis (Staff)"
+                            onClick={ () => CreateLinkEvent('inventory/toggle') }>
+                            <img src={ iconInventory } alt="Inventario de Furnis" className="rp-dock-pixel-sprite" />
+                        </button>
+                        <button
+                            type="button"
+                            className="rp-dock-btn is-staff-tool"
+                            title="Crear / Gestionar Salas RP (Staff)"
+                            onClick={ () => CreateLinkEvent('navigator/toggle') }>
+                            <img src={ iconRooms } alt="Salas RP" className="rp-dock-pixel-sprite" />
+                        </button>
+                    </>
+                ) }
             </aside>
 
             {/* ==================== HUD INFERIOR IZQUIERDA (CLIC -> MI PERFIL) + CHAT BLANCO ==================== */}

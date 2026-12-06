@@ -1,4 +1,4 @@
-import { RoomObjectCategory, RoomPreviewer, Vector3d } from '@nitrots/nitro-renderer';
+import { GetTickerTime, RoomObjectCategory, RoomPreviewer, Vector3d } from '@nitrots/nitro-renderer';
 import { FC, MouseEvent, useEffect, useRef } from 'react';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { FurniCategory, GetAvatarRenderManager, GetPetIndexFromLocalization, GetSessionDataManager, Offer, ProductTypeEnum } from '../../../../../api';
@@ -8,10 +8,26 @@ import { useCatalog } from '../../../../../hooks';
 export const CatalogViewProductWidgetView: FC<{ previewHeight?: number }> = props =>
 {
     const { previewHeight = 140 } = props;
-    const { currentOffer = null, roomPreviewer = null, purchaseOptions = null } = useCatalog();
+    const { currentOffer = null, roomPreviewer = null, purchaseOptions = null, requestOfferToMover = null } = useCatalog();
     const { previewStuffData = null } = purchaseOptions;
     const prevPreviewIsAvatar = useRef<boolean>(false);
     const lastPreviewKeyRef = useRef<string>('');
+    const isPreviewMouseDownRef = useRef<boolean>(false);
+
+    useEffect(() =>
+    {
+        const onWindowMouseUp = () =>
+        {
+            isPreviewMouseDownRef.current = false;
+        };
+
+        window.addEventListener('mouseup', onWindowMouseUp);
+
+        return () =>
+        {
+            window.removeEventListener('mouseup', onWindowMouseUp);
+        };
+    }, []);
 
     useEffect(() =>
     {
@@ -58,6 +74,7 @@ export const CatalogViewProductWidgetView: FC<{ previewHeight?: number }> = prop
                     else
                     {
                         roomPreviewer.reset(false);
+                        roomPreviewer.updateRoomWallsAndFloorVisibility(true, true);
                         roomPreviewer.updateObjectRoom('default', 'default', 'default');
                         roomPreviewer.addAvatarIntoRoom(figureString, product.productClassId);
                     }
@@ -68,6 +85,7 @@ export const CatalogViewProductWidgetView: FC<{ previewHeight?: number }> = prop
                 {
                     prevPreviewIsAvatar.current = false;
                     roomPreviewer.reset(false);
+                    roomPreviewer.updateRoomWallsAndFloorVisibility(true, true);
                     roomPreviewer.updateObjectRoom('default', 'default', 'default');
                     const res = roomPreviewer.addFurnitureIntoRoom(product.productClassId, new Vector3d(90), previewStuffData, product.extraParam);
                     if(res === -1 && product.furnitureData && (roomPreviewer as any)._roomEngine)
@@ -76,12 +94,13 @@ export const CatalogViewProductWidgetView: FC<{ previewHeight?: number }> = prop
                         rp._currentPreviewObjectType = product.productClassId;
                         rp._currentPreviewObjectCategory = 10;
                         rp._currentPreviewObjectData = '';
-                        rp._roomEngine.addFurnitureFloorByTypeName(rp._previewRoomId, 1, product.furnitureData.className, new Vector3d(0, 0, 0), new Vector3d(90), 0, previewStuffData || null, NaN, -1, 0, -1, '', true, false);
-                        rp._previousAutomaticStateChangeTime = Date.now();
+                        rp._roomEngine.addFurnitureFloorByTypeName(rp._previewRoomId, 1, product.furnitureData.className, new Vector3d(RoomPreviewer.PREVIEW_OBJECT_LOCATION_X, RoomPreviewer.PREVIEW_OBJECT_LOCATION_Y, 0), new Vector3d(90), 0, previewStuffData || null, NaN, -1, 0, -1, '', true, false);
+                        rp._previousAutomaticStateChangeTime = GetTickerTime();
                         rp._automaticStateChange = true;
                         roomPreviewer.updatePreviewRoomView();
                     }
                 }
+                window.dispatchEvent(new CustomEvent(ROOM_PREVIEW_REFRESH_EVENT));
                 return;
             }
             case ProductTypeEnum.WALL: {
@@ -106,6 +125,7 @@ export const CatalogViewProductWidgetView: FC<{ previewHeight?: number }> = prop
                         return;
                     }
                     default: {
+                        roomPreviewer.updateRoomWallsAndFloorVisibility(true, true);
                         roomPreviewer.updateObjectRoom('default', 'default', 'default');
                         const res = roomPreviewer.addWallItemIntoRoom(product.productClassId, new Vector3d(90), product.extraParam);
                         if(res === -1 && product.furnitureData && (roomPreviewer as any)._roomEngine)
@@ -115,10 +135,11 @@ export const CatalogViewProductWidgetView: FC<{ previewHeight?: number }> = prop
                             rp._currentPreviewObjectCategory = 20;
                             rp._currentPreviewObjectData = product.extraParam || '';
                             rp._roomEngine.addFurnitureWall(rp._previewRoomId, 1, product.productClassId, new Vector3d(0.5, 2.3, 1.8), new Vector3d(90), 0, product.extraParam || '', 0, 0, -1, '', false);
-                            rp._previousAutomaticStateChangeTime = Date.now();
+                            rp._previousAutomaticStateChangeTime = GetTickerTime();
                             rp._automaticStateChange = true;
                             roomPreviewer.updatePreviewRoomView();
                         }
+                        window.dispatchEvent(new CustomEvent(ROOM_PREVIEW_REFRESH_EVENT));
                         return;
                     }
                 }
@@ -126,18 +147,23 @@ export const CatalogViewProductWidgetView: FC<{ previewHeight?: number }> = prop
             case ProductTypeEnum.ROBOT:
                 prevPreviewIsAvatar.current = true;
                 roomPreviewer.reset(false);
+                roomPreviewer.updateRoomWallsAndFloorVisibility(true, true);
                 roomPreviewer.updateObjectRoom('default', 'default', 'default');
                 roomPreviewer.addAvatarIntoRoom(product.extraParam, 0);
+                window.dispatchEvent(new CustomEvent(ROOM_PREVIEW_REFRESH_EVENT));
                 return;
             case ProductTypeEnum.EFFECT:
                 prevPreviewIsAvatar.current = true;
                 roomPreviewer.reset(false);
+                roomPreviewer.updateRoomWallsAndFloorVisibility(true, true);
                 roomPreviewer.updateObjectRoom('default', 'default', 'default');
                 roomPreviewer.addAvatarIntoRoom(GetSessionDataManager().figure, product.productClassId);
+                window.dispatchEvent(new CustomEvent(ROOM_PREVIEW_REFRESH_EVENT));
                 return;
             case ProductTypeEnum.PET: {
                 prevPreviewIsAvatar.current = false;
                 roomPreviewer.reset(false);
+                roomPreviewer.updateRoomWallsAndFloorVisibility(true, true);
                 roomPreviewer.updateObjectRoom('default', 'default', 'default');
                 let petType = 0;
                 if(product.extraParam)
@@ -151,6 +177,7 @@ export const CatalogViewProductWidgetView: FC<{ previewHeight?: number }> = prop
                     if(parsed > -1) petType = parsed;
                 }
                 roomPreviewer.addPetIntoRoom(`${ petType } 0`);
+                window.dispatchEvent(new CustomEvent(ROOM_PREVIEW_REFRESH_EVENT));
                 return;
             }
         }
@@ -225,18 +252,49 @@ export const CatalogViewProductWidgetView: FC<{ previewHeight?: number }> = prop
         product.furnitureData?.specialType !== FurniCategory.LANDSCAPE;
     const showRotateControls = isRotatableFloorFurniture || isRotatableWallFurniture;
 
+    const onPreviewMouseDown = (event: MouseEvent<HTMLDivElement>) =>
+    {
+        if(event.button !== 0) return;
+
+        const target = event.target as HTMLElement | null;
+
+        if(target && target.closest('.catalog-preview-rotate-controls')) return;
+
+        isPreviewMouseDownRef.current = true;
+    };
+
+    const onPreviewMouseUp = () =>
+    {
+        isPreviewMouseDownRef.current = false;
+    };
+
+    const onPreviewMouseLeave = () =>
+    {
+        if(!isPreviewMouseDownRef.current) return;
+
+        isPreviewMouseDownRef.current = false;
+
+        if(currentOffer && requestOfferToMover) requestOfferToMover(currentOffer);
+    };
+
     return (
-        <LayoutRoomPreviewerView roomPreviewer={ roomPreviewer } height={ previewHeight }>
-            { showRotateControls && (
-                <div className="catalog-preview-rotate-controls" onClick={ e => e.stopPropagation() }>
-                    <Button variant="secondary" size="sm" className="catalog-preview-rotate-btn" title="Rotar a la izquierda" onClick={ rotateLeft }>
-                        <FaArrowLeft />
-                    </Button>
-                    <Button variant="secondary" size="sm" className="catalog-preview-rotate-btn" title="Rotar a la derecha" onClick={ rotateRight }>
-                        <FaArrowRight />
-                    </Button>
-                </div>
-            ) }
-        </LayoutRoomPreviewerView>
+        <div
+            className="w-100 h-100 position-relative"
+            onMouseDown={ onPreviewMouseDown }
+            onMouseUp={ onPreviewMouseUp }
+            onMouseLeave={ onPreviewMouseLeave }>
+            <LayoutRoomPreviewerView roomPreviewer={ roomPreviewer } height={ previewHeight }>
+                { showRotateControls && (
+                    <div className="catalog-preview-rotate-controls" onClick={ e => e.stopPropagation() }>
+                        <Button variant="secondary" size="sm" className="catalog-preview-rotate-btn" title="Rotar a la izquierda" onClick={ rotateLeft }>
+                            <FaArrowLeft />
+                        </Button>
+                        <Button variant="secondary" size="sm" className="catalog-preview-rotate-btn" title="Rotar a la derecha" onClick={ rotateRight }>
+                            <FaArrowRight />
+                        </Button>
+                    </div>
+                ) }
+            </LayoutRoomPreviewerView>
+        </div>
     );
 }

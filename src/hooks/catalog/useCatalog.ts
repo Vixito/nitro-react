@@ -44,6 +44,7 @@ const useCatalogState = () =>
     const { simpleAlert = null } = useNotification();
     const requestedPage = useRef(new RequestedPage());
     const pendingFurniCandidates = useRef<{ nodes: ICatalogNode[], targetFurni: IFurnitureData, className: string, checkIds: number[] }>(null);
+    const previewOfferRef = useRef<IPurchasableOffer>(null);
 
     const resetState = useCallback(() =>
     {
@@ -139,12 +140,27 @@ const useCatalogState = () =>
 
         if(GetRoomEngine().processRoomObjectPlacement(RoomObjectPlacementSource.CATALOG, -(offer.offerId), category, product.productClassId, product.extraParam))
         {
+            previewOfferRef.current = offer;
+            setCurrentOffer(offer);
             setPurchaseableOffer(offer);
             setObjectMoverRequested(true);
 
             setIsVisible(false);
         }
     }, [ isDraggable ]);
+
+    const finishCatalogPreviewDrag = useCallback(() =>
+    {
+        const savedOffer = previewOfferRef.current || purchasableOffer;
+
+        previewOfferRef.current = null;
+        GetRoomEngine().cancelRoomObjectInsert();
+        setPlacedObjectPurchaseData(null);
+        setPurchaseableOffer(null);
+        setObjectMoverRequested(false);
+        if(savedOffer) setCurrentOffer(savedOffer);
+        setIsVisible(true);
+    }, [ purchasableOffer ]);
 
     const resetRoomPaint = useCallback((planeType: string, type: string) =>
     {
@@ -1117,6 +1133,14 @@ const useCatalogState = () =>
 
         resetPlacedOfferData(true);
 
+        if(currentType === CatalogType.NORMAL)
+        {
+            // Vista previa en sala antes de comprar: al hacer clic no coloca ni compra,
+            // cancela el fantasma y vuelve a abrir la tienda con ese mismo furni seleccionado.
+            finishCatalogPreviewDrag();
+            return;
+        }
+
         if(!purchasableOffer)
         {
             resetObjectMover();
@@ -1156,16 +1180,6 @@ const useCatalogState = () =>
 
         switch(currentType)
         {
-            case CatalogType.NORMAL: {
-                // Vista previa en sala antes de comprar: al hacer clic no coloca ni compra,
-                // cancela el fantasma y vuelve a abrir la tienda con el furni seleccionado.
-                GetRoomEngine().cancelRoomObjectInsert();
-                setPlacedObjectPurchaseData(null);
-                setPurchaseableOffer(null);
-                setObjectMoverRequested(false);
-                setIsVisible(true);
-                break;
-            }
             case CatalogType.BUILDER: {
                 setPlacedObjectPurchaseData(new PlacedObjectPurchaseData(event.roomId, event.objectId, event.category, event.wallLocation, event.x, event.y, event.direction, purchasableOffer));
                 let pageId = purchasableOffer.page.pageId;
@@ -1297,8 +1311,39 @@ const useCatalogState = () =>
 
     useEffect(() =>
     {
+        if(!objectMoverRequested || (currentType !== CatalogType.NORMAL)) return;
+
+        const onKeyDown = (event: KeyboardEvent) =>
+        {
+            if(event.key === 'Escape')
+            {
+                event.preventDefault();
+                finishCatalogPreviewDrag();
+            }
+        };
+
+        const onContextMenu = (event: MouseEvent) =>
+        {
+            event.preventDefault();
+            finishCatalogPreviewDrag();
+        };
+
+        window.addEventListener('keydown', onKeyDown, true);
+        window.addEventListener('contextmenu', onContextMenu, true);
+
+        return () =>
+        {
+            window.removeEventListener('keydown', onKeyDown, true);
+            window.removeEventListener('contextmenu', onContextMenu, true);
+        };
+    }, [ objectMoverRequested, currentType, finishCatalogPreviewDrag ]);
+
+    useEffect(() =>
+    {
         if(!isVisible)
         {
+            if(objectMoverRequested || previewOfferRef.current) return;
+
             pendingPageId.current = -1;
             setSearchResult(null);
             setCurrentOffer(null);
@@ -1308,7 +1353,7 @@ const useCatalogState = () =>
                 setCurrentPage(null);
             }
         }
-    }, [ isVisible, currentPage ]);
+    }, [ isVisible, currentPage, objectMoverRequested ]);
 
     useEffect(() =>
     {
