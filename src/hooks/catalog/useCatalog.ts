@@ -97,8 +97,22 @@ const useCatalogState = () =>
     const isDraggable = useCallback((offer: IPurchasableOffer) =>
     {
         const roomSession = GetRoomSession();
+        if(!roomSession || !offer || !offer.product) return false;
 
-        if(((DRAG_AND_DROP_ENABLED && roomSession && offer.page && (offer.page.layoutCode !== 'sold_ltd_items') && (currentType === CatalogType.NORMAL) && (roomSession.isRoomOwner || (roomSession.isGuildRoom && (roomSession.controllerLevel >= RoomControllerLevel.GUILD_MEMBER)))) || ((currentType === CatalogType.BUILDER) && (getBuilderFurniPlaceableStatus(offer) === BuilderFurniPlaceableStatus.OKAY))) && (offer.pricingModel !== Offer.PRICING_MODEL_BUNDLE) && (offer.product.productType !== ProductTypeEnum.EFFECT) && (offer.product.productType !== ProductTypeEnum.HABBO_CLUB)) return true;
+        const productType = offer.product.productType;
+        const isPlaceableProduct = (productType === ProductTypeEnum.FLOOR) || (productType === ProductTypeEnum.WALL);
+        if(!isPlaceableProduct) return false;
+
+        if(offer.pricingModel === Offer.PRICING_MODEL_BUNDLE) return false;
+
+        if(currentType === CatalogType.NORMAL)
+        {
+            if(!DRAG_AND_DROP_ENABLED) return false;
+            if(offer.page && (offer.page.layoutCode === 'sold_ltd_items')) return false;
+            return true;
+        }
+
+        if((currentType === CatalogType.BUILDER) && (getBuilderFurniPlaceableStatus(offer) === BuilderFurniPlaceableStatus.OKAY)) return true;
 
         return false;
     }, [ currentType, getBuilderFurniPlaceableStatus ]);
@@ -1140,50 +1154,20 @@ const useCatalogState = () =>
             return;
         }
 
-        setPlacedObjectPurchaseData(new PlacedObjectPurchaseData(event.roomId, event.objectId, event.category, event.wallLocation, event.x, event.y, event.direction, purchasableOffer));
-
         switch(currentType)
         {
             case CatalogType.NORMAL: {
-                switch(event.category)
-                {
-                    case RoomObjectCategory.FLOOR:
-                        GetRoomEngine().addFurnitureFloor(event.roomId, event.objectId, product.productClassId, new Vector3d(event.x, event.y, event.z), new Vector3d(event.direction), 0, new LegacyDataType());
-                        break;
-                    case RoomObjectCategory.WALL: {
-                        switch(product.furnitureData.className)
-                        {
-                            case 'floor':
-                            case 'wallpaper':
-                            case 'landscape':
-                                resetRoomPaint(product.furnitureData.className, product.extraParam);
-                                break;
-                            default:
-                                GetRoomEngine().addFurnitureWall(event.roomId, event.objectId, product.productClassId, new Vector3d(event.x, event.y, event.z), new Vector3d(event.direction * 45), 0, event.instanceData, 0);
-                                break;
-                        }
-                    }
-                }
-
-                const roomObject = GetRoomEngine().getRoomObject(event.roomId, event.objectId, event.category);
-
-                if(roomObject) roomObject.model.setValue(RoomObjectVariable.FURNITURE_ALPHA_MULTIPLIER, 0.5);
-
-                if(catalogSkipPurchaseConfirmation)
-                {
-                    SendMessageComposer(new PurchaseFromCatalogComposer(pageId, purchasableOffer.offerId, product.extraParam, 1));
-
-                    if(catalogPlaceMultipleObjects) requestOfferToMover(purchasableOffer);
-                }
-                else
-                {
-                    // confirm
-
-                    if(catalogPlaceMultipleObjects) requestOfferToMover(purchasableOffer);
-                }
+                // Vista previa en sala antes de comprar: al hacer clic no coloca ni compra,
+                // cancela el fantasma y vuelve a abrir la tienda con el furni seleccionado.
+                GetRoomEngine().cancelRoomObjectInsert();
+                setPlacedObjectPurchaseData(null);
+                setPurchaseableOffer(null);
+                setObjectMoverRequested(false);
+                setIsVisible(true);
                 break;
             }
             case CatalogType.BUILDER: {
+                setPlacedObjectPurchaseData(new PlacedObjectPurchaseData(event.roomId, event.objectId, event.category, event.wallLocation, event.x, event.y, event.direction, purchasableOffer));
                 let pageId = purchasableOffer.page.pageId;
 
                 if(pageId === DUMMY_PAGE_ID_FOR_OFFER_SEARCH)

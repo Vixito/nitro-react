@@ -1,4 +1,4 @@
-import { FloorHeightMapEvent, GetOccupiedTilesMessageComposer, GetRoomEntryTileMessageComposer, RoomEntryTileMessageEvent, RoomOccupiedTilesMessageEvent, RoomVariableEnum, RoomVisualizationSettingsEvent, UpdateFloorPropertiesMessageComposer, Vector3d } from '@nitrots/nitro-renderer';
+import { FloorHeightMapEvent, GetOccupiedTilesMessageComposer, GetRoomEntryTileMessageComposer, RoomEntryTileMessageEvent, RoomOccupiedTilesMessageEvent, RoomVariableEnum, RoomVisualizationSettingsEvent, UpdateFloorPropertiesMessageComposer, UserPermissionsEvent, Vector3d } from '@nitrots/nitro-renderer';
 import { FC, MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FaCheck, FaCity, FaTimes, FaUndo } from 'react-icons/fa';
@@ -854,7 +854,14 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
         floorplan: 'Editor de plano'
     };
 
-    const isStaff = Boolean(GetSessionDataManager()?.isModerator || (GetSessionDataManager()?.securityLevel ?? 0) >= 4);
+    const [ isStaff, setIsStaff ] = useState<boolean>(() => Boolean(GetSessionDataManager()?.isModerator || (GetSessionDataManager()?.securityLevel ?? 0) >= 4));
+
+    useMessageEvent<UserPermissionsEvent>(UserPermissionsEvent, event =>
+    {
+        const parser = event.getParser();
+        setIsStaff(Boolean(parser.securityLevel >= 4 || GetSessionDataManager()?.isModerator));
+    });
+
     const isExpanded = barHovered || activeTab !== null;
 
     return (
