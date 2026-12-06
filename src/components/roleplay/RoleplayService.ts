@@ -233,15 +233,17 @@ export async function rpGetProfile(userId: number): Promise<any>
     return await res.json();
 }
 
-export async function rpGetFarming(): Promise<any>
+export async function rpGetFarming(roomId = 0): Promise<any>
 {
-    const res = await fetch('/api/rp/farming/state', { credentials: 'include' });
+    const qs = roomId > 0 ? `?roomId=${ roomId }` : '';
+    const res = await fetch(`/api/rp/farming/state${ qs }`, { credentials: 'include' });
     return await res.json();
 }
 
-export async function rpGetFishing(): Promise<any>
+export async function rpGetFishing(roomId = 0): Promise<any>
 {
-    const res = await fetch('/api/rp/fishing/state', { credentials: 'include' });
+    const qs = roomId > 0 ? `?roomId=${ roomId }` : '';
+    const res = await fetch(`/api/rp/fishing/state${ qs }`, { credentials: 'include' });
     return await res.json();
 }
 

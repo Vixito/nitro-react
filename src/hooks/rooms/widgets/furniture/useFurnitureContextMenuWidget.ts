@@ -1,6 +1,8 @@
-import { ContextMenuEnum, GroupFurniContextMenuInfoMessageEvent, GroupFurniContextMenuInfoMessageParser, RoomEngineTriggerWidgetEvent, RoomObjectCategory, RoomObjectVariable } from '@nitrots/nitro-renderer';
+import { ContextMenuEnum, GroupFurniContextMenuInfoMessageEvent, GroupFurniContextMenuInfoMessageParser, RoomEngineObjectEvent, RoomEngineTriggerWidgetEvent, RoomObjectCategory, RoomObjectVariable } from '@nitrots/nitro-renderer';
 import { useState } from 'react';
-import { GetRoomEngine, IsOwnerOfFurniture, LocalizeText, TryJoinGroup, TryVisitRoom } from '../../../../api';
+import { CreateLinkEvent, GetFurnitureDataForRoomObject, GetRoomEngine, IsOwnerOfFurniture, LocalizeText, TryJoinGroup, TryVisitRoom } from '../../../../api';
+import { isRoleplayMode } from '../../../../components/roleplay/RoleplayService';
+import { getRpPhysicalShopOffer, RpPhysicalShopOffer } from '../../../../components/roleplay/rpPhysicalShop';
 import { useMessageEvent, useRoomEngineEvent } from '../../../events';
 import { useNotification } from '../../../notification/useNotification';
 import { useRoom } from '../../useRoom';
@@ -10,6 +12,7 @@ export const PURCHASABLE_CLOTHING_CONFIRMATION: string = 'PURCHASABLE_CLOTHING_C
 export const GROUP_FURNITURE: string = 'GROUP_FURNITURE';
 export const EFFECTBOX_OPEN: string = 'EFFECTBOX_OPEN';
 export const MYSTERYTROPHY_OPEN_DIALOG: string = 'MYSTERYTROPHY_OPEN_DIALOG';
+export const RP_SHOP_FURNITURE: string = 'RP_SHOP_FURNITURE';
 
 const useFurnitureContextMenuWidgetState = () =>
 {
@@ -20,6 +23,7 @@ const useFurnitureContextMenuWidgetState = () =>
     const [ groupData, setGroupData ] = useState<GroupFurniContextMenuInfoMessageParser>(null);
     const [ isGroupMember, setIsGroupMember ] = useState(false);
     const [ objectOwnerId, setObjectOwnerId ] = useState(-1);
+    const [ rpShopOffer, setRpShopOffer ] = useState<RpPhysicalShopOffer>(null);
     const { roomSession = null } = useRoom();
     const { simpleAlert = null } = useNotification();
 
@@ -28,6 +32,7 @@ const useFurnitureContextMenuWidgetState = () =>
         setObjectId(-1);
         setGroupData(null);
         setIsGroupMember(false);
+        setRpShopOffer(null);
         setMode(null);
     }
 
@@ -77,11 +82,58 @@ const useFurnitureContextMenuWidgetState = () =>
                         simpleAlert(LocalizeText('groupforum.view.error.forums_disabled'), null, null, null, LocalizeText('groupforum.view.window_title'));
                     }
                     break;
+                case 'rp_buy_furni':
+                    if(rpShopOffer)
+                    {
+                        if(rpShopOffer.slug === '__clothing_shop')
+                        {
+                            CreateLinkEvent('avatar-editor/show');
+                        }
+                        else
+                        {
+                            window.dispatchEvent(new CustomEvent('habbten-rp-add-to-cart', { detail: rpShopOffer }));
+                        }
+                    }
+                    break;
             }
         }
 
         onClose();
     }
+
+    useRoomEngineEvent<RoomEngineObjectEvent>([
+        RoomEngineObjectEvent.SELECTED,
+        RoomEngineObjectEvent.DESELECTED
+    ], event =>
+    {
+        if(!isRoleplayMode() || !roomSession) return;
+
+        if(event.type === RoomEngineObjectEvent.DESELECTED)
+        {
+            if(mode === RP_SHOP_FURNITURE) onClose();
+            return;
+        }
+
+        if(event.category !== RoomObjectCategory.FLOOR)
+        {
+            if(mode === RP_SHOP_FURNITURE) onClose();
+            return;
+        }
+
+        const furniMeta = GetFurnitureDataForRoomObject(roomSession.roomId, event.objectId, event.category);
+        const offer = getRpPhysicalShopOffer(roomSession.roomId, furniMeta?.name || '', furniMeta?.className || '');
+
+        if(offer)
+        {
+            setObjectId(event.objectId);
+            setRpShopOffer(offer);
+            setMode(RP_SHOP_FURNITURE);
+        }
+        else if(mode === RP_SHOP_FURNITURE)
+        {
+            onClose();
+        }
+    });
 
     useRoomEngineEvent<RoomEngineTriggerWidgetEvent>([
         RoomEngineTriggerWidgetEvent.OPEN_FURNI_CONTEXT_MENU,
@@ -181,7 +233,7 @@ const useFurnitureContextMenuWidgetState = () =>
         setMode(GROUP_FURNITURE);
     });
 
-    return { objectId, mode, confirmMode, confirmingObjectId, groupData, isGroupMember, objectOwnerId, closeConfirm, processAction, onClose };
+    return { objectId, mode, confirmMode, confirmingObjectId, groupData, isGroupMember, objectOwnerId, rpShopOffer, closeConfirm, processAction, onClose };
 }
 
 export const useFurnitureContextMenuWidget = useFurnitureContextMenuWidgetState;

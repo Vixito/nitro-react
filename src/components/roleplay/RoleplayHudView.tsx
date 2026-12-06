@@ -227,7 +227,8 @@ interface RoleplayHudViewProps
 
 const RP_CHAT_COMMANDS = new Set([
     'me', 'do', 'golpear', 'disparar', 'atacar', 'esposar', 'arrestar',
-    'curar', 'revivir', 'pagar', '911', 'trabajar', 'turno', 'robar', 'ayuda', 'rp'
+    'curar', 'revivir', 'pagar', '911', 'trabajar', 'turno', 'robar',
+    'pescar', 'plantar', 'cosechar', 'entrenar', 'ayuda', 'rp'
 ]);
 
 const SHOP_CATEGORIES: Array<{ id: string; label: string; icon: string; banner: string }> = [
@@ -787,11 +788,11 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         }
         else if(phoneApp === 'farming')
         {
-            rpGetFarming().then(r => { if(r?.success) setFarmingData(r); }).catch(() => {});
+            rpGetFarming(Number(GetRoomSession()?.roomId || 0)).then(r => { if(r?.success) setFarmingData(r); }).catch(() => {});
         }
         else if(phoneApp === 'fishing')
         {
-            rpGetFishing().then(r => { if(r?.success) setFishingData(r); }).catch(() => {});
+            rpGetFishing(Number(GetRoomSession()?.roomId || 0)).then(r => { if(r?.success) setFishingData(r); }).catch(() => {});
         }
         else if(phoneApp === 'settings')
         {
@@ -1271,7 +1272,9 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         setBusy(true);
         try
         {
-            const res = await rpPost(path, body);
+            const liveRoomId = Number(GetRoomSession()?.roomId || 0);
+            const payload = liveRoomId > 0 ? { currentRoomId: liveRoomId, ...body } : body;
+            const res = await rpPost(path, payload);
             if(res && res.success)
             {
                 if(res.state) setState(prev => prev ? { ...prev, ...res.state } : res.state);
@@ -2832,7 +2835,9 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                         ) }
 
                         {/* APP GRANJA / AGRICULTURA DENTRO DEL CELULAR */}
-                        { !phoneSplash && phoneApp === 'farming' && (
+                        { !phoneSplash && phoneApp === 'farming' && (() => {
+                            const canFarmHere = Boolean(farmingData?.canFarmHere) || character.current_location === 'plaza_central';
+                            return (
                             <div className="rp-phone-appview rp-phone-solid-bg">
                                 <div className="rp-phone-top-nav">
                                     <button type="button" className="rp-phone-back-imgbtn" onClick={ () => navigatePhoneApp('home', { label: 'Inicio', icon: iconHouse }) } title="Volver">
@@ -2846,52 +2851,83 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
 
                                 <div className="rp-app-scroll">
                                     <div className="rp-app-stack">
-                                        <div className="rp-phone-card">
+                                        <div className={ `rp-phone-card ${ canFarmHere ? 'is-highlight' : '' }` }>
                                             <div className="rp-pc-top">
-                                                <b>Sembrar cultivo</b>
+                                                <b>{ canFarmHere ? 'Zona de Cultivo Activa' : 'Requiere estar en zona de cultivo' }</b>
                                                 <span className="rp-tag is-safe">Agr. { character.stat_farming || 0 }/10</span>
                                             </div>
-                                            <select
-                                                className="rp-p-input"
-                                                value={ selectedCropSlug }
-                                                onChange={ e => setSelectedCropSlug(e.target.value) }>
-                                                { (farmingData?.crops || [
-                                                    { slug: 'wheat', name: 'Trigo Dorado', seedPrice: 15, sellPrice: 45, growSec: 30 },
-                                                    { slug: 'tomato', name: 'Tomate Urbano', seedPrice: 35, sellPrice: 95, growSec: 55 },
-                                                    { slug: 'coffee_bean', name: 'Grano de Café', seedPrice: 70, sellPrice: 185, growSec: 90 },
-                                                    { slug: 'strawberry', name: 'Fresa Dulce', seedPrice: 110, sellPrice: 290, growSec: 120 },
-                                                    { slug: 'golden_melon', name: 'Melón Dorado', seedPrice: 220, sellPrice: 580, growSec: 180 }
-                                                ]).map((c: any) => (
-                                                    <option key={ c.slug } value={ c.slug }>
-                                                        { c.name } (${ c.seedPrice } → ${ c.sellPrice } · { c.growSec }s)
-                                                    </option>
-                                                )) }
-                                            </select>
-                                            <div className="rp-btn-row" style={ { marginTop: 4 } }>
-                                                <button
-                                                    type="button"
-                                                    className="rp-btn is-green is-sm"
-                                                    style={ { flex: 1 } }
-                                                    disabled={ busy }
-                                                    onClick={ () => runAction('/farming/plant', { cropSlug: selectedCropSlug }, r => { if(r?.farming) setFarmingData(r.farming); }) }>
-                                                    Plantar
-                                                </button>
-                                                { (farmingData?.plots || []).some((p: any) => p.ready) && (
-                                                    <button
-                                                        type="button"
-                                                        className="rp-btn is-gold is-sm"
-                                                        disabled={ busy }
-                                                        onClick={ () => runAction('/farming/harvest', {}, r => { if(r?.farming) setFarmingData(r.farming); }) }>
-                                                        Cosechar todo
-                                                    </button>
-                                                ) }
-                                            </div>
+                                            { canFarmHere ? (
+                                                <>
+                                                    <span className="rp-pc-desc">Estás en zona apta. Elige una semilla o usa los comandos :plantar y :cosechar en la sala.</span>
+                                                    <select
+                                                        className="rp-p-input"
+                                                        value={ selectedCropSlug }
+                                                        onChange={ e => setSelectedCropSlug(e.target.value) }>
+                                                        { (farmingData?.crops || [
+                                                            { slug: 'wheat', name: 'Trigo Dorado', seedPrice: 15, sellPrice: 45, growSec: 30 },
+                                                            { slug: 'tomato', name: 'Tomate Urbano', seedPrice: 35, sellPrice: 95, growSec: 55 },
+                                                            { slug: 'coffee_bean', name: 'Grano de Café', seedPrice: 70, sellPrice: 185, growSec: 90 },
+                                                            { slug: 'strawberry', name: 'Fresa Dulce', seedPrice: 110, sellPrice: 290, growSec: 120 },
+                                                            { slug: 'golden_melon', name: 'Melón Dorado', seedPrice: 220, sellPrice: 580, growSec: 180 }
+                                                        ]).map((c: any) => (
+                                                            <option key={ c.slug } value={ c.slug }>
+                                                                { c.name } (${ c.seedPrice } → ${ c.sellPrice } · { c.growSec }s)
+                                                            </option>
+                                                        )) }
+                                                    </select>
+                                                    <div className="rp-btn-row" style={ { marginTop: 4 } }>
+                                                        <button
+                                                            type="button"
+                                                            className="rp-btn is-green is-sm"
+                                                            style={ { flex: 1 } }
+                                                            disabled={ busy }
+                                                            onClick={ () => runAction('/farming/plant', { cropSlug: selectedCropSlug }, r => { if(r?.farming) setFarmingData(r.farming); }) }>
+                                                            Plantar (:plantar)
+                                                        </button>
+                                                        { (farmingData?.plots || []).some((p: any) => p.ready) && (
+                                                            <button
+                                                                type="button"
+                                                                className="rp-btn is-gold is-sm"
+                                                                disabled={ busy }
+                                                                onClick={ () => runAction('/farming/harvest', {}, r => { if(r?.farming) setFarmingData(r.farming); }) }>
+                                                                Cosechar todo
+                                                            </button>
+                                                        ) }
+                                                    </div>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <span className="rp-pc-desc">
+                                                        No puedes plantar ni cosechar a distancia desde el celular. Ve a los Jardines de Plaza Central o a tu Casa RP y usa :plantar o :cosechar.
+                                                    </span>
+                                                    <div className="rp-btn-row" style={ { marginTop: 4 } }>
+                                                        <button
+                                                            type="button"
+                                                            className="rp-btn is-blue is-sm"
+                                                            style={ { flex: 1 } }
+                                                            disabled={ busy }
+                                                            onClick={ () => handleTravel('plaza_central', false) }>
+                                                            Ir a Jardines
+                                                        </button>
+                                                        { Number(character.home_room_id || 0) > 0 && (
+                                                            <button
+                                                                type="button"
+                                                                className="rp-btn is-green is-sm"
+                                                                style={ { flex: 1 } }
+                                                                disabled={ busy }
+                                                                onClick={ () => { CreateRoomSession(Number(character.home_room_id)); togglePhone(false); } }>
+                                                                Ir a mi Casa
+                                                            </button>
+                                                        ) }
+                                                    </div>
+                                                </>
+                                            ) }
                                         </div>
 
-                                        <div className="rp-app-sec-title">Tus parcelas activas</div>
+                                        <div className="rp-app-sec-title">Monitor de parcelas</div>
                                         { (farmingData?.plots || []).length === 0 ? (
                                             <div className="rp-phone-card">
-                                                <span className="rp-pc-desc">No tienes cultivos sembrados. Elige una semilla arriba y pulsa Plantar.</span>
+                                                <span className="rp-pc-desc">No tienes cultivos activos. Acude a los Jardines de Plaza Central o a tu Casa RP para sembrar.</span>
                                             </div>
                                         ) : (farmingData?.plots || []).map((plot: any) => (
                                             <div key={ plot.slot_index } className={ `rp-phone-card ${ plot.ready ? 'is-highlight' : '' }` }>
@@ -2901,9 +2937,9 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                                 </div>
                                                 <div className="rp-pc-foot">
                                                     <span className="rp-pc-muted">
-                                                        { plot.ready ? '¡Lista para cosechar!' : `Creciendo... ${ plot.secondsLeft }s` }
+                                                        { plot.ready ? '¡Lista para cosechar en sala!' : `Creciendo... ${ plot.secondsLeft }s` }
                                                     </span>
-                                                    { plot.ready && (
+                                                    { plot.ready && canFarmHere && (
                                                         <button
                                                             type="button"
                                                             className="rp-btn is-green is-xs"
@@ -2918,10 +2954,13 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                     </div>
                                 </div>
                             </div>
-                        ) }
+                            );
+                        })() }
 
                         {/* APP PESCA DENTRO DEL CELULAR */}
-                        { !phoneSplash && phoneApp === 'fishing' && (
+                        { !phoneSplash && phoneApp === 'fishing' && (() => {
+                            const atHarbor = character.current_location === 'harbor_beach';
+                            return (
                             <div className="rp-phone-appview rp-phone-solid-bg">
                                 <div className="rp-phone-top-nav">
                                     <button type="button" className="rp-phone-back-imgbtn" onClick={ () => navigatePhoneApp('home', { label: 'Inicio', icon: iconHouse }) } title="Volver">
@@ -2933,32 +2972,34 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
 
                                 <div className="rp-app-scroll">
                                     <div className="rp-app-stack">
-                                        <div className="rp-phone-card is-highlight">
+                                        <div className={ `rp-phone-card ${ atHarbor ? 'is-highlight' : '' }` }>
                                             <div className="rp-pc-top">
-                                                <b>{ character.current_location === 'harbor_beach' ? 'Muelle & Playa (+15% Bonus)' : 'Pesca Urbana' }</b>
+                                                <b>{ atHarbor ? 'Muelle & Playa Habbten' : 'Requiere estar en el Muelle' }</b>
                                                 <span className="rp-tag is-safe">-6 ⚡</span>
                                             </div>
                                             <span className="rp-pc-desc">
-                                                { character.current_location === 'harbor_beach'
-                                                    ? 'Estás en el Muelle: mayor probabilidad de especies raras y +15% valor.'
-                                                    : 'Puedes pescar desde aquí o viajar al Muelle & Playa para obtener +15% de valor.' }
+                                                { atHarbor
+                                                    ? 'Estás en el Muelle & Playa. Lanza la caña aquí o escribe :pescar en el chat de la sala.'
+                                                    : 'Para pescar debes desplazarte físicamente al Muelle & Playa Habbten y escribir :pescar allí.' }
                                             </span>
                                             <div className="rp-btn-row" style={ { marginTop: 4 } }>
-                                                <button
-                                                    type="button"
-                                                    className="rp-btn is-green is-sm"
-                                                    style={ { flex: 1 } }
-                                                    disabled={ busy }
-                                                    onClick={ () => runAction('/fishing/cast', {}, r => { if(r?.fishing) setFishingData(r.fishing); }) }>
-                                                    Lanzar caña
-                                                </button>
-                                                { character.current_location !== 'harbor_beach' && (
+                                                { atHarbor ? (
+                                                    <button
+                                                        type="button"
+                                                        className="rp-btn is-green is-sm"
+                                                        style={ { flex: 1 } }
+                                                        disabled={ busy }
+                                                        onClick={ () => runAction('/fishing/cast', {}, r => { if(r?.fishing) setFishingData(r.fishing); }) }>
+                                                        Lanzar caña (:pescar)
+                                                    </button>
+                                                ) : (
                                                     <button
                                                         type="button"
                                                         className="rp-btn is-blue is-sm"
+                                                        style={ { flex: 1 } }
                                                         disabled={ busy }
                                                         onClick={ () => handleTravel('harbor_beach', false) }>
-                                                        Ir al Muelle
+                                                        Ir al Muelle & Playa
                                                     </button>
                                                 ) }
                                             </div>
@@ -2969,10 +3010,10 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                             <div><span>Ganado</span><b className="is-cash">${ Number(fishingData?.totalEarned || 0).toLocaleString() }</b></div>
                                         </div>
 
-                                        <div className="rp-app-sec-title">Capturas recientes</div>
+                                        <div className="rp-app-sec-title">Bitácora de capturas</div>
                                         { (fishingData?.recent || []).length === 0 ? (
                                             <div className="rp-phone-card">
-                                                <span className="rp-pc-desc">Aún no has pescado nada. Pulsa Lanzar caña para empezar.</span>
+                                                <span className="rp-pc-desc">Aún no registras capturas. Viaja al Muelle & Playa y usa :pescar.</span>
                                             </div>
                                         ) : (fishingData?.recent || []).map((f: any) => (
                                             <div key={ f.id } className="rp-phone-card is-compact">
@@ -2986,7 +3027,8 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                     </div>
                                 </div>
                             </div>
-                        ) }
+                            );
+                        })() }
 
                         {/* RESTO DE APPS INTERNAS DEL CELULAR */}
                         { !phoneSplash && phoneApp !== 'lock' && phoneApp !== 'home' && phoneApp !== 'contacts' && phoneApp !== 'messages' && phoneApp !== 'achievements' && phoneApp !== 'camera' && phoneApp !== 'photos' && phoneApp !== 'settings' && phoneApp !== 'farming' && phoneApp !== 'fishing' && (
@@ -3077,22 +3119,49 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                         </div>
                                     ) }
 
-                                    { phoneApp === 'jobs' && (
+                                    { phoneApp === 'jobs' && (() => {
+                                        const workplaceSlug = job.location_slug || 'plaza_central';
+                                        const workplaceLoc = state.locations.find(l => l.slug === workplaceSlug);
+                                        const atWorkplace = character.current_location === workplaceSlug;
+                                        const atCityHall = character.current_location === 'city_hall';
+                                        return (
                                         <div className="rp-app-stack">
                                             <div className="rp-phone-card is-highlight">
                                                 <div className="rp-pc-top">
                                                     <b>{ job.name } (Rango { character.job_rank })</b>
                                                     <span className="rp-tag is-safe">${ job.base_pay }/t</span>
                                                 </div>
+                                                <span className="rp-pc-desc">
+                                                    { atWorkplace
+                                                        ? 'Estás en tu sede laboral. Puedes iniciar turno o completar tareas con :trabajar y :turno.'
+                                                        : `Debes acudir a ${ workplaceLoc?.name || 'tu sede laboral' } para fichar turno y trabajar (:turno, :trabajar).` }
+                                                </span>
                                                 <div className="rp-btn-row" style={ { marginTop: 6 } }>
-                                                    <button type="button" className="rp-btn is-green is-sm" disabled={ busy } onClick={ () => runAction('/job/work') }>Trabajar</button>
-                                                    <button type="button" className="rp-btn is-dark is-sm" disabled={ busy } onClick={ () => runAction('/job/duty') }>
-                                                        { character.on_duty ? 'Salir Turno' : 'Entrar Turno' }
-                                                    </button>
+                                                    { atWorkplace ? (
+                                                        <>
+                                                            <button type="button" className="rp-btn is-green is-sm" disabled={ busy } onClick={ () => runAction('/job/work') }>Trabajar (:trabajar)</button>
+                                                            <button type="button" className="rp-btn is-dark is-sm" disabled={ busy } onClick={ () => runAction('/job/duty') }>
+                                                                { character.on_duty ? 'Salir Turno' : 'Entrar Turno' }
+                                                            </button>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <button type="button" className="rp-btn is-blue is-sm" style={ { flex: 1 } } disabled={ busy } onClick={ () => handleTravel(workplaceSlug, false) }>
+                                                                Ir a { workplaceLoc?.name || 'Sede' }
+                                                            </button>
+                                                            { character.on_duty && (
+                                                                <button type="button" className="rp-btn is-dark is-sm" disabled={ busy } onClick={ () => runAction('/job/duty') }>
+                                                                    Salir Turno
+                                                                </button>
+                                                            ) }
+                                                        </>
+                                                    ) }
                                                 </div>
                                             </div>
                                             { state.jobs.map(j => {
                                                 const active = j.slug === character.job_slug;
+                                                const jLocSlug = j.location_slug || 'city_hall';
+                                                const canApplyHere = atCityHall || character.current_location === jLocSlug;
                                                 return (
                                                     <div key={ j.slug } className="rp-phone-card">
                                                         <div className="rp-pc-top">
@@ -3104,9 +3173,13 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                                             <span className="rp-pc-muted">Nv.{ j.required_level }+</span>
                                                             { active ? (
                                                                 <span className="rp-tag is-safe">Actual</span>
-                                                            ) : (
+                                                            ) : canApplyHere ? (
                                                                 <button type="button" className="rp-btn is-blue is-xs" disabled={ busy } onClick={ () => runAction('/job/join', { jobSlug: j.slug }) }>
                                                                     Postularme
+                                                                </button>
+                                                            ) : (
+                                                                <button type="button" className="rp-btn is-dark is-xs" disabled={ busy } onClick={ () => handleTravel('city_hall', false) }>
+                                                                    Ir al Ayuntamiento
                                                                 </button>
                                                             ) }
                                                         </div>
@@ -3114,9 +3187,13 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                                 );
                                             }) }
                                         </div>
-                                    ) }
+                                        );
+                                    })() }
 
-                                    { phoneApp === 'bank' && (
+                                    { phoneApp === 'bank' && (() => {
+                                        const atBank = character.current_location === 'central_bank';
+                                        const atMarket = character.current_location === 'supermarket';
+                                        return (
                                         <div className="rp-app-stack">
                                             <div className="rp-bank-summary">
                                                 <div><span>Efectivo</span><b className="is-cash">${ character.cash.toLocaleString() }</b></div>
@@ -3124,26 +3201,49 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                             </div>
 
                                             <div className="rp-phone-card">
-                                                <div className="rp-app-sec-title">Operaciones</div>
+                                                <div className="rp-app-sec-title">Banca Móvil (Transferencias)</div>
                                                 <input className="rp-p-input" type="number" min={ 1 } value={ bankAmount } onChange={ e => setBankAmount(e.target.value) } placeholder="Cantidad $" />
-                                                <div className="rp-btn-row">
-                                                    <button type="button" className="rp-btn is-green is-sm" disabled={ busy } onClick={ () => runAction('/bank', { action: 'deposit', amount: Number(bankAmount) }) }>Depositar</button>
-                                                    <button type="button" className="rp-btn is-blue is-sm" disabled={ busy } onClick={ () => runAction('/bank', { action: 'withdraw', amount: Number(bankAmount) }) }>Retirar</button>
-                                                </div>
                                                 <input className="rp-p-input" style={ { marginTop: 6 } } value={ bankTarget } onChange={ e => setBankTarget(e.target.value) } placeholder="Usuario destinatario" />
-                                                <div className="rp-btn-row">
-                                                    <button type="button" className="rp-btn is-dark is-xs" disabled={ busy } onClick={ () => runAction('/bank', { action: 'transfer', amount: Number(bankAmount), targetUsername: bankTarget }) }>Transferir</button>
-                                                    <button type="button" className="rp-btn is-dark is-xs" disabled={ busy } onClick={ () => runAction('/bank', { action: 'pay', amount: Number(bankAmount), targetUsername: bankTarget }) }>Pagar Efectivo</button>
+                                                <div className="rp-btn-row" style={ { marginTop: 6 } }>
+                                                    <button type="button" className="rp-btn is-blue is-sm" style={ { flex: 1 } } disabled={ busy } onClick={ () => runAction('/bank', { action: 'transfer', amount: Number(bankAmount), targetUsername: bankTarget }) }>
+                                                        Transferir desde Banco
+                                                    </button>
                                                 </div>
+                                                <span className="rp-pc-muted" style={ { marginTop: 4, display: 'block' } }>Para entregar efectivo en mano usa :pagar usuario cantidad estando en la misma sala.</span>
                                             </div>
 
-                                            <div className="rp-phone-card">
-                                                <div className="rp-app-sec-title">Atracos (Alerta 911)</div>
-                                                <div className="rp-btn-row">
-                                                    <button type="button" className="rp-btn is-red is-xs" disabled={ busy } onClick={ () => runAction('/heist', { targetType: 'supermarket' }) }>Atracar 24/7</button>
-                                                    <button type="button" className="rp-btn is-red is-xs" disabled={ busy } onClick={ () => runAction('/heist', { targetType: 'bank' }) }>Atracar Banco</button>
-                                                </div>
+                                            <div className={ `rp-phone-card ${ atBank ? 'is-highlight' : '' }` }>
+                                                <div className="rp-app-sec-title">Ventanilla de Efectivo</div>
+                                                { atBank ? (
+                                                    <div className="rp-btn-row">
+                                                        <button type="button" className="rp-btn is-green is-sm" style={ { flex: 1 } } disabled={ busy } onClick={ () => runAction('/bank', { action: 'deposit', amount: Number(bankAmount) }) }>Depositar</button>
+                                                        <button type="button" className="rp-btn is-blue is-sm" style={ { flex: 1 } } disabled={ busy } onClick={ () => runAction('/bank', { action: 'withdraw', amount: Number(bankAmount) }) }>Retirar</button>
+                                                    </div>
+                                                ) : (
+                                                    <>
+                                                        <span className="rp-pc-desc">Depositar o retirar billetes físicos requiere acudir a la ventanilla del Banco Central.</span>
+                                                        <div className="rp-btn-row" style={ { marginTop: 4 } }>
+                                                            <button type="button" className="rp-btn is-blue is-sm" style={ { flex: 1 } } disabled={ busy } onClick={ () => handleTravel('central_bank', false) }>
+                                                                Ir al Banco Central
+                                                            </button>
+                                                        </div>
+                                                    </>
+                                                ) }
                                             </div>
+
+                                            { (atMarket || atBank) && (
+                                                <div className="rp-phone-card">
+                                                    <div className="rp-app-sec-title">Atraco en Sala (Alerta 911)</div>
+                                                    <div className="rp-btn-row">
+                                                        { atMarket && (
+                                                            <button type="button" className="rp-btn is-red is-xs" style={ { flex: 1 } } disabled={ busy } onClick={ () => runAction('/crime/heist', { target: 'supermarket' }) }>Atracar 24/7 (:robar tienda)</button>
+                                                        ) }
+                                                        { atBank && (
+                                                            <button type="button" className="rp-btn is-red is-xs" style={ { flex: 1 } } disabled={ busy } onClick={ () => runAction('/crime/heist', { target: 'bank' }) }>Atracar Banco (:robar banco)</button>
+                                                        ) }
+                                                    </div>
+                                                </div>
+                                            ) }
 
                                             <div className="rp-app-sec-title">Propiedades</div>
                                             { state.properties.map(p => (
@@ -3155,13 +3255,14 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                                     <div className="rp-pc-foot">
                                                         <span className="rp-pc-muted">{ p.owner_name ? `Dueño: ${ p.owner_name }` : 'Disponible' }</span>
                                                         { p.owner_id === 0 && (
-                                                            <button type="button" className="rp-btn is-green is-xs" disabled={ busy } onClick={ () => runAction('/properties/buy', { propertySlug: p.slug }) }>Comprar</button>
+                                                            <button type="button" className="rp-btn is-green is-xs" disabled={ busy } onClick={ () => runAction('/property/buy', { propSlug: p.slug }) }>Comprar</button>
                                                         ) }
                                                     </div>
                                                 </div>
                                             )) }
                                         </div>
-                                    ) }
+                                        );
+                                    })() }
 
                                     { phoneApp === 'gangs' && (
                                         <div className="rp-app-stack">
@@ -3169,7 +3270,7 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                                 <div className="rp-phone-card is-highlight">
                                                     <div className="rp-pc-top">
                                                         <b>[{ state.gang.tag }] { state.gang.name }</b>
-                                                        <button type="button" className="rp-btn is-red is-xs" disabled={ busy } onClick={ () => runAction('/gangs/leave') }>Salir</button>
+                                                        <button type="button" className="rp-btn is-red is-xs" disabled={ busy } onClick={ () => runAction('/gang/leave') }>Salir</button>
                                                     </div>
                                                     <span className="rp-pc-desc">{ state.gang.motto }</span>
                                                     <span className="rp-pc-muted">{ state.gang.member_count } miembros · { state.gang.kills } KO · ${ state.gang.bank_balance.toLocaleString() }</span>
@@ -3179,7 +3280,7 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                                     <div className="rp-app-sec-title">Fundar Banda ($2,500)</div>
                                                     <input className="rp-p-input" placeholder="Nombre de banda" value={ gangForm.name } onChange={ e => setGangForm({ ...gangForm, name: e.target.value }) } />
                                                     <input className="rp-p-input" placeholder="TAG (ej: SUR)" maxLength={ 6 } value={ gangForm.tag } onChange={ e => setGangForm({ ...gangForm, tag: e.target.value }) } />
-                                                    <button type="button" className="rp-btn is-red is-sm" disabled={ busy } onClick={ () => runAction('/gangs/create', gangForm, () => rpGetGangs().then(r => r?.success && setGangsList(r.gangs || []))) }>
+                                                    <button type="button" className="rp-btn is-red is-sm" disabled={ busy } onClick={ () => runAction('/gang/create', gangForm, () => rpGetGangs().then(r => r?.success && setGangsList(r.gangs || []))) }>
                                                         Fundar Banda
                                                     </button>
                                                 </div>
@@ -3195,7 +3296,7 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                                     <div className="rp-pc-foot">
                                                         <span className="rp-pc-muted">{ t.owner_gang_tag ? `[${ t.owner_gang_tag }] ${ t.owner_gang_name }` : 'Sin dueño' }</span>
                                                         { state.gang && (
-                                                            <button type="button" className="rp-btn is-red is-xs" disabled={ busy } onClick={ () => runAction('/turfs/capture', { turfSlug: t.slug }) }>Conquistar</button>
+                                                            <button type="button" className="rp-btn is-red is-xs" disabled={ busy } onClick={ () => runAction('/turf/capture', { turfSlug: t.slug }) }>Conquistar</button>
                                                         ) }
                                                     </div>
                                                 </div>
@@ -3208,7 +3309,7 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                                         <div key={ g.id } className="rp-phone-card">
                                                             <div className="rp-pc-top">
                                                                 <b>[{ g.tag }] { g.name }</b>
-                                                                <button type="button" className="rp-btn is-blue is-xs" disabled={ busy } onClick={ () => runAction('/gangs/join', { gangId: g.id }) }>Unirme</button>
+                                                                <button type="button" className="rp-btn is-blue is-xs" disabled={ busy } onClick={ () => runAction('/gang/join', { gangId: g.id }) }>Unirme</button>
                                                             </div>
                                                         </div>
                                                     )) }
@@ -3233,14 +3334,15 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                             </div>
 
                                             <div className="rp-phone-card">
-                                                <div className="rp-app-sec-title">Acción Directa</div>
-                                                <input className="rp-p-input" value={ targetPlayer } onChange={ e => setTargetPlayer(e.target.value) } placeholder="Nombre del jugador" />
-                                                <input className="rp-p-input" value={ arrestReason } onChange={ e => setArrestReason(e.target.value) } placeholder="Motivo (si arrestas)" />
-                                                <div className="rp-btn-grid2">
-                                                    <button type="button" className="rp-btn is-red is-xs" disabled={ busy } onClick={ () => runAction('/combat/attack', { target: targetPlayer }) }>Golpear</button>
-                                                    <button type="button" className="rp-btn is-green is-xs" disabled={ busy } onClick={ () => runAction('/medic/heal', { target: targetPlayer }) }>Curar</button>
-                                                    <button type="button" className="rp-btn is-blue is-xs" disabled={ busy } onClick={ () => runAction('/police/action', { action: 'cuff', target: targetPlayer }) }>Esposar</button>
-                                                    <button type="button" className="rp-btn is-blue is-xs" disabled={ busy } onClick={ () => runAction('/police/action', { action: 'arrest', target: targetPlayer, reason: arrestReason }) }>Arrestar</button>
+                                                <div className="rp-app-sec-title">Actividades en Sala (GPS)</div>
+                                                <span className="rp-pc-desc">
+                                                    Las acciones físicas (golpear, curar, esposar, arrestar, entrenar, pescar o plantar) se realizan directamente en la sala correspondiente haciendo clic en el jugador o con comandos en el chat (:golpear, :curar, :esposar, :arrestar, :entrenar, :pescar, :plantar).
+                                                </span>
+                                                <div className="rp-btn-grid2" style={ { marginTop: 6 } }>
+                                                    <button type="button" className="rp-btn is-blue is-xs" disabled={ busy } onClick={ () => handleTravel('police_hq', false) }>Comisaría HPD</button>
+                                                    <button type="button" className="rp-btn is-green is-xs" disabled={ busy } onClick={ () => handleTravel('hospital', false) }>Hospital Central</button>
+                                                    <button type="button" className="rp-btn is-dark is-xs" disabled={ busy } onClick={ () => handleTravel('gym', false) }>Gimnasio & Dojo</button>
+                                                    <button type="button" className="rp-btn is-red is-xs" disabled={ busy } onClick={ () => handleTravel('south_alley', false) }>Callejón Sur</button>
                                                 </div>
                                             </div>
                                         </div>
