@@ -190,20 +190,25 @@ export const CatalogViewProductWidgetView: FC<{ previewHeight?: number }> = prop
 
         const direction = roomEngine.objectEventHandler.getValidRoomObjectDirection(roomObject, clockwise);
 
+        // Actualiza la dirección directamente en el objeto para evitar el rebote (_bouncingStep) de FurnitureLogic (~420ms de retraso)
+        if(roomObject.logic)
+        {
+            const logic = roomObject.logic as any;
+            logic._bouncingStep = 0;
+            logic._storedRotateMessage = null;
+        }
+
         if(category === RoomObjectCategory.FLOOR)
         {
-            roomEngine.updateRoomObjectFloor(
-                roomId,
-                objectId,
-                new Vector3d(RoomPreviewer.PREVIEW_OBJECT_LOCATION_X, RoomPreviewer.PREVIEW_OBJECT_LOCATION_Y),
-                new Vector3d(direction, direction, direction),
-                null,
-                null);
+            roomObject.setDirection(new Vector3d(direction, direction, direction));
         }
         else
         {
-            roomEngine.updateRoomObjectWall(roomId, objectId, null, new Vector3d(direction), null, null);
+            roomObject.setDirection(new Vector3d(direction));
+            if(typeof roomEngine.updateRoomObjectMask === 'function') roomEngine.updateRoomObjectMask(roomId, objectId);
         }
+
+        preview._currentPreviewRectangle = null;
 
         // Fuerza un render inmediato del frame girado (sin esperar al siguiente tick del ticker)
         window.dispatchEvent(new CustomEvent(ROOM_PREVIEW_REFRESH_EVENT));
