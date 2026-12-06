@@ -949,6 +949,32 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         };
     }, [ rpActive, refreshState, pushToast ]);
 
+    // Anti-evasión: si está en Prisión o en el Hospital, forzar retorno inmediato si entra a otra sala
+    useEffect(() =>
+    {
+        if(!rpActive || !state?.character || !liveRoomId) return;
+        const ch = state.character;
+        if(ch.jailSecondsLeft > 0)
+        {
+            const prison = (state.locations || []).find(l => l.slug === 'police_hq');
+            if(prison && prison.room_id > 0 && liveRoomId !== prison.room_id)
+            {
+                TryVisitRoom(prison.room_id);
+                pushToast('warn', 'Sigues cumpliendo condena en la Prisión Estatal.');
+            }
+            return;
+        }
+        if(ch.hospitalSecondsLeft > 0)
+        {
+            const hosp = (state.locations || []).find(l => l.slug === 'hospital');
+            if(hosp && hosp.room_id > 0 && liveRoomId !== hosp.room_id)
+            {
+                TryVisitRoom(hosp.room_id);
+                pushToast('warn', 'Debes permanecer en el Hospital Central hasta recibir el alta.');
+            }
+        }
+    }, [ rpActive, liveRoomId, state?.character?.jailSecondsLeft, state?.character?.hospitalSecondsLeft, state?.locations, pushToast ]);
+
     useEffect(() =>
     {
         if(!rpActive || !phoneOpen) return;
