@@ -37,6 +37,11 @@ export const GetCatalogLayout = (page: ICatalogPage, hideNavigation: () => void)
 
     const layoutProps: CatalogLayoutProps = { page, hideNavigation };
 
+    if(page.pageId === 308 || page.layoutCode === 'recent_purchases')
+    {
+        return <CatalogLayoutRecentPurchasesView { ...layoutProps } />;
+    }
+
     switch(page.layoutCode)
     {
         case 'frontpage_featured':
