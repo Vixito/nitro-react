@@ -31,6 +31,12 @@ export const CatalogViewProductWidgetView: FC<{ previewHeight?: number }> = prop
 
     useEffect(() =>
     {
+        lastPreviewKeyRef.current = '';
+        prevPreviewIsAvatar.current = false;
+    }, [ roomPreviewer ]);
+
+    useEffect(() =>
+    {
         if(!currentOffer || (currentOffer.pricingModel === Offer.PRICING_MODEL_BUNDLE) || !roomPreviewer)
         {
             lastPreviewKeyRef.current = '';

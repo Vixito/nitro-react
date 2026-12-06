@@ -1388,12 +1388,73 @@ const useCatalogState = () =>
         {
             setRoomPreviewer(prevValue =>
             {
-                prevValue.dispose();
+                if(prevValue) prevValue.dispose();
 
                 return null;
             });
         }
     }, []);
+
+    // Auto-reparación del RoomPreviewer si fue creado antes de que room.nitro terminara de cargarse
+    // o si los planos de suelo/pared fueron descartados por RoomPlane.dispose().
+    useEffect(() =>
+    {
+        if(!isVisible || !roomPreviewer) return;
+
+        const isPreviewRoomHealthy = (previewer: RoomPreviewer): boolean =>
+        {
+            if(!previewer || !previewer.isRoomEngineReady) return false;
+            const roomObj = previewer.getRoomPreviewOwnRoomObject();
+            if(!roomObj) return false;
+            const mapData = roomObj.model?.getValue(RoomObjectVariable.ROOM_MAP_DATA);
+            if(!mapData) return false;
+            const vis = roomObj.visualization as any;
+            if(!vis || !vis._data) return false;
+            if(vis._isPlaneSet && (!Array.isArray(vis._planes) || vis._planes.length === 0)) return false;
+            if(Array.isArray(vis._planes) && vis._planes.some((p: any) => p && p._disposed)) return false;
+            return true;
+        };
+
+        if(isPreviewRoomHealthy(roomPreviewer)) return;
+
+        let cancelled = false;
+        let attempts = 0;
+
+        const tryHeal = () =>
+        {
+            if(cancelled) return;
+            attempts++;
+
+            const engine = GetRoomEngine() as any;
+            const loader = engine?._roomContentLoader;
+            const hasRoomAsset = Boolean(loader?.getCollection?.('room'));
+
+            if(hasRoomAsset)
+            {
+                setRoomPreviewer(prevValue =>
+                {
+                    if(prevValue) prevValue.dispose();
+                    return new RoomPreviewer(GetRoomEngine(), ++RoomPreviewer.PREVIEW_COUNTER);
+                });
+                return;
+            }
+
+            if(attempts === 1 && loader && typeof loader.downloadAsset === 'function')
+            {
+                try { loader.downloadAsset('room', engine?._roomManager?.events || engine?.events); } catch (_) {}
+            }
+
+            if(attempts < 15) setTimeout(tryHeal, 300);
+        };
+
+        const timer = setTimeout(tryHeal, 50);
+
+        return () =>
+        {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [ isVisible, currentOffer, roomPreviewer ]);
 
     return { isVisible, setIsVisible, isBusy, pageId, previousPageId, currentType, rootNode, offersToNodes, currentPage, setCurrentPage, currentOffer, setCurrentOffer, activeNodes, searchResult, setSearchResult, frontPageItems, roomPreviewer, navigationHidden, setNavigationHidden, purchaseOptions, setPurchaseOptions, catalogOptions, setCatalogOptions, getNodeById, getNodeByName, activateNode, openPageById, openPageByName, openPageByOfferId, openPageByFurniName, openSearchByName, requestOfferToMover };
 }

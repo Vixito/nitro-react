@@ -201,14 +201,16 @@ export const App: FC<{}> = props =>
                                 roomEngineReady: re?.ready
                             });
 
+                            const hasRoomAsset = Boolean(re?._roomContentLoader?.getCollection?.('room'));
+
                             if (re && re.ready) {
                                 debugLog('RoomEngine ready confirmed natively');
                                 clearInterval(statusPoll);
                                 setPercent(100);
                                 setTimeout(() => setIsReady(true), 150);
-                            } else if (re && furnitureReady && floorCount > 1000 && ticks >= 3) {
-                                // Furnidata is fully downloaded and verified loaded (>1000 items)
-                                debugLog(`Furniture data verified loaded (${floorCount} items). Finalizing RoomEngine initialization.`);
+                            } else if (re && furnitureReady && floorCount > 1000 && ((hasRoomAsset && ticks >= 3) || ticks >= 8)) {
+                                // Furnidata y room.nitro verificados antes de inicializar RoomEngine
+                                debugLog(`Furniture data verified loaded (${floorCount} items, roomAsset=${hasRoomAsset}). Finalizing RoomEngine initialization.`);
                                 re.onRoomEngineInitalized(true);
                                 clearInterval(statusPoll);
                                 setPercent(100);

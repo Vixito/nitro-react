@@ -8696,8 +8696,8 @@ body[data-era="shockwave2006"] {
                     }
 
                     // Botones de compra / regalo dentro de las páginas del catálogo
-                    button,
-                    .btn {
+                    button:not(.catalog-preview-rotate-btn),
+                    .btn:not(.catalog-preview-rotate-btn) {
                         height: 20px !important;
                         padding: 0 10px !important;
                         background: #eeeeee !important;
@@ -9039,6 +9039,8 @@ body[data-era="shockwave2006"] {
             box-shadow: none !important;
             backdrop-filter: none !important;
 
+            button.catalog-preview-rotate-btn,
+            .btn.catalog-preview-rotate-btn,
             .catalog-preview-rotate-btn {
                 display: inline-flex !important;
                 visibility: visible !important;
@@ -9049,6 +9051,7 @@ body[data-era="shockwave2006"] {
                 min-width: 24px !important;
                 min-height: 24px !important;
                 padding: 0 !important;
+                margin: 0 !important;
                 border: 2px solid !important;
                 border-color: #ffffff #5c5950 #5c5950 #ffffff !important;
                 border-radius: 0 !important;
@@ -9057,11 +9060,15 @@ body[data-era="shockwave2006"] {
                 color: #000000 !important;
                 box-shadow: none !important;
                 font-family: 'Volter Bold', 'Volter', Tahoma, monospace, sans-serif !important;
+                line-height: 1 !important;
 
                 svg {
                     display: block !important;
-                    width: 11px !important;
-                    height: 11px !important;
+                    width: 12px !important;
+                    height: 12px !important;
+                    min-width: 12px !important;
+                    min-height: 12px !important;
+                    flex-shrink: 0 !important;
                 }
 
                 &:hover {
