@@ -168,35 +168,40 @@ export const CatalogLayoutRecentPurchasesView: FC<CatalogLayoutProps> = () =>
 
     const gridBoxStyle: CSSProperties = isShockwave
         ? {
-            background: '#d8d2be',
-            border: '2px inset #9a927d',
+            background: '#e2e2e2',
+            border: '1px solid #7a7a7a',
+            boxShadow: 'inset 1px 1px 0 #c8c8c8',
             borderRadius: '2px',
-            minHeight: '145px',
             flex: '1 1 0',
-            overflow: 'hidden',
-            padding: '4px'
+            minHeight: 0,
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            padding: '6px'
         }
         : {
             background: '#d2d1ca',
             border: '1px solid #8a8983',
             boxShadow: 'inset 1px 1px 0 #b8b7b0, 0 1px 0 #ffffff',
             borderRadius: '4px',
-            minHeight: '150px',
             flex: '1 1 0',
-            overflow: 'hidden',
+            minHeight: 0,
+            overflowY: 'auto',
+            overflowX: 'hidden',
             padding: '4px'
         };
 
     const disabledBarStyle: CSSProperties = isShockwave
         ? {
-            background: 'linear-gradient(180deg, #e7e1cd 0%, #cfc8b2 100%)',
-            border: '2px outset #a49c87',
-            borderRadius: '2px',
-            padding: '4px 10px',
-            fontSize: '12px',
+            background: 'linear-gradient(180deg, #f4f4f4 0%, #dcdcdc 100%)',
+            border: '1px solid #000000',
+            boxShadow: 'inset 0 1px 0 #ffffff',
+            borderRadius: '3px',
+            padding: '5px 10px',
+            fontSize: '9px',
             fontWeight: 700,
-            color: '#2b261d',
-            cursor: 'default'
+            color: '#222222',
+            cursor: 'default',
+            flexShrink: 0
         }
         : {
             background: 'linear-gradient(180deg, #dfded7 0%, #c9c8c1 100%)',
@@ -207,17 +212,44 @@ export const CatalogLayoutRecentPurchasesView: FC<CatalogLayoutProps> = () =>
             fontSize: '12px',
             fontWeight: 700,
             color: '#1e1e1c',
-            cursor: 'default'
+            cursor: 'default',
+            flexShrink: 0
         };
 
+    const actionBtnStyle: CSSProperties | undefined = isShockwave
+        ? {
+            background: 'linear-gradient(180deg, #ffffff 0%, #dcdcdc 100%)',
+            border: '1px solid #000000',
+            boxShadow: 'inset 0 1px 0 #ffffff, 0 1px 0 rgba(0, 0, 0, 0.15)',
+            borderRadius: '3px',
+            padding: '5px 12px',
+            fontSize: '9px',
+            fontWeight: 700,
+            color: '#000000',
+            cursor: 'pointer',
+            flexShrink: 0
+        }
+        : undefined;
+
     return (
-        <Column grow gap={ 2 } overflow="hidden" className="h-100 text-black px-1 pb-1">
+        <Column
+            grow
+            gap={ 2 }
+            overflow="hidden"
+            className="h-100 text-black"
+            style={ isShockwave ? { padding: '6px 10px 10px 10px', boxSizing: 'border-box' } : { padding: '0 4px 4px 4px', boxSizing: 'border-box' } }
+        >
             {/* Top preview / supermarket cashier scene */}
             <Flex
                 column
                 center
                 gap={ 1 }
-                style={ { minHeight: '165px', flexShrink: 0 } }
+                style={ {
+                    minHeight: isShockwave ? (selected ? '82px' : '125px') : '155px',
+                    maxHeight: isShockwave ? '135px' : '170px',
+                    flexShrink: 0,
+                    padding: isShockwave ? '4px 0' : '2px 0'
+                } }
                 className="position-relative text-center"
             >
                 { !selected ? (
@@ -225,16 +257,20 @@ export const CatalogLayoutRecentPurchasesView: FC<CatalogLayoutProps> = () =>
                         <img
                             src={ recentPurchasesEmptyImg }
                             alt="Últimas compras"
-                            style={ { maxWidth: '201px', maxHeight: '142px', imageRendering: 'pixelated' } }
+                            style={ {
+                                maxWidth: isShockwave ? '150px' : '201px',
+                                maxHeight: isShockwave ? '106px' : '140px',
+                                imageRendering: 'pixelated'
+                            } }
                         />
-                        <Text small muted style={ { fontSize: '11px' } }>{ summaryText }</Text>
+                        <Text small muted style={ { fontSize: isShockwave ? '9px' : '11px' } }>{ summaryText }</Text>
                     </>
                 ) : (
                     <>
                         <img
                             src={ getIconUrl(selected.itemName) }
                             alt={ selected.catalogName }
-                            style={ { maxWidth: '64px', maxHeight: '64px', imageRendering: 'pixelated' } }
+                            style={ { maxWidth: isShockwave ? '44px' : '64px', maxHeight: isShockwave ? '44px' : '64px', imageRendering: 'pixelated' } }
                         />
                         <Text bold>{ selected.catalogName }</Text>
                         <Text small muted>{ formatPrice(selected) }</Text>
@@ -245,14 +281,20 @@ export const CatalogLayoutRecentPurchasesView: FC<CatalogLayoutProps> = () =>
 
             {/* Middle recessed catalog grid box */}
             <div style={ gridBoxStyle }>
-                { renderGridContent(5) }
+                { renderGridContent(isShockwave ? 7 : 5) }
             </div>
 
             {/* Bottom action button bar */}
             { selected ? (
-                <Button fullWidth variant="success" onClick={ () => handleRebuy(selected) }>
-                    Comprar de nuevo ({ formatPrice(selected) })
-                </Button>
+                isShockwave ? (
+                    <button type="button" className="w-100" style={ actionBtnStyle } onClick={ () => handleRebuy(selected) }>
+                        Comprar de nuevo ({ formatPrice(selected) })
+                    </button>
+                ) : (
+                    <Button fullWidth variant="success" style={ { flexShrink: 0 } } onClick={ () => handleRebuy(selected) }>
+                        Comprar de nuevo ({ formatPrice(selected) })
+                    </Button>
+                )
             ) : (
                 <button type="button" disabled className="w-100" style={ disabledBarStyle }>
                     ¡Selecciona un furni!
