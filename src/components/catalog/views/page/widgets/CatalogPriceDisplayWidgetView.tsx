@@ -3,6 +3,7 @@ import { FaPlus } from 'react-icons/fa';
 import { IPurchasableOffer } from '../../../../../api';
 import { Flex, LayoutCurrencyIcon, Text } from '../../../../../common';
 import { useCatalog } from '../../../../../hooks';
+import { isRoleplayMode } from '../../../../roleplay/RoleplayService';
 
 interface CatalogPriceDisplayWidgetViewProps
 {
@@ -17,6 +18,15 @@ export const CatalogPriceDisplayWidgetView: FC<CatalogPriceDisplayWidgetViewProp
     const { quantity = 1 } = purchaseOptions;
 
     if(!offer) return null;
+
+    if(isRoleplayMode())
+    {
+        return (
+            <Flex alignItems="center" gap={ 1 }>
+                <Text bold style={ { color: '#15803d', fontSize: '11px' } }>Gratis · Staff RP</Text>
+            </Flex>
+        );
+    }
 
     return (
         <>

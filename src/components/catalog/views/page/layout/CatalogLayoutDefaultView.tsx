@@ -4,6 +4,7 @@ import { Column, Flex, Grid, LayoutCurrencyIcon, LayoutImage, Text } from '../..
 import { useCatalog, usePurse } from '../../../../../hooks';
 import { useEraTheme } from '../../../../../hooks/era/useEraTheme';
 import { useIsMobile } from '../../../../../hooks/mobile/useIsMobile';
+import { isRoleplayMode } from '../../../../roleplay/RoleplayService';
 import { CatalogHeaderView } from '../../catalog-header/CatalogHeaderView';
 import { CatalogAddOnBadgeWidgetView } from '../widgets/CatalogAddOnBadgeWidgetView';
 import { CatalogItemGridWidgetView } from '../widgets/CatalogItemGridWidgetView';
@@ -30,6 +31,7 @@ export const CatalogLayoutDefaultView: FC<CatalogLayoutProps> = props =>
     const { getCurrencyAmount = null } = usePurse();
     const { currentEra } = useEraTheme();
     const isMobile = useIsMobile();
+    const isRpClient = isRoleplayMode();
     const previewHeight = currentEra === 'shockwave2006' ? 180 : 140;
 
     if(currentEra === 'flash2012' && !isMobile)
@@ -59,10 +61,18 @@ export const CatalogLayoutDefaultView: FC<CatalogLayoutProps> = props =>
                     { currentOffer && (
                         <>
                             <div className="f12-balance-bar">
-                                <LayoutCurrencyIcon type={ balanceCurrencyType } />
-                                <span className="f12-balance-text">
-                                    { getCurrencyLabel(balanceCurrencyType) }: <strong>{ balanceAmount }</strong>
-                                </span>
+                                { isRpClient ? (
+                                    <span className="f12-balance-text" style={ { color: '#15803d', fontWeight: 700 } }>
+                                        Catálogo Staff RP · Todos los furnis gratis
+                                    </span>
+                                ) : (
+                                    <>
+                                        <LayoutCurrencyIcon type={ balanceCurrencyType } />
+                                        <span className="f12-balance-text">
+                                            { getCurrencyLabel(balanceCurrencyType) }: <strong>{ balanceAmount }</strong>
+                                        </span>
+                                    </>
+                                ) }
                             </div>
                             <div className="f12-preview-box">
                                 { (currentOffer.product.productType !== ProductTypeEnum.BADGE) && (
@@ -84,14 +94,16 @@ export const CatalogLayoutDefaultView: FC<CatalogLayoutProps> = props =>
                                 ) }
                                 { (currentOffer.product.productType === ProductTypeEnum.BADGE) &&
                                     <CatalogAddOnBadgeWidgetView className="scale-2" /> }
-                                { (currentOffer.priceInCredits > 0 || currentOffer.priceInActivityPoints > 0) && (
+                                { (isRpClient || currentOffer.priceInCredits > 0 || currentOffer.priceInActivityPoints > 0) && (
                                     <div
                                         className={ `f12-price-pill ${
-                                            (currentOffer.priceInCredits > 0 && currentOffer.priceInActivityPoints <= 0)
-                                                ? 'is-credits'
-                                                : (currentOffer.priceInCredits <= 0 && currentOffer.activityPointType === 0)
-                                                    ? 'is-duckets'
-                                                    : 'is-diamonds'
+                                            isRpClient
+                                                ? 'is-rp-free'
+                                                : (currentOffer.priceInCredits > 0 && currentOffer.priceInActivityPoints <= 0)
+                                                    ? 'is-credits'
+                                                    : (currentOffer.priceInCredits <= 0 && currentOffer.activityPointType === 0)
+                                                        ? 'is-duckets'
+                                                        : 'is-diamonds'
                                         }` }
                                     >
                                         <CatalogPriceDisplayWidgetView offer={ currentOffer } separator />

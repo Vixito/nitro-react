@@ -74,6 +74,7 @@ const useRoomState = () =>
         roomFilter.red = (r / 255);
         roomFilter.green = (g / 255);
         roomFilter.blue = (b / 255);
+        roomFilter.brightness = 1;
 
         const master = roomMasterRef.current;
         if(master)
@@ -82,6 +83,59 @@ const useRoomState = () =>
             master.filters = isNeutral ? null : [ roomFilter ];
         }
     }
+
+    useEffect(() =>
+    {
+        const onRpRoomLighting = (ev: Event) =>
+        {
+            const detail = (ev as CustomEvent)?.detail;
+            if(!detail) return;
+            const hex = String(detail.lightColor || '#ffffff').replace('#', '');
+            const intensity = Math.max(0, Math.min(100, Number(detail.lightIntensity ?? 0))) / 100;
+            const brightness = Math.max(20, Math.min(100, Number(detail.lightBrightness ?? 100))) / 100;
+            const bgHex = String(detail.bgColor || '#000000').replace('#', '');
+
+            if(roomBackground && /^[0-9a-fA-F]{6}$/.test(bgHex))
+            {
+                roomBackground.tint = parseInt(bgHex, 16);
+            }
+
+            if(roomFilter)
+            {
+                let tr = 255;
+                let tg = 255;
+                let tb = 255;
+                if(/^[0-9a-fA-F]{6}$/.test(hex))
+                {
+                    tr = parseInt(hex.slice(0, 2), 16);
+                    tg = parseInt(hex.slice(2, 4), 16);
+                    tb = parseInt(hex.slice(4, 6), 16);
+                }
+
+                // Blend neutral white (255) toward tint color by intensity, then scale by brightness
+                const r = ((255 * (1 - intensity)) + (tr * intensity)) / 255;
+                const g = ((255 * (1 - intensity)) + (tg * intensity)) / 255;
+                const b = ((255 * (1 - intensity)) + (tb * intensity)) / 255;
+
+                roomFilter.red = r;
+                roomFilter.green = g;
+                roomFilter.blue = b;
+                roomFilter.brightness = brightness;
+
+                const master = roomMasterRef.current;
+                if(master)
+                {
+                    const isNeutral = (intensity <= 0.005 && brightness >= 0.995);
+                    master.filters = isNeutral ? null : [ roomFilter ];
+                }
+            }
+
+            try { GetNitroInstance()?.application?.render(); } catch {}
+        };
+
+        window.addEventListener('habbten-rp-room-lighting', onRpRoomLighting);
+        return () => window.removeEventListener('habbten-rp-room-lighting', onRpRoomLighting);
+    }, [ roomFilter, roomBackground ]);
 
     useUiEvent<RoomWidgetUpdateBackgroundColorPreviewEvent>(RoomWidgetUpdateBackgroundColorPreviewEvent.PREVIEW, event => updateRoomBackgroundColor(event.hue, event.saturation, event.lightness));
 

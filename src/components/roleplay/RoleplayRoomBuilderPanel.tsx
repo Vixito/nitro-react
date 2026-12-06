@@ -1,7 +1,27 @@
-import { FloorHeightMapEvent, GetOccupiedTilesMessageComposer, GetRoomEntryTileMessageComposer, RoomEntryTileMessageEvent, RoomOccupiedTilesMessageEvent, RoomVariableEnum, RoomVisualizationSettingsEvent, UpdateFloorPropertiesMessageComposer, Vector3d } from '@nitrots/nitro-renderer';
+import {
+    FlatControllerAddedEvent,
+    FlatControllerRemovedEvent,
+    FlatControllersEvent,
+    FloorHeightMapEvent,
+    GetOccupiedTilesMessageComposer,
+    GetRoomEntryTileMessageComposer,
+    RemoveAllRightsMessageComposer,
+    RoomEntryTileMessageEvent,
+    RoomObjectVariable,
+    RoomOccupiedTilesMessageEvent,
+    RoomSettingsComposer,
+    RoomSettingsDataEvent,
+    RoomTakeRightsComposer,
+    RoomUsersWithRightsComposer,
+    RoomVariableEnum,
+    RoomVisualizationSettingsEvent,
+    SaveRoomSettingsComposer,
+    UpdateFloorPropertiesMessageComposer,
+    Vector3d
+} from '@nitrots/nitro-renderer';
 import { FC, MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FaCheck, FaTimes, FaUndo } from 'react-icons/fa';
+import { FaCheck, FaDoorOpen, FaTimes, FaUndo } from 'react-icons/fa';
 import toolFloorPlanIcon from '@/assets/images/roleplay/tool-floor-plan.png';
 import toolRoomBuilderIcon from '@/assets/images/roleplay/tool-room-builder.png';
 import toolRoomDimmerIcon from '@/assets/images/roleplay/tool-room-dimmer.png';
@@ -9,165 +29,215 @@ import toolRoomSettingsIcon from '@/assets/images/roleplay/tool-room-settings.pn
 import toolWallDecorIcon from '@/assets/images/roleplay/tool-wall-decor.png';
 import toolWallsFloorsIcon from '@/assets/images/roleplay/tool-walls-floors.png';
 import toolWindowBgIcon from '@/assets/images/roleplay/tool-window-bg.png';
-import { GetNitroInstance, GetRoomEngine, GetRoomSession, SendMessageComposer } from '../../api';
-import { useMessageEvent } from '../../hooks';
+import {
+    attemptItemPlacement,
+    CreateLinkEvent,
+    GetNitroInstance,
+    GetRoomEngine,
+    GetRoomSession,
+    GetSessionDataManager,
+    SendMessageComposer
+} from '../../api';
+import { useInventoryFurni, useMessageEvent } from '../../hooks';
 import { convertNumbersForSaving, convertSettingToNumber } from '../floorplan-editor/common/Utils';
 
 export type BuilderToolTab = null | 'settings' | 'lighting' | 'window' | 'walls' | 'decor' | 'floorplan';
-type WallsSubTab = 'walls' | 'floors' | 'molding' | 'roof';
-type FloorToolMode = 'add' | 'remove';
+type WallsSubTab = 'walls' | 'floors';
+type FloorToolMode = 'add' | 'remove' | 'door';
 
-interface RoomStyleConfig
+interface RoomBuilderStyle
 {
-    roomName: string;
-    roomBlocking: boolean;
     lightColor: string;
     lightIntensity: number;
     lightBrightness: number;
-    windowBg: string;
-    separateWalls: boolean;
+    bgColor: string;
+    paperFloor: string;
+    paperWall: string;
+    paperLandscape: string;
     hideWalls: boolean;
-    cornerAcross: number;
-    cornerDepth: number;
-    hideLeftWall: boolean;
-    hideRightWall: boolean;
-    leftLength: number;
-    rightLength: number;
-    leftSideWall: boolean;
-    rightSideWall: boolean;
-    wallFinish: string;
-    wallShape: string;
-    wallColor: string;
-    wallEdgeColor: string;
-    wallThickness: number;
+    thicknessWall: number;
+    thicknessFloor: number;
     wallHeight: number;
-    floorFinish: string;
-    floorPrimary: string;
-    floorSecondary: string;
-    floorThickness: number;
-    floorPatternSize: number;
-    floorDirection: string;
-    floorPlankWidth: number;
-    moldingBaseboard: boolean;
-    moldingWainscoting: boolean;
-    moldingCrown: boolean;
-    moldingChairRail: boolean;
-    moldingFloorBorder: boolean;
-    roofLeftWall: boolean;
-    roofRightWall: boolean;
-    roofAutoFill: boolean;
-    wallDecorName: string;
-    wallDecorSize: number;
 }
 
-const DEFAULT_ROOM_STYLE: RoomStyleConfig = {
-    roomName: '',
-    roomBlocking: false,
-    lightColor: '#ffc47d',
+interface RealRoomSettings
+{
+    roomId: number;
+    roomName: string;
+    roomDescription: string;
+    categoryId: number;
+    maxUsers: number;
+    tags: string[];
+    tradeState: number;
+    allowWalkthrough: boolean;
+    lockState: number;
+    allowPets: boolean;
+    allowPetsEat: boolean;
+    hideWalls: boolean;
+    wallThickness: number;
+    floorThickness: number;
+    chatMode: number;
+    chatWeight: number;
+    chatSpeed: number;
+    chatDistance: number;
+    chatProtection: number;
+    allowMute: number;
+    allowKick: number;
+    allowBan: number;
+}
+
+const DEFAULT_STYLE: RoomBuilderStyle = {
+    lightColor: '#ffffff',
     lightIntensity: 0,
     lightBrightness: 100,
-    windowBg: 'Habbten · Cielo por defecto',
-    separateWalls: false,
+    bgColor: '#000000',
+    paperFloor: '0.0',
+    paperWall: '0.0',
+    paperLandscape: '0.0',
     hideWalls: false,
-    cornerAcross: 0,
-    cornerDepth: 0,
-    hideLeftWall: false,
-    hideRightWall: false,
-    leftLength: 6,
-    rightLength: 6,
-    leftSideWall: false,
-    rightSideWall: false,
-    wallFinish: 'Color sólido',
-    wallShape: 'Plano',
-    wallColor: '#d2ceca',
-    wallEdgeColor: '#93908d',
-    wallThickness: 4,
-    wallHeight: 100,
-    floorFinish: 'Suelo de madera',
-    floorPrimary: '#c6aa93',
-    floorSecondary: '#cdb19a',
-    floorThickness: 13,
-    floorPatternSize: 100,
-    floorDirection: '0 grados',
-    floorPlankWidth: 100,
-    moldingBaseboard: false,
-    moldingWainscoting: false,
-    moldingCrown: false,
-    moldingChairRail: false,
-    moldingFloorBorder: false,
-    roofLeftWall: false,
-    roofRightWall: false,
-    roofAutoFill: false,
-    wallDecorName: 'Logo Slice & Co.',
-    wallDecorSize: 5
+    thicknessWall: 0,
+    thicknessFloor: 0,
+    wallHeight: -1
 };
 
-const WINDOW_BG_GROUPS: Array<{ group: string; options: string[] }> = [
-    { group: 'Habbten · Cielo por defecto', options: [ 'Habbten · Cielo por defecto' ] },
-    { group: 'Habbten · Ciudad', options: [ 1, 2, 3, 4, 5, 6, 7 ].map(n => `Habbten · Ciudad ${ n }`) },
-    { group: 'Habbten · Costa', options: [ 1, 2, 3, 4, 5, 6, 7 ].map(n => `Habbten · Costa ${ n }`) },
-    { group: 'Habbten · Cima de montaña', options: [ 1, 2, 3, 4, 5, 6, 7 ].map(n => `Habbten · Cima de montaña ${ n }`) },
-    { group: 'Habbten · Bosque', options: [ 1, 2, 3, 4, 5, 6, 7 ].map(n => `Habbten · Bosque ${ n }`) },
-    { group: 'Habbten · Nubes blancas', options: [ 1, 2, 3, 4, 5, 6, 7 ].map(n => `Habbten · Nubes blancas ${ n }`) },
-    { group: 'Habbten · Nubes oscuras', options: [ 1, 2, 3, 4, 5, 6, 7 ].map(n => `Habbten · Nubes oscuras ${ n }`) },
-    { group: 'Habbten · Alhambra', options: [ 1, 2, 3, 4, 5, 6, 7 ].map(n => `Habbten · Alhambra ${ n }`) },
-    { group: 'Habbten · Colinas lunares', options: [ 1, 2, 3, 4, 5, 6, 7 ].map(n => `Habbten · Colinas lunares ${ n }`) },
-    { group: 'Habbten · Árabe', options: [ 1, 2, 3, 4, 5, 6, 7 ].map(n => `Habbten · Árabe ${ n }`) },
-    { group: 'Habbten · Bajo el agua', options: [ 1, 2, 3, 4, 5, 6, 7 ].map(n => `Habbten · Bajo el agua ${ n }`) },
-    { group: 'Habbten · Audiencia', options: [ 1, 2, 3, 4, 5, 6, 7 ].map(n => `Habbten · Audiencia ${ n }`) },
-    { group: 'Habbten · Clásico', options: [ 1, 2, 3, 4, 5, 6, 7 ].map(n => `Habbten · Clásico ${ n }`) }
-];
-
-const FLOOR_FINISHES = [
-    'Color sólido',
-    'Suelo de madera',
-    'Tablones rústicos',
-    'Tatami',
-    'Baldosas bicolor',
-    'Alfombra',
-    'Mármol',
-    'Senderos de jardín'
-];
-
-const WALL_FINISHES = [
-    'Color sólido',
-    'Ladrillo',
-    'Piedra rústica',
-    'Cabaña de madera',
-    'Azulejos',
-    'Papel tapiz a rayas',
-    'Paneles de pared'
-];
-
-const WALL_DECORS = [
-    'Logo Slice & Co.',
-    'Logo Habbten RP',
-    'Cartel Comisaría HPD',
-    'Neón Ciudad Nocturna',
-    'Espejo Urbano'
-];
-
-function loadRoomStyle(roomId: number, fallbackName: string): RoomStyleConfig
-{
-    try
+const LANDSCAPE_GROUPS: Array<{ group: string; options: Array<{ id: string; label: string }> }> = [
+    { group: 'Por defecto', options: [ { id: '0.0', label: 'Sin paisaje (Cielo por defecto)' } ] },
     {
-        const raw = localStorage.getItem(`habbten_rp_room_style_${ roomId }`);
-        if(raw)
-        {
-            return { ...DEFAULT_ROOM_STYLE, roomName: fallbackName, ...JSON.parse(raw) };
-        }
-    }
-    catch (_) {}
-    return { ...DEFAULT_ROOM_STYLE, roomName: fallbackName };
-}
-
-function saveRoomStyle(roomId: number, cfg: RoomStyleConfig): void
-{
-    try
+        group: 'Ciudad y Cielo',
+        options: [
+            { id: '1.1', label: 'Ciudad 1 (Día)' },
+            { id: '1.2', label: 'Ciudad 2 (Nubes)' },
+            { id: '1.3', label: 'Ciudad 3 (Atardecer)' },
+            { id: '1.4', label: 'Ciudad 4 (Noche)' },
+            { id: '1.5', label: 'Ciudad 5 (Horizonte)' },
+            { id: '1.6', label: 'Ciudad 6 (Cielo claro)' },
+            { id: '1.7', label: 'Ciudad 7 (Cielo azul)' },
+            { id: '1.8', label: 'Ciudad 8 (Nubes blancas)' },
+            { id: '1.9', label: 'Ciudad 9 (Nublado)' },
+            { id: '1.10', label: 'Ciudad 10 (Noche estrellada)' },
+            { id: '1.11', label: 'Ciudad 11 (Urbano nocturno)' }
+        ]
+    },
     {
-        localStorage.setItem(`habbten_rp_room_style_${ roomId }`, JSON.stringify(cfg));
+        group: 'Costa y Playa',
+        options: [
+            { id: '2.1', label: 'Costa 1' },
+            { id: '2.3', label: 'Costa 2' },
+            { id: '2.4', label: 'Costa 3' },
+            { id: '2.5', label: 'Costa 4' },
+            { id: '2.6', label: 'Costa 5' },
+            { id: '2.7', label: 'Costa 6' }
+        ]
+    },
+    {
+        group: 'Montaña y Bosque',
+        options: [
+            { id: '3.1', label: 'Montaña 1' },
+            { id: '3.3', label: 'Montaña 2' },
+            { id: '3.4', label: 'Montaña 3' },
+            { id: '3.5', label: 'Bosque 1' },
+            { id: '3.6', label: 'Bosque 2' },
+            { id: '3.7', label: 'Bosque 3' }
+        ]
+    },
+    {
+        group: 'Alhambra y Atardecer',
+        options: [
+            { id: '4.1', label: 'Alhambra 1' },
+            { id: '4.3', label: 'Alhambra 2' },
+            { id: '4.4', label: 'Alhambra 3' },
+            { id: '4.5', label: 'Alhambra 4' },
+            { id: '4.6', label: 'Alhambra 5' },
+            { id: '4.7', label: 'Alhambra 6' }
+        ]
+    },
+    {
+        group: 'Clásicos y Especiales',
+        options: [
+            { id: '5.1', label: 'Paisaje 5.1' },
+            { id: '5.3', label: 'Paisaje 5.3' },
+            { id: '5.5', label: 'Paisaje 5.5' },
+            { id: '6.1', label: 'Paisaje 6.1' },
+            { id: '6.4', label: 'Paisaje 6.4' },
+            { id: '7.1', label: 'Paisaje 7.1' },
+            { id: '7.4', label: 'Paisaje 7.4' },
+            { id: '7.7', label: 'Paisaje 7.7' }
+        ]
     }
-    catch (_) {}
+];
+
+const WALLPAPER_OPTIONS: Array<{ id: string; label: string }> = [
+    { id: '0.0', label: 'Pared clásica por defecto' },
+    { id: '101', label: 'Liso claro (#101)' },
+    { id: '102', label: 'Beige cálido (#102)' },
+    { id: '103', label: 'Gris urbano (#103)' },
+    { id: '104', label: 'Celeste suave (#104)' },
+    { id: '105', label: 'Verde menta (#105)' },
+    { id: '106', label: 'Amarillo crema (#106)' },
+    { id: '107', label: 'Rosa pastel (#107)' },
+    { id: '108', label: 'Azul marino (#108)' },
+    { id: '109', label: 'Rojo ladrillo (#109)' },
+    { id: '110', label: 'Gris oscuro (#110)' },
+    { id: '201', label: 'Rayas clásicas (#201)' },
+    { id: '202', label: 'Rayas elegantes (#202)' },
+    { id: '203', label: 'Rayas azules (#203)' },
+    { id: '204', label: 'Rayas verdes (#204)' },
+    { id: '205', label: 'Rayas oscuras (#205)' },
+    { id: '301', label: 'Ladrillo visto (#301)' },
+    { id: '302', label: 'Piedra rústica (#302)' },
+    { id: '303', label: 'Madera cálida (#303)' },
+    { id: '304', label: 'Panel industrial (#304)' },
+    { id: '401', label: 'Azulejo blanco (#401)' },
+    { id: '402', label: 'Azulejo hospital (#402)' },
+    { id: '403', label: 'Azulejo cocina (#403)' },
+    { id: '501', label: 'Muro urbano (#501)' },
+    { id: '502', label: 'Concreto gris (#502)' },
+    { id: '1001', label: 'Acabado moderno 1 (#1001)' },
+    { id: '1002', label: 'Acabado moderno 2 (#1002)' },
+    { id: '1003', label: 'Acabado moderno 3 (#1003)' },
+    { id: '1004', label: 'Acabado moderno 4 (#1004)' },
+    { id: '1005', label: 'Acabado moderno 5 (#1005)' }
+];
+
+const FLOOR_OPTIONS: Array<{ id: string; label: string }> = [
+    { id: '0.0', label: 'Suelo clásico por defecto' },
+    { id: '101', label: 'Baldosas beige (#101)' },
+    { id: '102', label: 'Baldosas gris (#102)' },
+    { id: '103', label: 'Baldosas blancas (#103)' },
+    { id: '104', label: 'Baldosas oscuras (#104)' },
+    { id: '105', label: 'Baldosas azul (#105)' },
+    { id: '106', label: 'Baldosas madera (#106)' },
+    { id: '201', label: 'Madera clara (#201)' },
+    { id: '202', label: 'Madera roble (#202)' },
+    { id: '203', label: 'Madera oscura (#203)' },
+    { id: '204', label: 'Parquet elegante (#204)' },
+    { id: '301', label: 'Alfombra roja (#301)' },
+    { id: '302', label: 'Alfombra azul (#302)' },
+    { id: '303', label: 'Alfombra verde (#303)' },
+    { id: '304', label: 'Alfombra gris (#304)' },
+    { id: '401', label: 'Asfalto urbano (#401)' },
+    { id: '402', label: 'Adoquín plaza (#402)' },
+    { id: '403', label: 'Piedra exterior (#403)' },
+    { id: '404', label: 'Mármol blanco (#404)' },
+    { id: '501', label: 'Césped parque (#501)' },
+    { id: '502', label: 'Arena playa (#502)' },
+    { id: '503', label: 'Cemento taller (#503)' },
+    { id: '601', label: 'Diseño especial 1 (#601)' },
+    { id: '602', label: 'Diseño especial 2 (#602)' },
+    { id: '604', label: 'Diseño especial 3 (#604)' },
+    { id: '605', label: 'Diseño especial 4 (#605)' }
+];
+
+const THICKNESS_OPTIONS = [
+    { value: -2, label: 'Muy fino' },
+    { value: -1, label: 'Fino' },
+    { value: 0, label: 'Normal' },
+    { value: 1, label: 'Grueso' }
+];
+
+function dispatchRoomLighting(style: Pick<RoomBuilderStyle, 'lightColor' | 'lightIntensity' | 'lightBrightness' | 'bgColor'>): void
+{
+    window.dispatchEvent(new CustomEvent('habbten-rp-room-lighting', { detail: style }));
 }
 
 function parseTilemapToMap(tilemapStr: string): Map<string, string>
@@ -247,12 +317,29 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
     const [ wallsSubTab, setWallsSubTab ] = useState<WallsSubTab>('walls');
     const [ selectedRightUid, setSelectedRightUid ] = useState<string>('');
     const [ grantedRights, setGrantedRights ] = useState<Array<{ id: number; name: string }>>([]);
-    const [ decorPlaced, setDecorPlaced ] = useState<boolean>(false);
+    const [ saving, setSaving ] = useState<boolean>(false);
+    const [ selectedWallItemId, setSelectedWallItemId ] = useState<string>('');
 
-    // Estado del Editor de plano en sala (estilo HabboRP)
+    // Ajustes reales de la sala (sincronizados con Arcturus)
+    const [ roomSettings, setRoomSettings ] = useState<RealRoomSettings | null>(null);
+    const [ roomNameDraft, setRoomNameDraft ] = useState<string>(currentRoomName);
+    const [ doorModeDraft, setDoorModeDraft ] = useState<number>(0);
+    const [ walkthroughDraft, setWalkthroughDraft ] = useState<boolean>(true);
+    const [ maxUsersDraft, setMaxUsersDraft ] = useState<number>(50);
+
+    // Estilo real de la sala (iluminación WebGL + wallpaper/floor/landscape/grosores)
+    const [ styleCfg, setStyleCfg ] = useState<RoomBuilderStyle>(DEFAULT_STYLE);
+    const savedStyleRef = useRef<RoomBuilderStyle>(DEFAULT_STYLE);
+
+    // Estado del Editor de plano en sala
     const [ floorTool, setFloorTool ] = useState<FloorToolMode>('add');
+    const [ tileHeightChar, setTileHeightChar ] = useState<string>('0');
     const [ baseTilemapStr, setBaseTilemapStr ] = useState<string>(() => (window as any)?.__habbtenFloorplanCache?.tilemap || '');
-    const [ floorWallHeight, setFloorWallHeight ] = useState<number>(() => (window as any)?.__habbtenFloorplanCache?.wallHeight ?? -1);
+    const [ rawWallHeight, setRawWallHeight ] = useState<number>(() =>
+    {
+        const cached = (window as any)?.__habbtenFloorplanCache?.wallHeight;
+        return typeof cached === 'number' ? cached : -1;
+    });
     const [ floorThickWall, setFloorThickWall ] = useState<number>(() => (window as any)?.__habbtenFloorplanCache?.thicknessWall ?? 1);
     const [ floorThickFloor, setFloorThickFloor ] = useState<number>(() => (window as any)?.__habbtenFloorplanCache?.thicknessFloor ?? 1);
     const [ doorPos, setDoorPos ] = useState<{ x: number; y: number; dir: number }>({ x: 0, y: 0, dir: 2 });
@@ -269,22 +356,187 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
     const panningRef = useRef<{ active: boolean; lastX: number; lastY: number }>({ active: false, lastX: 0, lastY: 0 });
     const floorToolRef = useRef<FloorToolMode>('add');
     floorToolRef.current = floorTool;
+    const tileHeightRef = useRef<string>('0');
+    tileHeightRef.current = tileHeightChar;
+    const doorPosRef = useRef<{ x: number; y: number; dir: number }>(doorPos);
+    doorPosRef.current = doorPos;
+
+    const { groupItems = [], activate: activateInventory } = useInventoryFurni();
+    const wallInventoryItems = useMemo(() => (groupItems || []).filter(g => g && g.isWallItem && g.getTotalCount() > 0), [ groupItems ]);
 
     const roomId = GetRoomSession()?.roomId || GetRoomEngine()?.activeRoomId || 0;
-    const [ cfg, setCfg ] = useState<RoomStyleConfig>(() => loadRoomStyle(roomId, currentRoomName));
+
+    // Silenciar el modal clásico de RoomSettings mientras el panel RP está abierto
+    useEffect(() =>
+    {
+        (window as any).__habbtenRpBuilderOpen = (activeTab !== null);
+        return () =>
+        {
+            (window as any).__habbtenRpBuilderOpen = false;
+        };
+    }, [ activeTab ]);
+
+    // Cargar estilo guardado del servidor al entrar a cualquier sala RP y aplicarlo en vivo
+    const loadServerRoomStyle = useCallback(async (targetRoomId: number) =>
+    {
+        if(!targetRoomId || targetRoomId <= 0) return;
+        try
+        {
+            const res = await fetch(`/api/rp/room-style/${ targetRoomId }`, { credentials: 'include' });
+            const json = await res.json();
+            if(json?.success && json.style)
+            {
+                const next: RoomBuilderStyle = {
+                    lightColor: json.style.lightColor || '#ffffff',
+                    lightIntensity: Number(json.style.lightIntensity ?? 0),
+                    lightBrightness: Number(json.style.lightBrightness ?? 100),
+                    bgColor: json.style.bgColor || '#000000',
+                    paperFloor: String(json.style.paperFloor || '0.0'),
+                    paperWall: String(json.style.paperWall || '0.0'),
+                    paperLandscape: String(json.style.paperLandscape || '0.0'),
+                    hideWalls: Boolean(json.style.hideWalls),
+                    thicknessWall: Number(json.style.thicknessWall ?? 0),
+                    thicknessFloor: Number(json.style.thicknessFloor ?? 0),
+                    wallHeight: Number(json.style.wallHeight ?? -1)
+                };
+                savedStyleRef.current = next;
+                setStyleCfg(next);
+                dispatchRoomLighting(next);
+                if(json.style.roomName) setRoomNameDraft(json.style.roomName);
+            }
+        }
+        catch (_) {}
+    }, []);
 
     useEffect(() =>
     {
-        setCfg(loadRoomStyle(roomId, currentRoomName));
+        setRoomNameDraft(currentRoomName);
         if(activeTab === 'floorplan') setActiveTab(null);
-    }, [ roomId, currentRoomName ]);
+        if(roomId > 0)
+        {
+            loadServerRoomStyle(roomId);
+        }
+        else
+        {
+            dispatchRoomLighting(DEFAULT_STYLE);
+        }
+    }, [ roomId, currentRoomName, loadServerRoomStyle ]);
+
+    // Escuchar actualizaciones de estilo de sala enviadas por otros usuarios en tiempo real (via SSE -> custom event)
+    useEffect(() =>
+    {
+        const onRemoteStyle = (ev: Event) =>
+        {
+            const st = (ev as CustomEvent)?.detail;
+            if(!st || Number(st.roomId) !== Number(roomId)) return;
+            const next: RoomBuilderStyle = {
+                lightColor: st.lightColor || '#ffffff',
+                lightIntensity: Number(st.lightIntensity ?? 0),
+                lightBrightness: Number(st.lightBrightness ?? 100),
+                bgColor: st.bgColor || '#000000',
+                paperFloor: String(st.paperFloor || '0.0'),
+                paperWall: String(st.paperWall || '0.0'),
+                paperLandscape: String(st.paperLandscape || '0.0'),
+                hideWalls: Boolean(st.hideWalls),
+                thicknessWall: Number(st.thicknessWall ?? 0),
+                thicknessFloor: Number(st.thicknessFloor ?? 0),
+                wallHeight: Number(st.wallHeight ?? -1)
+            };
+            savedStyleRef.current = next;
+            setStyleCfg(next);
+            dispatchRoomLighting(next);
+        };
+        window.addEventListener('habbten-rp-remote-room-style', onRemoteStyle);
+        return () => window.removeEventListener('habbten-rp-remote-room-style', onRemoteStyle);
+    }, [ roomId ]);
+
+    // Al abrir 'settings', pedir ajustes reales y lista de permisos a Arcturus
+    useEffect(() =>
+    {
+        if(activeTab === 'settings' && roomId > 0)
+        {
+            (window as any).__habbtenRpBuilderOpen = true;
+            try
+            {
+                SendMessageComposer(new RoomSettingsComposer(roomId));
+                SendMessageComposer(new RoomUsersWithRightsComposer(roomId));
+            }
+            catch (_) {}
+        }
+        if(activeTab === 'decor' && activateInventory && wallInventoryItems.length === 0)
+        {
+            try { activateInventory(); } catch (_) {}
+        }
+    }, [ activeTab, roomId, activateInventory ]);
+
+    // Escuchar ajustes reales de sala
+    useMessageEvent<RoomSettingsDataEvent>(RoomSettingsDataEvent, event =>
+    {
+        const data = event.getParser()?.data;
+        if(!data || data.roomId !== roomId) return;
+        const parsed: RealRoomSettings = {
+            roomId: data.roomId,
+            roomName: data.name,
+            roomDescription: data.description,
+            categoryId: data.categoryId,
+            maxUsers: data.maximumVisitorsLimit,
+            tags: data.tags || [],
+            tradeState: data.tradeMode,
+            allowWalkthrough: data.allowWalkThrough,
+            lockState: data.doorMode,
+            allowPets: data.allowPets,
+            allowPetsEat: data.allowFoodConsume,
+            hideWalls: data.hideWalls,
+            wallThickness: data.wallThickness,
+            floorThickness: data.floorThickness,
+            chatMode: data.chatSettings?.mode ?? 0,
+            chatWeight: data.chatSettings?.weight ?? 1,
+            chatSpeed: data.chatSettings?.speed ?? 1,
+            chatDistance: data.chatSettings?.distance ?? 50,
+            chatProtection: data.chatSettings?.protection ?? 1,
+            allowMute: data.roomModerationSettings?.allowMute ?? 0,
+            allowKick: data.roomModerationSettings?.allowKick ?? 0,
+            allowBan: data.roomModerationSettings?.allowBan ?? 0
+        };
+        setRoomSettings(parsed);
+        setRoomNameDraft(parsed.roomName);
+        setDoorModeDraft(parsed.lockState);
+        setWalkthroughDraft(parsed.allowWalkthrough);
+        setMaxUsersDraft(parsed.maxUsers);
+    });
+
+    // Escuchar permisos reales de sala
+    useMessageEvent<FlatControllersEvent>(FlatControllersEvent, event =>
+    {
+        const parser = event.getParser();
+        if(!parser || parser.roomId !== roomId) return;
+        const next: Array<{ id: number; name: string }> = [];
+        parser.users.forEach((name, id) => next.push({ id, name }));
+        setGrantedRights(next);
+    });
+
+    useMessageEvent<FlatControllerAddedEvent>(FlatControllerAddedEvent, event =>
+    {
+        const parser = event.getParser();
+        if(!parser || parser.roomId !== roomId) return;
+        setGrantedRights(prev => prev.some(u => u.id === parser.data.userId)
+            ? prev
+            : [ ...prev, { id: parser.data.userId, name: parser.data.userName } ]);
+    });
+
+    useMessageEvent<FlatControllerRemovedEvent>(FlatControllerRemovedEvent, event =>
+    {
+        const parser = event.getParser();
+        if(!parser || parser.roomId !== roomId) return;
+        setGrantedRights(prev => prev.filter(u => u.id !== parser.userId));
+    });
 
     // Escuchar paquetes del plano de la sala en tiempo real
     useMessageEvent<FloorHeightMapEvent>(FloorHeightMapEvent, event =>
     {
         const parser = event.getParser();
         setBaseTilemapStr(parser.model);
-        setFloorWallHeight(parser.wallHeight + 1);
+        setRawWallHeight(parser.wallHeight);
     });
 
     useMessageEvent<RoomVisualizationSettingsEvent>(RoomVisualizationSettingsEvent, event =>
@@ -343,7 +595,7 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
             }
         }
 
-        if(cached.wallHeight !== undefined && floorWallHeight === -1) setFloorWallHeight(cached.wallHeight);
+        if(typeof cached.wallHeight === 'number' && rawWallHeight === -1) setRawWallHeight(cached.wallHeight);
         if(cached.thicknessFloor !== undefined) setFloorThickFloor(cached.thicknessFloor);
         if(cached.thicknessWall !== undefined) setFloorThickWall(cached.thicknessWall);
 
@@ -358,7 +610,7 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
             SendMessageComposer(new GetOccupiedTilesMessageComposer());
         }
         catch (_) {}
-    }, [ baseTilemapStr, floorWallHeight, roomId ]);
+    }, [ baseTilemapStr, rawWallHeight, roomId ]);
 
     // Render loop del grid isométrico en sala mientras activeTab === 'floorplan'
     useEffect(() =>
@@ -399,25 +651,17 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                     {
                         const { toScreen, screenToTile } = proj;
 
-                        // Determinar rango visible de tiles en pantalla
                         const corners = [
                             screenToTile(0, 0),
                             screenToTile(w, 0),
                             screenToTile(0, h),
                             screenToTile(w, h)
                         ];
-                        let minX = Math.min(...corners.map(c => c[0])) - 2;
-                        let maxX = Math.max(...corners.map(c => c[0])) + 2;
-                        let minY = Math.min(...corners.map(c => c[1])) - 2;
-                        let maxY = Math.max(...corners.map(c => c[1])) + 2;
+                        let minX = Math.max(-16, Math.min(...corners.map(c => c[0])) - 2);
+                        let maxX = Math.min(64, Math.max(...corners.map(c => c[0])) + 2);
+                        let minY = Math.max(-16, Math.min(...corners.map(c => c[1])) - 2);
+                        let maxY = Math.min(64, Math.max(...corners.map(c => c[1])) + 2);
 
-                        // Limitar al máximo razonable de plano Habbo para mantener 60fps fluidos
-                        minX = Math.max(-16, minX);
-                        maxX = Math.min(64, maxX);
-                        minY = Math.max(-16, minY);
-                        maxY = Math.min(64, maxY);
-
-                        // 1. Cuadrícula isométrica bien visible sobre toda la vista (estilo HabboRP)
                         ctx.strokeStyle = 'rgba(226, 232, 240, 0.22)';
                         ctx.lineWidth = 1;
                         ctx.beginPath();
@@ -425,49 +669,13 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                         {
                             const p1 = toScreen(x - 0.5, minY - 0.5, 0);
                             const p2 = toScreen(x - 0.5, maxY + 0.5, 0);
-                            if(p1 && p2)
-                            {
-                                ctx.moveTo(p1[0], p1[1]);
-                                ctx.lineTo(p2[0], p2[1]);
-                            }
+                            if(p1 && p2) { ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); }
                         }
                         for(let y = minY; y <= maxY + 1; y++)
                         {
                             const p1 = toScreen(minX - 0.5, y - 0.5, 0);
                             const p2 = toScreen(maxX + 0.5, y - 0.5, 0);
-                            if(p1 && p2)
-                            {
-                                ctx.moveTo(p1[0], p1[1]);
-                                ctx.lineTo(p2[0], p2[1]);
-                            }
-                        }
-                        ctx.stroke();
-
-                        // Líneas guía sutiles cada 4 baldosas para orientar mejor la cuadrícula
-                        ctx.strokeStyle = 'rgba(226, 232, 240, 0.34)';
-                        ctx.lineWidth = 1;
-                        ctx.beginPath();
-                        for(let x = minX; x <= maxX + 1; x++)
-                        {
-                            if(x % 4 !== 0) continue;
-                            const p1 = toScreen(x - 0.5, minY - 0.5, 0);
-                            const p2 = toScreen(x - 0.5, maxY + 0.5, 0);
-                            if(p1 && p2)
-                            {
-                                ctx.moveTo(p1[0], p1[1]);
-                                ctx.lineTo(p2[0], p2[1]);
-                            }
-                        }
-                        for(let y = minY; y <= maxY + 1; y++)
-                        {
-                            if(y % 4 !== 0) continue;
-                            const p1 = toScreen(minX - 0.5, y - 0.5, 0);
-                            const p2 = toScreen(maxX + 0.5, y - 0.5, 0);
-                            if(p1 && p2)
-                            {
-                                ctx.moveTo(p1[0], p1[1]);
-                                ctx.lineTo(p2[0], p2[1]);
-                            }
+                            if(p1 && p2) { ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); }
                         }
                         ctx.stroke();
 
@@ -486,17 +694,8 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                             ctx.lineTo(pLeft[0], pLeft[1]);
                             ctx.closePath();
 
-                            if(fill)
-                            {
-                                ctx.fillStyle = fill;
-                                ctx.fill();
-                            }
-                            if(stroke)
-                            {
-                                ctx.strokeStyle = stroke;
-                                ctx.lineWidth = lineWidth;
-                                ctx.stroke();
-                            }
+                            if(fill) { ctx.fillStyle = fill; ctx.fill(); }
+                            if(stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
                             if(withX)
                             {
                                 ctx.beginPath();
@@ -510,13 +709,12 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                             }
                         };
 
-                        // 2. Baldosas añadidas (azul/verde) y eliminadas (rojo) en borrador
                         const base = baseTilesRef.current;
                         const draft = draftTilesRef.current;
 
-                        draft.forEach((_, key) =>
+                        draft.forEach((hCh, key) =>
                         {
-                            if(!base.has(key))
+                            if(!base.has(key) || base.get(key) !== hCh)
                             {
                                 const [ tx, ty ] = key.split(',').map(Number);
                                 drawDiamond(tx, ty, 'rgba(34, 197, 94, 0.34)', 'rgba(134, 239, 172, 0.92)', 1.5);
@@ -532,18 +730,28 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                             }
                         });
 
-                        // 3. Baldosa bajo el cursor (rombo azul exacto a la captura de HabboRP en modo añadir, rojo en modo borrar)
+                        // Marcar baldosa de la puerta en dorado
+                        const curDoor = doorPosRef.current;
+                        if(draft.has(`${ curDoor.x },${ curDoor.y }`))
+                        {
+                            drawDiamond(curDoor.x, curDoor.y, 'rgba(250, 204, 21, 0.45)', 'rgba(254, 240, 138, 0.98)', 2);
+                        }
+
                         const hov = hoverTileRef.current;
                         if(hov)
                         {
-                            const isAdd = floorToolRef.current === 'add';
-                            drawDiamond(
-                                hov[0],
-                                hov[1],
-                                isAdd ? 'rgba(96, 165, 250, 0.42)' : 'rgba(239, 68, 68, 0.42)',
-                                isAdd ? 'rgba(226, 232, 240, 0.95)' : 'rgba(254, 202, 202, 0.95)',
-                                1.6
-                            );
+                            const mode = floorToolRef.current;
+                            const fill = mode === 'add'
+                                ? 'rgba(96, 165, 250, 0.42)'
+                                : mode === 'door'
+                                    ? 'rgba(250, 204, 21, 0.5)'
+                                    : 'rgba(239, 68, 68, 0.42)';
+                            const stroke = mode === 'add'
+                                ? 'rgba(226, 232, 240, 0.95)'
+                                : mode === 'door'
+                                    ? 'rgba(254, 240, 138, 1)'
+                                    : 'rgba(254, 202, 202, 0.95)';
+                            drawDiamond(hov[0], hov[1], fill, stroke, 1.6);
                         }
                     }
                 }
@@ -565,21 +773,34 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
         const key = `${ tx },${ ty }`;
         const draft = draftTilesRef.current;
 
+        if(floorToolRef.current === 'door')
+        {
+            if(!draft.has(key))
+            {
+                onToast('warn', 'La puerta debe ir sobre una baldosa existente.');
+                return;
+            }
+            setDoorPos(prev => ({ ...prev, x: tx, y: ty }));
+            onToast('ok', `Puerta movida a (${ tx }, ${ ty }). Guarda para aplicar.`);
+            return;
+        }
+
         if(floorToolRef.current === 'add')
         {
-            if(draft.has(key)) return;
+            const targetHeight = tileHeightRef.current || '0';
+            if(draft.get(key) === targetHeight) return;
             if(!strokePushedRef.current)
             {
                 historyRef.current.push(new Map(draft));
                 strokePushedRef.current = true;
                 setUndoDepth(historyRef.current.length);
             }
-            draft.set(key, '0');
+            draft.set(key, targetHeight);
         }
         else
         {
             if(!draft.has(key)) return;
-            if(tx === doorPos.x && ty === doorPos.y)
+            if(tx === doorPosRef.current.x && ty === doorPosRef.current.y)
             {
                 if(!strokePushedRef.current) onToast('warn', 'No puedes borrar la baldosa de la puerta.');
                 return;
@@ -597,7 +818,7 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
             }
             draft.delete(key);
         }
-    }, [ doorPos.x, doorPos.y, occupiedSet, onToast ]);
+    }, [ occupiedSet, onToast ]);
 
     const handleFloorPointerDown = (e: ReactMouseEvent<HTMLCanvasElement>) =>
     {
@@ -611,7 +832,7 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
         const proj = getRoomScreenProjection(activeRoomId);
         if(!proj) return;
 
-        paintingRef.current = true;
+        paintingRef.current = (floorToolRef.current !== 'door');
         strokePushedRef.current = false;
         const [ tx, ty ] = proj.screenToTile(e.clientX, e.clientY);
         hoverTileRef.current = [ tx, ty ];
@@ -717,9 +938,9 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                 doorPos.dir,
                 convertNumbersForSaving(floorThickWall),
                 convertNumbersForSaving(floorThickFloor),
-                (floorWallHeight - 1)
+                rawWallHeight
             ));
-            onToast('ok', 'Plano de suelo guardado.');
+            onToast('ok', 'Plano de suelo guardado en la sala.');
             setActiveTab(null);
         }
         catch (_)
@@ -728,6 +949,7 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
         }
     };
 
+    // Usuarios reales actualmente dentro de la sala
     const roomUsers = useMemo(() =>
     {
         try
@@ -736,12 +958,12 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
             const ownId = GetSessionDataManager()?.userId;
             const list: Array<{ id: number; name: string }> = [];
             const mgr: any = session?.userDataManager;
-            const map = mgr?._usersByIndex || mgr?._userDataByIndex;
+            const map = mgr?._userDataByRoomIndex || mgr?._usersByIndex || mgr?._userDataByIndex;
             if(map && typeof map.forEach === 'function')
             {
                 map.forEach((u: any) =>
                 {
-                    if(u && u.type === 1 && u.webID && u.webID !== ownId)
+                    if(u && u.type === 1 && u.webID && u.webID !== ownId && !list.some(x => x.id === u.webID))
                     {
                         list.push({ id: u.webID, name: u.name || `Usuario #${ u.webID }` });
                     }
@@ -755,8 +977,10 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
         }
     }, [ activeTab, roomId ]);
 
-    const applyVisualLive = useCallback((next: RoomStyleConfig) =>
+    const applyVisualPreview = useCallback((next: RoomBuilderStyle) =>
     {
+        dispatchRoomLighting(next);
+
         const activeRoomId = GetRoomSession()?.roomId || GetRoomEngine()?.activeRoomId || -1;
         if(activeRoomId <= 0) return;
 
@@ -765,48 +989,178 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
             const engine = GetRoomEngine();
             if(engine)
             {
+                const curFloor = engine.getRoomInstanceVariable<string>(activeRoomId, RoomObjectVariable.ROOM_FLOOR_TYPE) || '0.0';
+                const curWall = engine.getRoomInstanceVariable<string>(activeRoomId, RoomObjectVariable.ROOM_WALL_TYPE) || '0.0';
+                const curLand = engine.getRoomInstanceVariable<string>(activeRoomId, RoomObjectVariable.ROOM_LANDSCAPE_TYPE) || '0.0';
+
+                engine.updateRoomInstancePlaneType(
+                    activeRoomId,
+                    next.paperFloor || curFloor,
+                    next.paperWall || curWall,
+                    next.paperLandscape || curLand,
+                    true
+                );
                 engine.updateRoomInstancePlaneVisibility(activeRoomId, !next.hideWalls, true);
-                const wThick = next.wallThickness <= 2 ? -2 : next.wallThickness <= 4 ? -1 : next.wallThickness <= 8 ? 0 : 1;
-                const fThick = next.floorThickness <= 6 ? -2 : next.floorThickness <= 10 ? -1 : next.floorThickness <= 16 ? 0 : 1;
-                engine.updateRoomInstancePlaneThickness(activeRoomId, wThick, fThick);
+                engine.updateRoomInstancePlaneThickness(activeRoomId, next.thicknessWall, next.thicknessFloor);
                 GetNitroInstance()?.application?.render();
             }
         }
         catch (_) {}
     }, []);
 
-    const updateCfg = (patch: Partial<RoomStyleConfig>) =>
+    const updateStyle = (patch: Partial<RoomBuilderStyle>) =>
     {
-        setCfg(prev =>
+        setStyleCfg(prev =>
         {
             const next = { ...prev, ...patch };
-            applyVisualLive(next);
+            applyVisualPreview(next);
             return next;
         });
     };
 
     const handleReset = () =>
     {
-        const reset = { ...DEFAULT_ROOM_STYLE, roomName: currentRoomName };
-        setCfg(reset);
-        applyVisualLive(reset);
-        onToast('ok', 'Configuración de sala restablecida.');
-    };
-
-    const handleSave = () =>
-    {
-        if(roomId > 0) saveRoomStyle(roomId, cfg);
-        applyVisualLive(cfg);
-        onToast('ok', 'Cambios de la sala guardados.');
-        setActiveTab(null);
+        if(activeTab === 'lighting')
+        {
+            updateStyle({ lightColor: '#ffffff', lightIntensity: 0, lightBrightness: 100, bgColor: '#000000' });
+            onToast('ok', 'Iluminación restablecida. Pulsa Guardar para aplicar.');
+        }
+        else if(activeTab === 'window')
+        {
+            updateStyle({ paperLandscape: '0.0' });
+            onToast('ok', 'Fondo de ventana restablecido. Pulsa Guardar para aplicar.');
+        }
+        else if(activeTab === 'walls')
+        {
+            updateStyle({ paperWall: '0.0', paperFloor: '0.0', hideWalls: false, thicknessWall: 0, thicknessFloor: 0, wallHeight: -1 });
+            onToast('ok', 'Paredes y suelos restablecidos. Pulsa Guardar para aplicar.');
+        }
+        else if(activeTab === 'settings' && roomSettings)
+        {
+            setRoomNameDraft(roomSettings.roomName);
+            setDoorModeDraft(roomSettings.lockState);
+            setWalkthroughDraft(roomSettings.allowWalkthrough);
+            setMaxUsersDraft(roomSettings.maxUsers);
+        }
     };
 
     const handleCancel = () =>
     {
-        const restored = loadRoomStyle(roomId, currentRoomName);
-        setCfg(restored);
-        applyVisualLive(restored);
+        const restored = savedStyleRef.current;
+        setStyleCfg(restored);
+        applyVisualPreview(restored);
+        if(roomSettings)
+        {
+            setRoomNameDraft(roomSettings.roomName);
+            setDoorModeDraft(roomSettings.lockState);
+            setWalkthroughDraft(roomSettings.allowWalkthrough);
+            setMaxUsersDraft(roomSettings.maxUsers);
+        }
         setActiveTab(null);
+    };
+
+    const handleSave = async () =>
+    {
+        if(roomId <= 0 || saving) return;
+        setSaving(true);
+
+        try
+        {
+            if(activeTab === 'settings')
+            {
+                const cleanName = roomNameDraft.trim();
+                if(cleanName.length < 3)
+                {
+                    onToast('err', 'El nombre de la sala debe tener al menos 3 caracteres.');
+                    setSaving(false);
+                    return;
+                }
+
+                const base = roomSettings || {
+                    roomId,
+                    roomName: cleanName,
+                    roomDescription: '',
+                    categoryId: 14,
+                    maxUsers: maxUsersDraft,
+                    tags: [],
+                    tradeState: 0,
+                    allowWalkthrough: walkthroughDraft,
+                    lockState: doorModeDraft,
+                    allowPets: true,
+                    allowPetsEat: false,
+                    hideWalls: styleCfg.hideWalls,
+                    wallThickness: styleCfg.thicknessWall,
+                    floorThickness: styleCfg.thicknessFloor,
+                    chatMode: 0,
+                    chatWeight: 1,
+                    chatSpeed: 1,
+                    chatDistance: 50,
+                    chatProtection: 1,
+                    allowMute: 0,
+                    allowKick: 0,
+                    allowBan: 0
+                };
+
+                SendMessageComposer(new SaveRoomSettingsComposer(
+                    roomId,
+                    cleanName,
+                    base.roomDescription,
+                    doorModeDraft,
+                    null,
+                    maxUsersDraft,
+                    base.categoryId,
+                    base.tags.length,
+                    base.tags,
+                    base.tradeState,
+                    base.allowPets,
+                    base.allowPetsEat,
+                    walkthroughDraft,
+                    base.hideWalls,
+                    base.wallThickness,
+                    base.floorThickness,
+                    base.allowMute,
+                    base.allowKick,
+                    base.allowBan,
+                    base.chatMode,
+                    base.chatWeight,
+                    base.chatSpeed,
+                    base.chatDistance,
+                    base.chatProtection
+                ));
+                onToast('ok', 'Ajustes de la sala guardados.');
+                setActiveTab(null);
+                setSaving(false);
+                return;
+            }
+
+            // Iluminación, Fondo de ventana o Paredes y suelos -> guardar en MySQL + Arcturus RCON + broadcast SSE
+            const res = await fetch(`/api/rp/room-style/${ roomId }`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(styleCfg)
+            });
+            const json = await res.json();
+            if(!res.ok || !json?.success)
+            {
+                onToast('err', json?.error || 'No tienes permisos para guardar cambios en esta sala.');
+            }
+            else
+            {
+                savedStyleRef.current = styleCfg;
+                applyVisualPreview(styleCfg);
+                onToast('ok', 'Diseño de la sala guardado y aplicado para todos.');
+                setActiveTab(null);
+            }
+        }
+        catch (_)
+        {
+            onToast('err', 'Error al guardar los cambios de la sala.');
+        }
+        finally
+        {
+            setSaving(false);
+        }
     };
 
     const handleGiveRights = () =>
@@ -817,16 +1171,39 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
         try
         {
             GetRoomSession()?.sendGiveRightsMessage(uid);
-            if(user && !grantedRights.some(g => g.id === uid))
-            {
-                setGrantedRights(prev => [ ...prev, user ]);
-            }
+            setSelectedRightUid('');
             onToast('ok', `Permisos otorgados a ${ user?.name || 'usuario' }.`);
         }
         catch (_)
         {
-            onToast('err', 'Necesitas ser dueño de esta sala para dar permisos.');
+            onToast('err', 'Necesitas ser dueño o Staff para dar permisos.');
         }
+    };
+
+    const handleRevokeRights = (uid: number, name: string) =>
+    {
+        try
+        {
+            SendMessageComposer(new RoomTakeRightsComposer(uid));
+            onToast('warn', `Permisos retirados a ${ name }.`);
+        }
+        catch (_)
+        {
+            onToast('err', 'No se pudieron retirar los permisos.');
+        }
+    };
+
+    const handlePlaceWallDecor = () =>
+    {
+        const group = wallInventoryItems.find(g => String(g.id) === selectedWallItemId) || wallInventoryItems[0];
+        if(!group)
+        {
+            onToast('warn', 'No tienes objetos de pared en tu inventario.');
+            return;
+        }
+        attemptItemPlacement(group);
+        setActiveTab(null);
+        onToast('ok', `Colocando "${ group.name }": haz clic en la pared de la sala.`);
     };
 
     const openTool = (tab: BuilderToolTab) =>
@@ -856,7 +1233,6 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
 
     return (
         <>
-            {/* OVERLAY ISOMÉTRICO EN SALA DEL EDITOR DE PLANO (EXACTO A HABBORP, VIA PORTAL DEBAJO DEL HUD) */}
             { activeTab === 'floorplan' && typeof document !== 'undefined' && createPortal(
                 <canvas
                     ref={ floorCanvasRef }
@@ -897,23 +1273,46 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                                 <span>{ ribbonTitle[activeTab] }</span>
                             </div>
 
-                            {/* 1. AJUSTES GENERALES */}
+                            {/* 1. AJUSTES GENERALES (REALES EN ARCTURUS) */}
                             { activeTab === 'settings' && (
                                 <div className="rp-builder-content">
                                     <label className="rp-b-field-label">Nombre de sala</label>
                                     <input
                                         type="text"
                                         className="rp-b-white-input"
-                                        value={ cfg.roomName }
-                                        onChange={ e => updateCfg({ roomName: e.target.value }) }
+                                        maxLength={ 60 }
+                                        value={ roomNameDraft }
+                                        onChange={ e => setRoomNameDraft(e.target.value) }
                                         placeholder="Nombre de la sala" />
 
+                                    <div className="rp-b-inline-row">
+                                        <span>Acceso</span>
+                                        <select
+                                            className="rp-b-white-select is-sm"
+                                            value={ doorModeDraft }
+                                            onChange={ e => setDoorModeDraft(Number(e.target.value)) }>
+                                            <option value={ 0 }>Abierta</option>
+                                            <option value={ 1 }>Timbre (bloqueada)</option>
+                                            <option value={ 3 }>Invisible</option>
+                                        </select>
+                                    </div>
+
+                                    <div className="rp-b-inline-row">
+                                        <span>Aforo máx.</span>
+                                        <select
+                                            className="rp-b-white-select is-sm"
+                                            value={ maxUsersDraft }
+                                            onChange={ e => setMaxUsersDraft(Number(e.target.value)) }>
+                                            { [ 10, 25, 50, 75, 100 ].map(n => <option key={ n } value={ n }>{ n } usuarios</option>) }
+                                        </select>
+                                    </div>
+
                                     <label className="rp-b-check-row">
-                                        <span>Bloqueo de sala</span>
+                                        <span>Permitir atravesar usuarios</span>
                                         <input
                                             type="checkbox"
-                                            checked={ cfg.roomBlocking }
-                                            onChange={ e => updateCfg({ roomBlocking: e.target.checked }) } />
+                                            checked={ walkthroughDraft }
+                                            onChange={ e => setWalkthroughDraft(e.target.checked) } />
                                     </label>
 
                                     <div className="rp-b-hr" />
@@ -924,7 +1323,7 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                                         className="rp-b-select is-muted"
                                         value={ selectedRightUid }
                                         onChange={ e => setSelectedRightUid(e.target.value) }>
-                                        <option value="">{ roomUsers.length === 0 ? 'No hay usuarios disponibles' : 'Selecciona un usuario...' }</option>
+                                        <option value="">{ roomUsers.length === 0 ? 'No hay otros usuarios en sala' : 'Selecciona un usuario...' }</option>
                                         { roomUsers.map(u => (
                                             <option key={ u.id } value={ String(u.id) }>{ u.name }</option>
                                         )) }
@@ -941,31 +1340,53 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                                     { grantedRights.length === 0 ? (
                                         <div className="rp-b-note">Ningún usuario tiene permisos todavía.</div>
                                     ) : (
-                                        <div className="rp-b-rights-list">
-                                            { grantedRights.map(u => (
-                                                <span key={ u.id } className="rp-b-right-chip">{ u.name }</span>
-                                            )) }
-                                        </div>
+                                        <>
+                                            <div className="rp-b-rights-list">
+                                                { grantedRights.map(u => (
+                                                    <span key={ u.id } className="rp-b-right-chip">
+                                                        { u.name }
+                                                        <button
+                                                            type="button"
+                                                            title="Quitar permisos"
+                                                            style={ { background: 'none', border: 0, color: 'inherit', marginLeft: 4, cursor: 'pointer', fontWeight: 700 } }
+                                                            onClick={ () => handleRevokeRights(u.id, u.name) }>
+                                                            ×
+                                                        </button>
+                                                    </span>
+                                                )) }
+                                            </div>
+                                            <button
+                                                type="button"
+                                                className="rp-b-gray-btn"
+                                                style={ { marginTop: 4, fontSize: 11 } }
+                                                onClick={ () => {
+                                                    SendMessageComposer(new RemoveAllRightsMessageComposer(roomId));
+                                                    setGrantedRights([]);
+                                                    onToast('warn', 'Todos los permisos de la sala fueron retirados.');
+                                                } }>
+                                                Quitar todos los permisos
+                                            </button>
+                                        </>
                                     ) }
                                 </div>
                             ) }
 
-                            {/* 2. ILUMINACIÓN */}
+                            {/* 2. ILUMINACIÓN REAL (FILTRO WEBGL + GUARDADO EN SALA) */}
                             { activeTab === 'lighting' && (
                                 <div className="rp-builder-content">
                                     <div className="rp-b-inline-row">
-                                        <span>Color de luz</span>
+                                        <span>Tinte de luz</span>
                                         <div className="rp-b-color-pair">
                                             <input
                                                 type="color"
                                                 className="rp-b-color-swatch"
-                                                value={ cfg.lightColor }
-                                                onChange={ e => updateCfg({ lightColor: e.target.value }) } />
+                                                value={ styleCfg.lightColor }
+                                                onChange={ e => updateStyle({ lightColor: e.target.value }) } />
                                             <input
                                                 type="text"
                                                 className="rp-b-hex-input"
-                                                value={ cfg.lightColor }
-                                                onChange={ e => updateCfg({ lightColor: e.target.value }) } />
+                                                value={ styleCfg.lightColor }
+                                                onChange={ e => updateStyle({ lightColor: e.target.value }) } />
                                         </div>
                                     </div>
 
@@ -975,312 +1396,210 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                                             type="range"
                                             min={ 0 }
                                             max={ 100 }
-                                            value={ cfg.lightIntensity }
-                                            onChange={ e => updateCfg({ lightIntensity: Number(e.target.value) }) } />
-                                        <b>{ cfg.lightIntensity }</b>
+                                            value={ styleCfg.lightIntensity }
+                                            onChange={ e => updateStyle({ lightIntensity: Number(e.target.value) }) } />
+                                        <b>{ styleCfg.lightIntensity }%</b>
                                     </div>
 
                                     <div className="rp-b-slider-row">
                                         <span>Brillo</span>
                                         <input
                                             type="range"
-                                            min={ 10 }
+                                            min={ 20 }
                                             max={ 100 }
-                                            value={ cfg.lightBrightness }
-                                            onChange={ e => updateCfg({ lightBrightness: Number(e.target.value) }) } />
-                                        <b>{ cfg.lightBrightness }</b>
+                                            value={ styleCfg.lightBrightness }
+                                            onChange={ e => updateStyle({ lightBrightness: Number(e.target.value) }) } />
+                                        <b>{ styleCfg.lightBrightness }%</b>
                                     </div>
+
+                                    <div className="rp-b-inline-row">
+                                        <span>Fondo exterior</span>
+                                        <div className="rp-b-color-pair">
+                                            <input
+                                                type="color"
+                                                className="rp-b-color-swatch"
+                                                value={ styleCfg.bgColor }
+                                                onChange={ e => updateStyle({ bgColor: e.target.value }) } />
+                                            <input
+                                                type="text"
+                                                className="rp-b-hex-input"
+                                                value={ styleCfg.bgColor }
+                                                onChange={ e => updateStyle({ bgColor: e.target.value }) } />
+                                        </div>
+                                    </div>
+
+                                    <div className="rp-b-note">La iluminación se previsualiza al instante y se guarda para todos al pulsar Guardar.</div>
                                 </div>
                             ) }
 
-                            {/* 3. FONDO DE VENTANA (TODAS LAS CATEGORÍAS HABBO 1–7) */}
+                            {/* 3. FONDO DE VENTANA REAL (HABBO LANDSCAPE) */}
                             { activeTab === 'window' && (
                                 <div className="rp-builder-content">
-                                    <label className="rp-b-field-label">Fondo de ventana</label>
+                                    <label className="rp-b-field-label">Paisaje de ventanas</label>
                                     <select
                                         className="rp-b-white-select"
-                                        value={ cfg.windowBg }
-                                        onChange={ e => updateCfg({ windowBg: e.target.value }) }>
-                                        { WINDOW_BG_GROUPS.map(g => (
+                                        value={ styleCfg.paperLandscape }
+                                        onChange={ e => updateStyle({ paperLandscape: e.target.value }) }>
+                                        { LANDSCAPE_GROUPS.map(g => (
                                             <optgroup key={ g.group } label={ g.group }>
                                                 { g.options.map(opt => (
-                                                    <option key={ opt } value={ opt }>{ opt }</option>
+                                                    <option key={ opt.id } value={ opt.id }>{ opt.label }</option>
                                                 )) }
                                             </optgroup>
                                         )) }
                                     </select>
-                                    <div className="rp-b-note">El fondo se aplica a todas las ventanas de esta sala.</div>
+                                    <div className="rp-b-note">Aplica el paisaje real a las ventanas colocadas en esta sala.</div>
                                 </div>
                             ) }
 
-                            {/* 4. PAREDES Y SUELOS */}
+                            {/* 4. PAREDES Y SUELOS REALES (HABBO WALLPAPER, FLOOR, GROSOR Y ALTURA) */}
                             { activeTab === 'walls' && (
                                 <div className="rp-builder-content is-compact">
                                     <div className="rp-b-subtabs">
                                         <button type="button" className={ wallsSubTab === 'walls' ? 'is-active' : '' } onClick={ () => setWallsSubTab('walls') }>Paredes</button>
                                         <button type="button" className={ wallsSubTab === 'floors' ? 'is-active' : '' } onClick={ () => setWallsSubTab('floors') }>Suelos</button>
-                                        <button type="button" className={ wallsSubTab === 'molding' ? 'is-active' : '' } onClick={ () => setWallsSubTab('molding') }>Molduras</button>
-                                        <button type="button" className={ wallsSubTab === 'roof' ? 'is-active' : '' } onClick={ () => setWallsSubTab('roof') }>Techo</button>
                                     </div>
 
                                     <div className="rp-b-subscroll">
                                         { wallsSubTab === 'walls' && (
                                             <div className="rp-b-stack">
-                                                <div className="rp-b-sec-title">Acabado de pared</div>
-                                                <label className="rp-b-check-row">
-                                                    <span>Paredes separadas</span>
-                                                    <input type="checkbox" checked={ cfg.separateWalls } onChange={ e => updateCfg({ separateWalls: e.target.checked }) } />
-                                                </label>
                                                 <label className="rp-b-check-row">
                                                     <span>Ocultar paredes</span>
-                                                    <input type="checkbox" checked={ cfg.hideWalls } onChange={ e => updateCfg({ hideWalls: e.target.checked }) } />
-                                                </label>
-
-                                                <div className="rp-b-field-label">Posición de esquina</div>
-                                                <div className="rp-b-grid2">
-                                                    <div>
-                                                        <span className="rp-b-mini-lbl">Ancho</span>
-                                                        <input type="number" className="rp-b-white-input is-sm" value={ cfg.cornerAcross } onChange={ e => updateCfg({ cornerAcross: Number(e.target.value) || 0 }) } />
-                                                    </div>
-                                                    <div>
-                                                        <span className="rp-b-mini-lbl">Fondo</span>
-                                                        <input type="number" className="rp-b-white-input is-sm" value={ cfg.cornerDepth } onChange={ e => updateCfg({ cornerDepth: Number(e.target.value) || 0 }) } />
-                                                    </div>
-                                                </div>
-
-                                                <label className="rp-b-check-row">
-                                                    <span>Ocultar pared izquierda</span>
-                                                    <input type="checkbox" checked={ cfg.hideLeftWall } onChange={ e => updateCfg({ hideLeftWall: e.target.checked }) } />
-                                                </label>
-                                                <label className="rp-b-check-row">
-                                                    <span>Ocultar pared derecha</span>
-                                                    <input type="checkbox" checked={ cfg.hideRightWall } onChange={ e => updateCfg({ hideRightWall: e.target.checked }) } />
-                                                </label>
-
-                                                <div className="rp-b-slider-row">
-                                                    <span>Largo izq.</span>
-                                                    <input type="range" min={ 2 } max={ 24 } value={ cfg.leftLength } onChange={ e => updateCfg({ leftLength: Number(e.target.value) }) } />
-                                                    <b>{ cfg.leftLength } bal.</b>
-                                                </div>
-                                                <div className="rp-b-slider-row">
-                                                    <span>Largo der.</span>
-                                                    <input type="range" min={ 2 } max={ 24 } value={ cfg.rightLength } onChange={ e => updateCfg({ rightLength: Number(e.target.value) }) } />
-                                                    <b>{ cfg.rightLength } bal.</b>
-                                                </div>
-
-                                                <label className="rp-b-check-row">
-                                                    <span>Pared lateral izquierda</span>
-                                                    <input type="checkbox" checked={ cfg.leftSideWall } onChange={ e => updateCfg({ leftSideWall: e.target.checked }) } />
-                                                </label>
-                                                <label className="rp-b-check-row">
-                                                    <span>Pared lateral derecha</span>
-                                                    <input type="checkbox" checked={ cfg.rightSideWall } onChange={ e => updateCfg({ rightSideWall: e.target.checked }) } />
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={ styleCfg.hideWalls }
+                                                        onChange={ e => updateStyle({ hideWalls: e.target.checked }) } />
                                                 </label>
 
                                                 <div className="rp-b-inline-row">
-                                                    <span>Acabado</span>
-                                                    <select className="rp-b-white-select is-sm" value={ cfg.wallFinish } onChange={ e => updateCfg({ wallFinish: e.target.value }) }>
-                                                        { WALL_FINISHES.map(f => <option key={ f } value={ f }>{ f }</option>) }
-                                                    </select>
-                                                </div>
-                                                <div className="rp-b-inline-row">
-                                                    <span>Forma</span>
-                                                    <select className="rp-b-white-select is-sm" value={ cfg.wallShape } onChange={ e => updateCfg({ wallShape: e.target.value }) }>
-                                                        <option value="Plano">Plano</option>
-                                                        <option value="Biselado">Biselado</option>
-                                                        <option value="Escalonado">Escalonado</option>
+                                                    <span>Papel tapiz</span>
+                                                    <select
+                                                        className="rp-b-white-select is-sm"
+                                                        value={ styleCfg.paperWall }
+                                                        onChange={ e => updateStyle({ paperWall: e.target.value }) }>
+                                                        { WALLPAPER_OPTIONS.map(opt => (
+                                                            <option key={ opt.id } value={ opt.id }>{ opt.label }</option>
+                                                        )) }
                                                     </select>
                                                 </div>
 
                                                 <div className="rp-b-inline-row">
-                                                    <span>Color</span>
-                                                    <div className="rp-b-color-pair">
-                                                        <input type="color" className="rp-b-color-swatch" value={ cfg.wallColor } onChange={ e => updateCfg({ wallColor: e.target.value }) } />
-                                                        <input type="text" className="rp-b-hex-input" value={ cfg.wallColor } onChange={ e => updateCfg({ wallColor: e.target.value }) } />
-                                                    </div>
-                                                </div>
-                                                <div className="rp-b-inline-row">
-                                                    <span>Color borde</span>
-                                                    <div className="rp-b-color-pair">
-                                                        <input type="color" className="rp-b-color-swatch" value={ cfg.wallEdgeColor } onChange={ e => updateCfg({ wallEdgeColor: e.target.value }) } />
-                                                        <input type="text" className="rp-b-hex-input" value={ cfg.wallEdgeColor } onChange={ e => updateCfg({ wallEdgeColor: e.target.value }) } />
-                                                    </div>
-                                                </div>
-
-                                                <div className="rp-b-slider-row">
                                                     <span>Grosor</span>
-                                                    <input type="range" min={ 1 } max={ 16 } value={ cfg.wallThickness } onChange={ e => updateCfg({ wallThickness: Number(e.target.value) }) } />
-                                                    <b>{ cfg.wallThickness } px</b>
+                                                    <select
+                                                        className="rp-b-white-select is-sm"
+                                                        value={ styleCfg.thicknessWall }
+                                                        onChange={ e => updateStyle({ thicknessWall: Number(e.target.value) }) }>
+                                                        { THICKNESS_OPTIONS.map(opt => (
+                                                            <option key={ opt.value } value={ opt.value }>{ opt.label }</option>
+                                                        )) }
+                                                    </select>
                                                 </div>
-                                                <div className="rp-b-slider-row">
+
+                                                <div className="rp-b-inline-row">
                                                     <span>Altura</span>
-                                                    <input type="range" min={ 60 } max={ 200 } value={ cfg.wallHeight } onChange={ e => updateCfg({ wallHeight: Number(e.target.value) }) } />
-                                                    <b>{ cfg.wallHeight } px</b>
+                                                    <select
+                                                        className="rp-b-white-select is-sm"
+                                                        value={ styleCfg.wallHeight }
+                                                        onChange={ e => updateStyle({ wallHeight: Number(e.target.value) }) }>
+                                                        <option value={ -1 }>Automática</option>
+                                                        { [ 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15 ].map(h => (
+                                                            <option key={ h } value={ h }>Nivel { h }</option>
+                                                        )) }
+                                                    </select>
                                                 </div>
                                             </div>
                                         ) }
 
                                         { wallsSubTab === 'floors' && (
                                             <div className="rp-b-stack">
-                                                <div className="rp-b-sec-title">Acabado de suelo</div>
                                                 <div className="rp-b-inline-row">
-                                                    <span>Acabado</span>
-                                                    <select className="rp-b-white-select is-sm" value={ cfg.floorFinish } onChange={ e => updateCfg({ floorFinish: e.target.value }) }>
-                                                        { FLOOR_FINISHES.map(f => <option key={ f } value={ f }>{ f }</option>) }
+                                                    <span>Diseño suelo</span>
+                                                    <select
+                                                        className="rp-b-white-select is-sm"
+                                                        value={ styleCfg.paperFloor }
+                                                        onChange={ e => updateStyle({ paperFloor: e.target.value }) }>
+                                                        { FLOOR_OPTIONS.map(opt => (
+                                                            <option key={ opt.id } value={ opt.id }>{ opt.label }</option>
+                                                        )) }
                                                     </select>
                                                 </div>
+
                                                 <div className="rp-b-inline-row">
-                                                    <span>Primario</span>
-                                                    <div className="rp-b-color-pair">
-                                                        <input type="color" className="rp-b-color-swatch" value={ cfg.floorPrimary } onChange={ e => updateCfg({ floorPrimary: e.target.value }) } />
-                                                        <input type="text" className="rp-b-hex-input" value={ cfg.floorPrimary } onChange={ e => updateCfg({ floorPrimary: e.target.value }) } />
-                                                    </div>
-                                                </div>
-                                                <div className="rp-b-inline-row">
-                                                    <span>Secundario</span>
-                                                    <div className="rp-b-color-pair">
-                                                        <input type="color" className="rp-b-color-swatch" value={ cfg.floorSecondary } onChange={ e => updateCfg({ floorSecondary: e.target.value }) } />
-                                                        <input type="text" className="rp-b-hex-input" value={ cfg.floorSecondary } onChange={ e => updateCfg({ floorSecondary: e.target.value }) } />
-                                                    </div>
-                                                </div>
-                                                <div className="rp-b-slider-row">
                                                     <span>Grosor</span>
-                                                    <input type="range" min={ 2 } max={ 24 } value={ cfg.floorThickness } onChange={ e => updateCfg({ floorThickness: Number(e.target.value) }) } />
-                                                    <b>{ cfg.floorThickness } px</b>
-                                                </div>
-                                                <div className="rp-b-slider-row">
-                                                    <span>Patrón</span>
-                                                    <input type="range" min={ 50 } max={ 200 } value={ cfg.floorPatternSize } onChange={ e => updateCfg({ floorPatternSize: Number(e.target.value) }) } />
-                                                    <b>{ cfg.floorPatternSize }%</b>
-                                                </div>
-                                                <div className="rp-b-inline-row">
-                                                    <span>Dirección</span>
-                                                    <select className="rp-b-white-select is-sm" value={ cfg.floorDirection } onChange={ e => updateCfg({ floorDirection: e.target.value }) }>
-                                                        <option value="0 grados">0 grados</option>
-                                                        <option value="90 grados">90 grados</option>
+                                                    <select
+                                                        className="rp-b-white-select is-sm"
+                                                        value={ styleCfg.thicknessFloor }
+                                                        onChange={ e => updateStyle({ thicknessFloor: Number(e.target.value) }) }>
+                                                        { THICKNESS_OPTIONS.map(opt => (
+                                                            <option key={ opt.value } value={ opt.value }>{ opt.label }</option>
+                                                        )) }
                                                     </select>
                                                 </div>
-                                                <div className="rp-b-slider-row">
-                                                    <span>Tablón</span>
-                                                    <input type="range" min={ 50 } max={ 200 } value={ cfg.floorPlankWidth } onChange={ e => updateCfg({ floorPlankWidth: Number(e.target.value) }) } />
-                                                    <b>{ cfg.floorPlankWidth }%</b>
-                                                </div>
-                                            </div>
-                                        ) }
-
-                                        { wallsSubTab === 'molding' && (
-                                            <div className="rp-b-stack">
-                                                <div className="rp-b-sec-title">Molduras de pared</div>
-                                                <label className="rp-b-check-row">
-                                                    <span>Zócalo</span>
-                                                    <input type="checkbox" checked={ cfg.moldingBaseboard } onChange={ e => updateCfg({ moldingBaseboard: e.target.checked }) } />
-                                                </label>
-                                                <label className="rp-b-check-row">
-                                                    <span>Arrimadero</span>
-                                                    <input type="checkbox" checked={ cfg.moldingWainscoting } onChange={ e => updateCfg({ moldingWainscoting: e.target.checked }) } />
-                                                </label>
-                                                <label className="rp-b-check-row">
-                                                    <span>Cornisa</span>
-                                                    <input type="checkbox" checked={ cfg.moldingCrown } onChange={ e => updateCfg({ moldingCrown: e.target.checked }) } />
-                                                </label>
-                                                <label className="rp-b-check-row">
-                                                    <span>Guardasillas</span>
-                                                    <input type="checkbox" checked={ cfg.moldingChairRail } onChange={ e => updateCfg({ moldingChairRail: e.target.checked }) } />
-                                                </label>
-                                                <label className="rp-b-check-row">
-                                                    <span>Borde de suelo</span>
-                                                    <input type="checkbox" checked={ cfg.moldingFloorBorder } onChange={ e => updateCfg({ moldingFloorBorder: e.target.checked }) } />
-                                                </label>
-                                            </div>
-                                        ) }
-
-                                        { wallsSubTab === 'roof' && (
-                                            <div className="rp-b-stack">
-                                                <div className="rp-b-sec-title">Voladizo del techo</div>
-                                                <label className="rp-b-check-row">
-                                                    <span>Techo pared izquierda</span>
-                                                    <input type="checkbox" checked={ cfg.roofLeftWall } onChange={ e => updateCfg({ roofLeftWall: e.target.checked }) } />
-                                                </label>
-                                                <label className="rp-b-check-row">
-                                                    <span>Techo pared derecha</span>
-                                                    <input type="checkbox" checked={ cfg.roofRightWall } onChange={ e => updateCfg({ roofRightWall: e.target.checked }) } />
-                                                </label>
-                                                <label className="rp-b-check-row">
-                                                    <span>Auto-rellenar techo</span>
-                                                    <input type="checkbox" checked={ cfg.roofAutoFill } onChange={ e => updateCfg({ roofAutoFill: e.target.checked }) } />
-                                                </label>
-                                                <div className="rp-b-note">El relleno del techo sigue el largo lateral de la pared.</div>
                                             </div>
                                         ) }
                                     </div>
                                 </div>
                             ) }
 
-                            {/* 5. DECORACIÓN DE PARED */}
+                            {/* 5. DECORACIÓN DE PARED (OBJETOS DE PARED REALES DEL INVENTARIO) */}
                             { activeTab === 'decor' && (
                                 <div className="rp-builder-content">
-                                    <button
-                                        type="button"
-                                        className="rp-furni-white-btn"
-                                        style={ { alignSelf: 'flex-start', flex: 'none', padding: '0 14px' } }
-                                        onClick={ () => { setDecorPlaced(false); onToast('ok', 'Nueva decoración lista para colocar.'); } }>
-                                        Nuevo
-                                    </button>
+                                    <label className="rp-b-field-label">Objetos de pared en tu inventario ({ wallInventoryItems.length })</label>
 
-                                    <div className="rp-b-inline-row">
-                                        <span>Decoración</span>
-                                        <select className="rp-b-white-select is-sm" value={ cfg.wallDecorName } onChange={ e => updateCfg({ wallDecorName: e.target.value }) }>
-                                            { WALL_DECORS.map(d => <option key={ d } value={ d }>{ d }</option>) }
-                                        </select>
-                                    </div>
+                                    { wallInventoryItems.length > 0 ? (
+                                        <>
+                                            <select
+                                                className="rp-b-white-select"
+                                                value={ selectedWallItemId || String(wallInventoryItems[0].id) }
+                                                onChange={ e => setSelectedWallItemId(e.target.value) }>
+                                                { wallInventoryItems.map(item => (
+                                                    <option key={ item.id } value={ String(item.id) }>
+                                                        { item.name } (x{ item.getTotalCount() })
+                                                    </option>
+                                                )) }
+                                            </select>
 
-                                    <div className="rp-b-slider-row">
-                                        <span>Tamaño</span>
-                                        <input type="range" min={ 1 } max={ 8 } value={ cfg.wallDecorSize } onChange={ e => updateCfg({ wallDecorSize: Number(e.target.value) }) } />
-                                        <b>{ cfg.wallDecorSize } bal.</b>
-                                    </div>
+                                            <button
+                                                type="button"
+                                                className="rp-b-green-btn"
+                                                style={ { width: '100%' } }
+                                                onClick={ handlePlaceWallDecor }>
+                                                Colocar en pared
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <div className="rp-b-note">
+                                            No tienes carteles, ventanas ni cuadros de pared en tu inventario todavía.
+                                        </div>
+                                    ) }
 
                                     <div className="rp-b-decor-btns">
                                         <button
                                             type="button"
-                                            className="rp-b-green-btn"
-                                            onClick={ () => { setDecorPlaced(true); onToast('ok', `${ cfg.wallDecorName } colocada (${ cfg.wallDecorSize } baldosas).`); } }>
-                                            Colocar
+                                            className="rp-furni-white-btn"
+                                            style={ { flex: 1 } }
+                                            onClick={ () => { setActiveTab(null); CreateLinkEvent('inventory/show'); } }>
+                                            Inventario
                                         </button>
                                         <button
                                             type="button"
-                                            className="rp-b-muted-btn"
-                                            disabled={ !decorPlaced }
-                                            onClick={ handleSave }>
-                                            Guardar
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="rp-b-gray-btn"
-                                            disabled={ !decorPlaced }
-                                            onClick={ () => { setDecorPlaced(false); onToast('warn', 'Decoración eliminada.'); } }>
-                                            Eliminar
+                                            className="rp-furni-white-btn"
+                                            style={ { flex: 1 } }
+                                            onClick={ () => { setActiveTab(null); CreateLinkEvent('catalog/show'); } }>
+                                            Catálogo
                                         </button>
                                     </div>
-
-                                    <button
-                                        type="button"
-                                        className="rp-furni-white-btn"
-                                        style={ { width: '100%', flex: 'none' } }
-                                        onClick={ () => setActiveTab(null) }>
-                                        Listo
-                                    </button>
                                 </div>
                             ) }
 
-                            {/* 6. EDITOR DE PLANO EN SALA (5 BOTONES NÍTIDOS ESTILO HABBORP) */}
+                            {/* 6. EDITOR DE PLANO EN SALA (AÑADIR, QUITAR, ALTURA, PUERTA, DESHACER, GUARDAR) */}
                             { activeTab === 'floorplan' && (
                                 <div className="rp-builder-content is-floorbar">
                                     <div className="rp-b-floor-tools">
                                         <button
                                             type="button"
                                             className={ `rp-b-floor-btn ${ floorTool === 'add' ? 'is-active' : '' }` }
-                                            title="Añadir baldosas (clic o arrastrar en la cuadrícula)"
+                                            title="Añadir o elevar baldosas (clic o arrastrar)"
                                             onClick={ () => setFloorTool('add') }>
                                             <svg viewBox="0 0 28 22" width="24" height="19" aria-hidden="true">
                                                 <polygon points="10,4 19,9 10,14 1,9" fill="#e5d4be" stroke="#181a1e" strokeWidth="1.6" strokeLinejoin="round" />
@@ -1293,7 +1612,7 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                                         <button
                                             type="button"
                                             className={ `rp-b-floor-btn ${ floorTool === 'remove' ? 'is-active' : '' }` }
-                                            title="Quitar baldosas (clic o arrastrar sobre baldosas)"
+                                            title="Quitar baldosas (clic o arrastrar)"
                                             onClick={ () => setFloorTool('remove') }>
                                             <svg viewBox="0 0 28 22" width="24" height="19" aria-hidden="true">
                                                 <polygon points="10,4 19,9 10,14 1,9" fill="#e5d4be" stroke="#181a1e" strokeWidth="1.6" strokeLinejoin="round" />
@@ -1302,6 +1621,13 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                                                 <circle cx="21" cy="14" r="6" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1.3" />
                                                 <path d="M18.6 11.6l4.8 4.8M23.4 11.6l-4.8 4.8" stroke="#ffffff" strokeWidth="2.1" strokeLinecap="round" />
                                             </svg>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className={ `rp-b-floor-btn ${ floorTool === 'door' ? 'is-active' : '' }` }
+                                            title="Mover puerta (clic en una baldosa)"
+                                            onClick={ () => setFloorTool('door') }>
+                                            <FaDoorOpen />
                                         </button>
                                         <button
                                             type="button"
@@ -1326,16 +1652,30 @@ export const RoleplayRoomBuilderPanel: FC<RoleplayRoomBuilderPanelProps> = ({ is
                                             <FaCheck />
                                         </button>
                                     </div>
+                                    { floorTool === 'add' && (
+                                        <div className="rp-b-inline-row" style={ { marginTop: 6 } }>
+                                            <span>Altura baldosa</span>
+                                            <select
+                                                className="rp-b-white-select is-sm"
+                                                value={ tileHeightChar }
+                                                onChange={ e => setTileHeightChar(e.target.value) }>
+                                                { [ '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' ].map(h => (
+                                                    <option key={ h } value={ h }>Nivel { h }</option>
+                                                )) }
+                                            </select>
+                                        </div>
+                                    ) }
                                 </div>
                             ) }
 
-                            {/* FOOTER REUTILIZABLE (Reiniciar / Cancelar / Guardar) */}
                             { activeTab !== 'decor' && activeTab !== 'floorplan' && (
                                 <div className="rp-builder-footer">
-                                    <button type="button" className="rp-furni-white-btn is-foot" onClick={ handleReset }>Reiniciar</button>
+                                    <button type="button" className="rp-furni-white-btn is-foot" disabled={ saving } onClick={ handleReset }>Reiniciar</button>
                                     <div className="rp-builder-footer-right">
-                                        <button type="button" className="rp-furni-white-btn is-foot" onClick={ handleCancel }>Cancelar</button>
-                                        <button type="button" className="rp-b-green-btn is-foot" onClick={ handleSave }>Guardar</button>
+                                        <button type="button" className="rp-furni-white-btn is-foot" disabled={ saving } onClick={ handleCancel }>Cancelar</button>
+                                        <button type="button" className="rp-b-green-btn is-foot" disabled={ saving } onClick={ handleSave }>
+                                            { saving ? '...' : 'Guardar' }
+                                        </button>
                                     </div>
                                 </div>
                             ) }

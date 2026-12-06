@@ -3,6 +3,7 @@ import { FC, useState } from 'react';
 import { IRoomData, LocalizeText, SendMessageComposer } from '../../../../api';
 import { NitroCardContentView, NitroCardHeaderView, NitroCardTabsItemView, NitroCardTabsView, NitroCardView } from '../../../../common';
 import { useMessageEvent } from '../../../../hooks';
+import { isRoleplayMode } from '../../../roleplay/RoleplayService';
 import { NavigatorRoomSettingsAccessTabView } from './NavigatorRoomSettingsAccessTabView';
 import { NavigatorRoomSettingsBasicTabView } from './NavigatorRoomSettingsBasicTabView';
 import { NavigatorRoomSettingsModTabView } from './NavigatorRoomSettingsModTabView';
@@ -24,6 +25,7 @@ export const NavigatorRoomSettingsView: FC<{}> = props =>
 
     useMessageEvent<RoomSettingsDataEvent>(RoomSettingsDataEvent, event =>
     {
+        if(isRoleplayMode() && (window as any).__habbtenRpBuilderOpen) return;
         const parser = event.getParser();
 
         if(!parser) return;

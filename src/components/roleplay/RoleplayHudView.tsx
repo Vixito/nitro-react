@@ -365,6 +365,94 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
     const [ nowClock, setNowClock ] = useState<Date>(() => new Date());
     const [ busy, setBusy ] = useState<boolean>(false);
     const [ toasts, setToasts ] = useState<ToastMsg[]>([]);
+    const [ activeFx, setActiveFx ] = useState<{ id: number; kind: string; title: string; detail: string } | null>(null);
+    const activeFxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const playRpFxSound = useCallback((kind: string) =>
+    {
+        try
+        {
+            const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+            if(!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const now = ctx.currentTime;
+
+            if(kind === 'gunshot')
+            {
+                const bufSize = Math.floor(ctx.sampleRate * 0.16);
+                const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for(let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.032));
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                const filt = ctx.createBiquadFilter();
+                filt.type = 'lowpass';
+                filt.frequency.setValueAtTime(1600, now);
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.32, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                src.connect(filt).connect(gain).connect(ctx.destination);
+                src.start(now);
+            }
+            else if(kind === 'taser')
+            {
+                const osc = ctx.createOscillator();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(190, now);
+                osc.frequency.linearRampToValueAtTime(420, now + 0.15);
+                osc.frequency.linearRampToValueAtTime(160, now + 0.35);
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+                osc.connect(gain).connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.38);
+            }
+            else if(kind === 'melee' || kind === 'ko' || kind === 'bleed')
+            {
+                const osc = ctx.createOscillator();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(kind === 'ko' ? 110 : 145, now);
+                osc.frequency.exponentialRampToValueAtTime(38, now + 0.22);
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.28, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                osc.connect(gain).connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.24);
+            }
+            else if(kind === 'robbed' || kind === 'cuffed' || kind === 'arrested')
+            {
+                const osc = ctx.createOscillator();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(660, now);
+                osc.frequency.setValueAtTime(520, now + 0.14);
+                osc.frequency.setValueAtTime(660, now + 0.28);
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+                osc.connect(gain).connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.44);
+            }
+            else if(kind === 'healed')
+            {
+                const osc = ctx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523, now);
+                osc.frequency.setValueAtTime(659, now + 0.1);
+                osc.frequency.setValueAtTime(784, now + 0.2);
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+                osc.connect(gain).connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.38);
+            }
+            setTimeout(() => { try { ctx.close(); } catch (_) {} }, 700);
+        }
+        catch (_) {}
+    }, []);
 
     // Agricultura, Pesca y Carrito de Tienda Física en sala
     const [ farmingData, setFarmingData ] = useState<any>(null);
@@ -777,9 +865,84 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         window.addEventListener('habbten-rp-action-feedback', onFeedback);
         window.addEventListener('habbten-rp-open-profile', onOpenProfile);
         window.addEventListener('habbten-rp-add-to-cart', onAddToCart);
+
+        let sse: EventSource | null = null;
+        try
+        {
+            sse = new EventSource('/api/rp/stream', { withCredentials: true });
+            sse.addEventListener('rp:fx', (ev: MessageEvent) =>
+            {
+                try
+                {
+                    const fx = JSON.parse(ev.data || '{}');
+                    const kind = String(fx.kind || 'melee');
+                    const duration = Math.max(1200, Math.min(6500, Number(fx.durationMs || 2600)));
+                    setActiveFx({
+                        id: Date.now(),
+                        kind,
+                        title: String(fx.title || 'EVENTO RP'),
+                        detail: String(fx.detail || '')
+                    });
+                    playRpFxSound(kind);
+                    if(activeFxTimerRef.current) clearTimeout(activeFxTimerRef.current);
+                    activeFxTimerRef.current = setTimeout(() => setActiveFx(null), duration);
+                }
+                catch (_) {}
+            });
+            sse.addEventListener('rp:toast', (ev: MessageEvent) =>
+            {
+                try
+                {
+                    const d = JSON.parse(ev.data || '{}');
+                    const t = d.type === 'danger' ? 'err' : d.type === 'warning' ? 'warn' : 'ok';
+                    if(d.text) pushToast(t, String(d.text));
+                }
+                catch (_) {}
+            });
+            sse.addEventListener('rp:force_room', (ev: MessageEvent) =>
+            {
+                try
+                {
+                    const d = JSON.parse(ev.data || '{}');
+                    const targetRid = Number(d.roomId || 0);
+                    if(targetRid > 0) TryVisitRoom(targetRid);
+                    refreshState();
+                }
+                catch (_) {}
+            });
+            sse.addEventListener('rp:state_sync', () =>
+            {
+                refreshState();
+            });
+            sse.addEventListener('rp:dispatch', (ev: MessageEvent) =>
+            {
+                try
+                {
+                    const d = JSON.parse(ev.data || '{}');
+                    if(d.title || d.message)
+                    {
+                        pushToast('warn', `911 · ${ d.title || 'Alerta' }: ${ d.message || '' }`);
+                    }
+                }
+                catch (_) {}
+            });
+            sse.addEventListener('rp:room_style', (ev: MessageEvent) =>
+            {
+                try
+                {
+                    const st = JSON.parse(ev.data || '{}');
+                    window.dispatchEvent(new CustomEvent('habbten-rp-remote-room-style', { detail: st }));
+                }
+                catch (_) {}
+            });
+        }
+        catch (_) {}
+
         return () =>
         {
             clearInterval(interval);
+            if(sse) try { sse.close(); } catch (_) {}
+            if(activeFxTimerRef.current) clearTimeout(activeFxTimerRef.current);
             window.removeEventListener('habbten-rp-action-feedback', onFeedback);
             window.removeEventListener('habbten-rp-open-profile', onOpenProfile);
             window.removeEventListener('habbten-rp-add-to-cart', onAddToCart);
@@ -2003,6 +2166,16 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                 </div>
             ) }
 
+            {/* ==================== OVERLAY INMERSIVO DE COMBATE / ASALTO / POLICÍA ==================== */}
+            { activeFx && (
+                <div key={ activeFx.id } className={ `rp-fx-overlay is-${ activeFx.kind }` } aria-live="assertive">
+                    <div className="rp-fx-banner">
+                        <strong>{ activeFx.title }</strong>
+                        { activeFx.detail && <span>{ activeFx.detail }</span> }
+                    </div>
+                </div>
+            ) }
+
             {/* ==================== TOASTS ==================== */}
             { toasts.length > 0 && (
                 <div className="rp-toast-stack">
@@ -2223,8 +2396,24 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                         </div>
                         <div className="rp-target-actions">
                             <button type="button" className="rp-btn is-dark is-xs" onClick={ () => GetUserProfile(targetHud.webId) }>Perfil</button>
-                            <button type="button" className="rp-btn is-green is-xs" onClick={ () => { setTargetPlayer(targetHud.name); togglePhone(true); } }>Acción</button>
-                            <button type="button" className="rp-btn is-red is-xs" disabled={ busy } onClick={ () => runAction('/combat/attack', { target: targetHud.name }) }>Golpear</button>
+                            <button type="button" className="rp-btn is-red is-xs" disabled={ busy } onClick={ () => runAction('/combat/attack', { target: targetHud.name, mode: 'melee' }) }>Golpear</button>
+                            { [ 'pistol_9mm', 'shotgun', 'assault_rifle', 'taser' ].includes(character.equipped_weapon) && (
+                                <button type="button" className="rp-btn is-red is-xs" disabled={ busy } onClick={ () => runAction('/combat/attack', { target: targetHud.name, mode: 'shoot' }) }>
+                                    { character.equipped_weapon === 'taser' ? 'Taser' : 'Disparar' }
+                                </button>
+                            ) }
+                            { !(character.job_slug === 'police' && character.on_duty) && (
+                                <button type="button" className="rp-btn is-dark is-xs" disabled={ busy } onClick={ () => runAction('/crime/rob-player', { target: targetHud.name }) }>Robar</button>
+                            ) }
+                            { character.job_slug === 'police' && character.on_duty === 1 && (
+                                <>
+                                    <button type="button" className="rp-btn is-blue is-xs" disabled={ busy } onClick={ () => runAction('/police/action', { action: 'cuff', target: targetHud.name }) }>Esposar</button>
+                                    <button type="button" className="rp-btn is-blue is-xs" disabled={ busy } onClick={ () => runAction('/police/action', { action: 'arrest', target: targetHud.name }) }>Arrestar</button>
+                                </>
+                            ) }
+                            { character.job_slug === 'medic' && character.on_duty === 1 && (
+                                <button type="button" className="rp-btn is-green is-xs" disabled={ busy } onClick={ () => runAction('/medic/heal', { target: targetHud.name }) }>Curar</button>
+                            ) }
                         </div>
                     </div>
                 </div>

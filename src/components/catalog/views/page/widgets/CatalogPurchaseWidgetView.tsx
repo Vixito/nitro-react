@@ -4,6 +4,7 @@ import { CatalogPurchaseState, CreateLinkEvent, DispatchUiEvent, GetClubMemberLe
 import { Button, LayoutLoadingSpinnerView } from '../../../../../common';
 import { CatalogEvent, CatalogInitGiftEvent, CatalogPurchasedEvent, CatalogPurchaseFailureEvent, CatalogPurchaseNotAllowedEvent, CatalogPurchaseSoldOutEvent } from '../../../../../events';
 import { useCatalog, useCatalogSkipPurchaseConfirmation, usePurse, useUiEvent } from '../../../../../hooks';
+import { isRoleplayMode } from '../../../../roleplay/RoleplayService';
 
 interface CatalogPurchaseWidgetViewProps
 {
@@ -62,11 +63,13 @@ export const CatalogPurchaseWidgetView: FC<CatalogPurchaseWidgetViewProps> = pro
         return false;
     }, [ currentOffer, currentPage, purchaseOptions ]);
 
+    const isRpClient = isRoleplayMode();
+
     const purchase = (isGift: boolean = false) =>
     {
         if(!currentOffer) return;
 
-        if(GetClubMemberLevel() < currentOffer.clubLevel)
+        if(!isRpClient && GetClubMemberLevel() < currentOffer.clubLevel)
         {
             CreateLinkEvent('habboUI/open/hccenter');
 
@@ -130,18 +133,18 @@ export const CatalogPurchaseWidgetView: FC<CatalogPurchaseWidgetViewProps> = pro
         const priceCredits = (currentOffer.priceInCredits * purchaseOptions.quantity);
         const pricePoints = (currentOffer.priceInActivityPoints * purchaseOptions.quantity);
 
-        if(GetClubMemberLevel() < currentOffer.clubLevel) return <Button variant="danger" className="nitro-catalog-purchase-button is-error" disabled>{ LocalizeText('catalog.alert.hc.required') }</Button>;
+        if(!isRpClient && GetClubMemberLevel() < currentOffer.clubLevel) return <Button variant="danger" className="nitro-catalog-purchase-button is-error" disabled>{ LocalizeText('catalog.alert.hc.required') }</Button>;
 
-        if(isLimitedSoldOut) return <Button variant="danger" className="nitro-catalog-purchase-button is-error" disabled>{ LocalizeText('catalog.alert.limited_edition_sold_out.title') }</Button>;
+        if(!isRpClient && isLimitedSoldOut) return <Button variant="danger" className="nitro-catalog-purchase-button is-error" disabled>{ LocalizeText('catalog.alert.limited_edition_sold_out.title') }</Button>;
 
-        if(priceCredits > getCurrencyAmount(-1)) return <Button variant="danger" className="nitro-catalog-purchase-button is-error" disabled>{ LocalizeText('catalog.alert.notenough.title') }</Button>;
+        if(!isRpClient && priceCredits > getCurrencyAmount(-1)) return <Button variant="danger" className="nitro-catalog-purchase-button is-error" disabled>{ LocalizeText('catalog.alert.notenough.title') }</Button>;
 
-        if(pricePoints > getCurrencyAmount(currentOffer.activityPointType)) return <Button variant="danger" className="nitro-catalog-purchase-button is-error" disabled>{ LocalizeText('catalog.alert.notenough.activitypoints.title.' + currentOffer.activityPointType) }</Button>;
+        if(!isRpClient && pricePoints > getCurrencyAmount(currentOffer.activityPointType)) return <Button variant="danger" className="nitro-catalog-purchase-button is-error" disabled>{ LocalizeText('catalog.alert.notenough.activitypoints.title.' + currentOffer.activityPointType) }</Button>;
 
         switch(purchaseState)
         {
             case CatalogPurchaseState.CONFIRM:
-                return <Button variant="warning" className="nitro-catalog-purchase-button is-confirm" onClick={ event => purchase() }>{ LocalizeText('catalog.purchase_confirmation.title') }</Button>;
+                return <Button variant="warning" className="nitro-catalog-purchase-button is-confirm" onClick={ event => purchase() }>{ isRpClient ? 'Confirmar (Gratis)' : LocalizeText('catalog.purchase_confirmation.title') }</Button>;
             case CatalogPurchaseState.PURCHASE:
                 return <Button className="nitro-catalog-purchase-button" disabled><LayoutLoadingSpinnerView /></Button>;
             case CatalogPurchaseState.FAILED:
@@ -150,14 +153,14 @@ export const CatalogPurchaseWidgetView: FC<CatalogPurchaseWidgetViewProps> = pro
                 return <Button variant="danger" className="nitro-catalog-purchase-button is-error">{ LocalizeText('generic.failed') + ' - ' + LocalizeText('catalog.alert.limited_edition_sold_out.title') }</Button>;
             case CatalogPurchaseState.NONE:
             default:
-                return <Button className="nitro-catalog-purchase-button" disabled={ (purchaseOptions.extraParamRequired && (!purchaseOptions.extraData || !purchaseOptions.extraData.length)) } onClick={ event => catalogSkipPurchaseConfirmation ? purchase() : setPurchaseState(CatalogPurchaseState.CONFIRM) }>{ LocalizeText('catalog.purchase_confirmation.' + (currentOffer.isRentOffer ? 'rent' : 'buy')) }</Button>;
+                return <Button className="nitro-catalog-purchase-button" disabled={ (purchaseOptions.extraParamRequired && (!purchaseOptions.extraData || !purchaseOptions.extraData.length)) } onClick={ event => (isRpClient || catalogSkipPurchaseConfirmation) ? purchase() : setPurchaseState(CatalogPurchaseState.CONFIRM) }>{ isRpClient ? 'Obtener gratis' : LocalizeText('catalog.purchase_confirmation.' + (currentOffer.isRentOffer ? 'rent' : 'buy')) }</Button>;
         }
     }
 
     return (
         <>
             <PurchaseButton />
-            { (!noGiftOption && !currentOffer.isRentOffer && !isLimitedSoldOut && !currentOffer.product?.isUniqueLimitedItem && currentPage?.pageId !== 761) &&
+            { (!isRpClient && !noGiftOption && !currentOffer.isRentOffer && !isLimitedSoldOut && !currentOffer.product?.isUniqueLimitedItem && currentPage?.pageId !== 761) &&
                 <Button className="nitro-catalog-gift-button" disabled={ ((purchaseOptions.quantity > 1) || !currentOffer.giftable || (purchaseOptions.extraParamRequired && (!purchaseOptions.extraData || !purchaseOptions.extraData.length))) } onClick={ event => purchase(true) }>
                     { LocalizeText('catalog.purchase_confirmation.gift') }
                 </Button> }
