@@ -4064,6 +4064,7 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                 const sEnergy = Number(profChar?.stat_energy ?? 0);
                 const sFarming = Number(profChar?.stat_farming ?? 0);
                 const sFishing = Number(profChar?.stat_fishing ?? 0);
+                const pStrength = Math.max(0, Math.min(100, Number((profChar as any)?.strength ?? 10)));
                 const availPts = Math.max(0, Number(profChar?.availableSkillPoints ?? (pLevel - (sHealth + sEnergy + sFarming + sFishing))));
 
                 return (
@@ -4231,7 +4232,22 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                                     </p>
                                 </div>
 
-                                <div className="rp-stat-slot-empty" aria-hidden="true" />
+                                <div className="rp-stat-card">
+                                    <div className="rp-stat-card-top">
+                                        <span className="rp-stat-card-title">
+                                            <img src={ itemGymIcon } alt="" className="rp-stat-ico-sprite" />
+                                            <span>Fuerza</span>
+                                        </span>
+                                        <span className="rp-stat-card-right">
+                                            <span>{ pStrength } / 100</span>
+                                        </span>
+                                    </div>
+                                    <div className="rp-stat-mini-track"><div style={ { width: `${ pStrength }%` } } /></div>
+                                    <p className="rp-stat-card-desc">
+                                        Bono cuerpo a cuerpo: +{ Math.floor(pStrength * 0.28) } daño. Solo se entrena usando máquinas de gimnasio o :entrenar.
+                                    </p>
+                                </div>
+
                                 <div className="rp-stat-slot-empty" aria-hidden="true" />
                             </div>
                         </div>

@@ -101,7 +101,12 @@ const useNotificationState = () =>
         const linkUrl = getNotificationPart(options, type, 'linkUrl', false);
         const image = getNotificationImageUrl(options, type);
 
-        if(isRpClient() && isClassicCurrencyNotice(`${ title || '' } ${ message || '' }`, type, image)) return;
+        if(isRpClient())
+        {
+            const combined = `${ type || '' } ${ title || '' } ${ message || '' }`.toLowerCase();
+            if(isClassicCurrencyNotice(`${ title || '' } ${ message || '' }`, type, image)) return;
+            if(combined.includes('battlepass') || combined.includes('pase de batalla')) return;
+        }
 
         const isShockwaveBubble = isShockwaveEra() && (type.toLowerCase().includes('event') || type.toLowerCase().includes('staff') || type.toLowerCase().includes('broadcast'));
 
@@ -436,6 +441,7 @@ const useNotificationState = () =>
         const titleLower = parser.titleMessage ? parser.titleMessage.toLowerCase() : '';
 
         if (titleLower && (titleLower.includes('pase de batalla') || titleLower.includes('reto'))) {
+            if (isRpClient()) return;
             showSingleBubble(LocalizeText(parser.alertMessage), NotificationBubbleType.INFO, null, null, isShockwaveEra() ? LocalizeText(parser.titleMessage) : null);
             return;
         }
