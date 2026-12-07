@@ -4,8 +4,9 @@
   "homepage": ".",
   "private": true,
   "scripts": {
+    "postinstall": "node scripts/patch-nitro-renderer.cjs",
     "start": "vite",
-    "build": "vite build",
+    "build": "node scripts/patch-nitro-renderer.cjs && vite build",
     "build:prod": "npx browserslist@latest --update-db && yarn build",
     "eslint": "eslint src --ext .ts,.tsx"
   },
