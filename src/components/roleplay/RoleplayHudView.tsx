@@ -283,7 +283,8 @@ function getItemSpriteIcon(slugOrCategory: string, category?: string): string
         case 'car_truck': return itemCarIcon;
         case 'car_ambulance':
         case 'car_police': return itemPoliceCarIcon;
-        case 'car_turbo': return itemTurboIcon;
+        case 'car_turbo':
+        case 'car_f1': return itemTurboIcon;
         case '__gym_strength':
         case '__gym_stamina':
             return itemGymIcon;
