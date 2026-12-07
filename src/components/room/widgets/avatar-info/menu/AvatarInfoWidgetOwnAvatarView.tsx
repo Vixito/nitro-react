@@ -1,7 +1,7 @@
 import { AvatarAction, AvatarExpressionEnum, RoomControllerLevel, RoomObjectCategory, RoomObjectVariable, RoomUnitDropHandItemComposer } from '@nitrots/nitro-renderer';
 import { Dispatch, FC, SetStateAction, useState } from 'react';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
-import { AvatarInfoUser, CreateLinkEvent, DispatchUiEvent, GetCanStandUp, GetCanUseExpression, GetOwnPosture, GetRoomEngine, GetUserProfile, HasHabboClub, HasHabboVip, IsRidingHorse, LocalizeText, PostureTypeEnum, SendMessageComposer } from '../../../../../api';
+import { AvatarInfoUser, CreateLinkEvent, DispatchUiEvent, GetCanStandUp, GetCanUseExpression, GetConfiguration, GetOwnPosture, GetRoomEngine, GetUserProfile, HasHabboClub, HasHabboVip, IsRidingHorse, LocalizeText, PostureTypeEnum, SendMessageComposer } from '../../../../../api';
 import { Flex, LayoutCurrencyIcon } from '../../../../../common';
 import { HelpNameChangeEvent } from '../../../../../events';
 import { useRoom } from '../../../../../hooks';
@@ -31,7 +31,8 @@ export const AvatarInfoWidgetOwnAvatarView: FC<AvatarInfoWidgetOwnAvatarViewProp
     {
         try { habbtenConfig = (window.parent as any)?.HabbtenConfig; } catch(e) {}
     }
-    const canDanceAll = habbtenConfig?.client?.dances_enabled ?? (habbtenConfig?.dances_enabled ?? true);
+    const hcDisabled = GetConfiguration<boolean>('hc.disabled', false);
+    const canDanceAll = hcDisabled || (habbtenConfig?.client?.dances_enabled ?? (habbtenConfig?.dances_enabled ?? true));
     const { roomSession = null } = useRoom();
 
     const roomObject = roomSession ? GetRoomEngine().getRoomObject(roomSession.roomId, avatarInfo.roomIndex, RoomObjectCategory.UNIT) : null;

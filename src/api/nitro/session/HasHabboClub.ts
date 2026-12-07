@@ -1,7 +1,7 @@
 import { HabboClubLevelEnum } from '@nitrots/nitro-renderer';
-import { GetSessionDataManager } from './GetSessionDataManager';
+import { GetClubMemberLevel } from './GetClubMemberLevel';
 
 export function HasHabboClub(): boolean
 {
-    return (GetSessionDataManager().clubLevel >= HabboClubLevelEnum.CLUB);
+    return (GetClubMemberLevel() >= HabboClubLevelEnum.CLUB);
 }
