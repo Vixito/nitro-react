@@ -47,7 +47,7 @@ patchFile('pixi-proxy/RoomTextureUtils.ts', [
     },
 ]);
 
-// 2. RoomVisualization: preserve needsUpdate flag, dispose each plane properly, and clear texture pool on plane rebuild
+// 2. RoomVisualization: preserve needsUpdate flag and dispose each plane properly (never clear shared rasterizer texture cache)
 patchFile('nitro/room/object/visualization/room/RoomVisualization.ts', [
     {
         label: 'preserve needsUpdate when updateMasks runs',
@@ -56,8 +56,8 @@ patchFile('nitro/room/object/visualization/room/RoomVisualization.ts', [
         replacement: 'if(this.updateMasks(objectModel)) needsUpdate = true;',
     },
     {
-        label: 'fix clearPlanes pop/dispose and clear texture cache (LF)',
-        check: 'if(this._textureCache) this._textureCache.clearCache();',
+        label: 'fix clearPlanes pop/dispose (LF)',
+        check: 'const plane = this._planes.pop();',
         target:
             '            while(this._planes.length)\n' +
             '            {\n' +
@@ -84,13 +84,11 @@ patchFile('nitro/room/object/visualization/room/RoomVisualization.ts', [
             '            this._planes = [];\n' +
             '        }\n' +
             '\n' +
-            '        if(this._textureCache) this._textureCache.clearCache();\n' +
-            '\n' +
             '        this._isPlaneSet = false;',
     },
     {
-        label: 'fix clearPlanes pop/dispose and clear texture cache (CRLF)',
-        check: 'if(this._textureCache) this._textureCache.clearCache();',
+        label: 'fix clearPlanes pop/dispose (CRLF)',
+        check: 'const plane = this._planes.pop();',
         target:
             '            while(this._planes.length)\r\n' +
             '            {\r\n' +
@@ -116,8 +114,6 @@ patchFile('nitro/room/object/visualization/room/RoomVisualization.ts', [
             '\r\n' +
             '            this._planes = [];\r\n' +
             '        }\r\n' +
-            '\r\n' +
-            '        if(this._textureCache) this._textureCache.clearCache();\r\n' +
             '\r\n' +
             '        this._isPlaneSet = false;',
     },
