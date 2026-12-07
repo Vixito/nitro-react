@@ -1,4 +1,4 @@
-import { AvatarExpressionEnum, RoomEngineObjectEvent, RoomObjectCategory, RoomSessionEvent, RoomUnitChatComposer, RoomUnitChatShoutComposer, UserSettingsCameraFollowComposer } from '@nitrots/nitro-renderer';
+import { AvatarExpressionEnum, RoomEngineObjectEvent, RoomObjectCategory, RoomSessionEvent, RoomUnitChatComposer, RoomUnitChatShoutComposer, RoomUnitEffectEvent, UserSettingsCameraFollowComposer } from '@nitrots/nitro-renderer';
 import { CSSProperties, FC, FormEvent, PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     FaBolt,
@@ -62,7 +62,7 @@ import iconForums from '@/assets/images/toolbar/icons/me-menu/forums.png';
 import iconProfile from '@/assets/images/toolbar/icons/me-menu/profile.png';
 import iconTalents from '@/assets/images/toolbar/icons/me-menu/talents.png';
 import { CreateLinkEvent, CreateRoomSession, GetFurnitureDataForRoomObject, GetNitroInstance, GetRoomEngine, GetRoomSession, GetSessionDataManager, GetUserProfile, MessengerThreadChat, SendMessageComposer } from '../../api';
-import { useFriends, useMessenger, useObjectSelectedEvent, useRoomEngineEvent, useRoomSessionManagerEvent, useSessionInfo } from '../../hooks';
+import { useFriends, useMessageEvent, useMessenger, useObjectSelectedEvent, useRoomEngineEvent, useRoomSessionManagerEvent, useSessionInfo } from '../../hooks';
 import { RoleplayRoomBuilderPanel } from './RoleplayRoomBuilderPanel';
 import {
     isRoleplayMode,
@@ -1021,6 +1021,22 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
 
         return () => window.clearTimeout(timer);
     }, [ rpActive, liveRoomId, state?.character?.active_vehicle, pushToast ]);
+
+    useMessageEvent<RoomUnitEffectEvent>(RoomUnitEffectEvent, event =>
+    {
+        if(!rpActive) return;
+        const effectId = event.getParser()?.effectId || 0;
+        if(effectId === 114 || effectId === 193 || effectId === 194 || effectId === 195)
+        {
+            window.setTimeout(() =>
+            {
+                rpGetState().then(res =>
+                {
+                    if(res?.success) setState(prev => prev ? { ...prev, ...res } : res);
+                }).catch(() => {});
+            }, 600);
+        }
+    });
 
     useEffect(() =>
     {

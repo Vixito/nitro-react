@@ -231,11 +231,12 @@ export const InfoStandWidgetFurniView: FC<InfoStandWidgetFurniViewProps> = props
 
     useEffect(() =>
     {
-        if(!rpMode || !roomSession || !avatarInfo) return;
+        if(!rpMode || !avatarInfo) return;
         try
         {
-            const cat = avatarInfo.isWallItem ? RoomObjectCategory.WALL : RoomObjectCategory.FLOOR;
-            const roomObj = GetRoomEngine()?.getRoomObject(roomSession.roomId, avatarInfo.id, cat);
+            const activeRoomId = roomSession?.roomId || GetRoomEngine()?.activeRoomId;
+            const cat = avatarInfo.category || (avatarInfo.isWallItem ? RoomObjectCategory.WALL : RoomObjectCategory.FLOOR);
+            const roomObj = activeRoomId > 0 ? GetRoomEngine()?.getRoomObject(activeRoomId, avatarInfo.id, cat) : null;
             const alpha = roomObj?.model?.getValue<number>(RoomObjectVariable.FURNITURE_ALPHA_MULTIPLIER);
             setRpOpacity(typeof alpha === 'number' && !isNaN(alpha) ? Math.round(Math.max(10, Math.min(100, alpha * 100))) : 100);
         }
@@ -249,32 +250,17 @@ export const InfoStandWidgetFurniView: FC<InfoStandWidgetFurniViewProps> = props
     {
         const clamped = Math.max(10, Math.min(100, Math.round(nextPct)));
         setRpOpacity(clamped);
-        if(!roomSession || !avatarInfo) return;
+        if(!avatarInfo) return;
         try
         {
-            const cat = avatarInfo.isWallItem ? RoomObjectCategory.WALL : RoomObjectCategory.FLOOR;
-            const roomObj = GetRoomEngine()?.getRoomObject(roomSession.roomId, avatarInfo.id, cat);
+            const activeRoomId = roomSession?.roomId || GetRoomEngine()?.activeRoomId;
+            const cat = avatarInfo.category || (avatarInfo.isWallItem ? RoomObjectCategory.WALL : RoomObjectCategory.FLOOR);
+            const roomObj = activeRoomId > 0 ? GetRoomEngine()?.getRoomObject(activeRoomId, avatarInfo.id, cat) : null;
             if(roomObj?.model)
             {
+                // Solo actualizar FURNITURE_ALPHA_MULTIPLIER en el modelo para que FurnitureVisualization.updateModel()
+                // detecte el cambio, marque _alphaChanged = true y recalcule el alpha real en el siguiente frame
                 roomObj.model.setValue(RoomObjectVariable.FURNITURE_ALPHA_MULTIPLIER, clamped / 100);
-                // Forzar actualización inmediata del visualizador del furni
-                try
-                {
-                    const vis = roomObj.visualization as any;
-                    if(vis)
-                    {
-                        vis._alphaMultiplier = clamped / 100;
-                        if(Array.isArray(vis._sprites))
-                        {
-                            for(const sp of vis._sprites)
-                            {
-                                if(sp) sp.alpha = Math.round(255 * (clamped / 100));
-                            }
-                        }
-                    }
-                }
-                catch (_) {}
-                GetNitroInstance()?.application?.render();
             }
         }
         catch (_) {}
@@ -641,7 +627,7 @@ export const InfoStandWidgetFurniView: FC<InfoStandWidgetFurniViewProps> = props
                     </div>
 
                     { canManage && (
-                        <div className="rp-furni-opacity-row">
+                        <div className="rp-furni-opacity-row" onClick={ e => e.stopPropagation() }>
                             <span>Opacidad</span>
                             <input
                                 type="range"
@@ -649,6 +635,7 @@ export const InfoStandWidgetFurniView: FC<InfoStandWidgetFurniViewProps> = props
                                 max={ 100 }
                                 step={ 5 }
                                 value={ rpOpacity }
+                                onInput={ e => applyRpFurniOpacity(Number((e.target as HTMLInputElement).value)) }
                                 onChange={ e => applyRpFurniOpacity(Number(e.target.value)) } />
                             <span className="rp-furni-opacity-val">{ rpOpacity }%</span>
                         </div>
