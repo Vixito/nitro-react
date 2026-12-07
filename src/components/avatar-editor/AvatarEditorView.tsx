@@ -1,7 +1,7 @@
-import { AvatarEditorFigureCategory, FigureSetIdsMessageEvent, GetWardrobeMessageComposer, IAvatarFigureContainer, ILinkEventTracker, UserFigureComposer, UserWardrobePageEvent } from '@nitrots/nitro-renderer';
-import { FC, useCallback, useEffect, useMemo, useState } from 'react';
+import { AvatarEditorFigureCategory, FigureSetIdsMessageEvent, GetWardrobeMessageComposer, IAvatarFigureContainer, ILinkEventTracker, RoomObjectCategory, RoomUnitStatusEvent, UserFigureComposer, UserWardrobePageEvent } from '@nitrots/nitro-renderer';
+import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FaDice, FaTrash, FaUndo } from 'react-icons/fa';
-import { AddEventLinkTracker, AvatarEditorAction, AvatarEditorUtilities, BodyModel, FigureData, generateRandomFigure, GetAvatarRenderManager, GetClubMemberLevel, GetConfiguration, GetSessionDataManager, HeadModel, IAvatarEditorCategoryModel, LegModel, LocalizeText, RemoveLinkEventTracker, SendMessageComposer, TorsoModel } from '../../api';
+import { AddEventLinkTracker, AvatarEditorAction, AvatarEditorUtilities, BodyModel, FigureData, generateRandomFigure, GetAvatarRenderManager, GetClubMemberLevel, GetConfiguration, GetFurnitureDataForRoomObject, GetRoomEngine, GetRoomSession, GetSessionDataManager, HeadModel, IAvatarEditorCategoryModel, LegModel, LocalizeText, RemoveLinkEventTracker, SendMessageComposer, TorsoModel } from '../../api';
 import { Button, ButtonGroup, Column, Grid, NitroCardContentView, NitroCardHeaderView, NitroCardTabsItemView, NitroCardTabsView, NitroCardView } from '../../common';
 import { useMessageEvent } from '../../hooks';
 import { useEraTheme } from '../../hooks/era/useEraTheme';
@@ -31,8 +31,64 @@ export const AvatarEditorView: FC<{}> = props =>
     const [ lastGender, setLastGender ] = useState<string>(null);
     const [ needsReset, setNeedsReset ] = useState(true);
     const [ isInitalized, setIsInitalized ] = useState(false);
+    const lastChangingBoothKeyRef = useRef<string>(null);
 
     const maxWardrobeSlots = useMemo(() => GetConfiguration<number>('avatar.wardrobe.max.slots', 10), []);
+
+    useMessageEvent<RoomUnitStatusEvent>(RoomUnitStatusEvent, event =>
+    {
+        const parser = event.getParser();
+        if(!parser || !parser.statuses?.length) return;
+
+        const roomSession = GetRoomSession();
+        const myUserId = GetSessionDataManager()?.userId;
+        if(!roomSession || !myUserId) return;
+
+        const engine = GetRoomEngine();
+        if(!engine) return;
+
+        for(const status of parser.statuses)
+        {
+            const userData = roomSession.userDataManager?.getUserDataByIndex(status.id);
+            if(!userData || userData.webID !== myUserId) continue;
+
+            if(status.didMove) continue;
+
+            const roomId = roomSession.roomId;
+            const floorObjects = engine.getRoomObjects(roomId, RoomObjectCategory.FLOOR) || [];
+            let insideChangingBooth = false;
+
+            for(const obj of floorObjects)
+            {
+                if(!obj) continue;
+                const loc = obj.getLocation();
+                if(!loc) continue;
+                if(Math.round(loc.x) !== status.x || Math.round(loc.y) !== status.y) continue;
+
+                const furniData = GetFurnitureDataForRoomObject(roomId, obj.id, RoomObjectCategory.FLOOR);
+                if(furniData?.className?.startsWith('boutique_changing'))
+                {
+                    insideChangingBooth = true;
+                    break;
+                }
+            }
+
+            if(insideChangingBooth)
+            {
+                const key = `${ roomId }:${ status.x }:${ status.y }`;
+                if(lastChangingBoothKeyRef.current !== key)
+                {
+                    lastChangingBoothKeyRef.current = key;
+                    setIsVisible(true);
+                }
+            }
+            else
+            {
+                lastChangingBoothKeyRef.current = null;
+            }
+            break;
+        }
+    });
 
     useMessageEvent<FigureSetIdsMessageEvent>(FigureSetIdsMessageEvent, event =>
     {
