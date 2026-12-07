@@ -60,16 +60,24 @@ export function getRpPhysicalShopOffer(roomId: number, furniName: string, classN
         return null;
     }
 
-    // 3. Vehículos exhibidos en el Concesionario (#216)
-    if(roomId === 216 && (rawClass.includes('car') || rawClass.includes('limo') || rawClass.includes('moto') || rawClass.includes('bike') || rawClass.includes('scooter') || rawClass.includes('vespa') || rawClass.includes('taxi') || rawClass.includes('truck') || rawClass.includes('ambul') || rawClass.includes('police')))
+    // 3. Vehículos exhibidos en el Concesionario y Taller (#216): cada modelo en exposición vende su vehículo exacto
+    if(roomId === 216)
     {
+        if(rawClass === 'paris15_bicycle' || rawClass.includes('skate')) return { slug: 'bike_urban', name: 'Patineta Urbana', price: 450 };
+        if(rawClass === 'nft_ff23_scooter' || rawClass === 'nft_ff23_scooter2') return { slug: 'moto_urban', name: 'Scooter Urbano', price: 1100 };
+        if(rawClass === 'nft_ff23_scooter3') return { slug: 'scooter_pro', name: 'Scooter Eléctrico Pro', price: 1400 };
+        if(rawClass === 'vwave_r21_motorbike' || rawClass === 'br_c25_bikes' || rawClass === 'nyc_c23_pizzabike') return { slug: 'moto_sport', name: 'Moto Deportiva', price: 1650 };
+        if(rawClass === 'nft_h23_flyingscooter' || rawClass.includes('hover')) return { slug: 'hover_urban', name: 'Hoverboard Urbano', price: 2400 };
+        if(rawClass === 'hween_c25_retrocar1' || rawClass === 'hween_c25_retrocar2' || rawClass === 'nft_rare_r19_car1') return { slug: 'car_classic', name: 'Coche Clásico Retro', price: 3100 };
+        if(rawClass === 'mafia_c26_car' || rawClass.startsWith('limo_w_')) return { slug: 'car_sedan', name: 'Sedán Ejecutivo', price: 3600 };
+        if(rawClass === 'mexico_r24_tacotruck' || rawClass.includes('truck') || rawClass.includes('van')) return { slug: 'car_truck', name: 'Camioneta de Carga', price: 3900 };
+        if(rawClass === 'hween_c25_ambulance' || rawClass.includes('ambul')) return { slug: 'car_ambulance', name: 'Ambulancia EMS', price: 4000 };
+        if(rawClass === 'nft_ff23_sportscar3' || rawClass.startsWith('limo_b_') || rawClass.includes('police')) return { slug: 'car_police', name: 'Patrulla HPD', price: 4200 };
+        if(rawClass === 'nft_ff23_sportscar' || rawClass === 'nft_ff23_sportscar2' || rawClass === 'ads_ontrackgp_f1car' || rawClass.startsWith('limo_r_')) return { slug: 'car_turbo', name: 'Deportivo Turbo', price: 8500 };
+
         if(rawClass.includes('scooter') || rawClass.includes('vespa')) return { slug: 'moto_urban', name: 'Scooter Urbano', price: 1100 };
         if(rawClass.includes('moto') || rawClass.includes('bike')) return { slug: 'moto_sport', name: 'Moto Deportiva', price: 1650 };
-        if(rawClass.includes('truck') || rawClass.includes('van')) return { slug: 'car_truck', name: 'Camioneta de Carga', price: 3900 };
-        if(rawClass.includes('ambul')) return { slug: 'car_ambulance', name: 'Ambulancia EMS', price: 4000 };
-        if(rawClass.includes('police') || rawClass.includes('cop')) return { slug: 'car_police', name: 'Patrulla HPD', price: 4200 };
-        if(rawClass.includes('limo') || rawClass.includes('sport') || rawClass.includes('turbo') || rawClass.includes('race')) return { slug: 'car_turbo', name: 'Deportivo Turbo', price: 8500 };
-        return { slug: 'car_sedan', name: 'Sedán Ejecutivo', price: 3600 };
+        if(rawClass.includes('car') || rawClass.includes('limo')) return { slug: 'car_sedan', name: 'Sedán Ejecutivo', price: 3600 };
     }
 
     return null;

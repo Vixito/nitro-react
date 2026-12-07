@@ -275,7 +275,10 @@ function getItemSpriteIcon(slugOrCategory: string, category?: string): string
         case 'lockpick': return itemLockpickIcon;
         case 'bike_urban': return itemBikeIcon;
         case 'moto_urban':
+        case 'scooter_pro':
+        case 'hover_urban':
         case 'moto_sport': return itemMotoIcon;
+        case 'car_classic':
         case 'car_sedan':
         case 'car_truck': return itemCarIcon;
         case 'car_ambulance':
