@@ -1038,6 +1038,22 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         }
     });
 
+    // Sincronizar periódicamente barras de Energía y Vida mientras el personaje descansa o entrena
+    useEffect(() =>
+    {
+        if(!rpActive || !state?.character) return;
+        const needsSync = (state.character.energy < state.character.max_energy) || (state.character.hp < state.character.max_hp);
+        if(!needsSync) return;
+        const timer = window.setInterval(() =>
+        {
+            rpGetState().then(res =>
+            {
+                if(res?.success) setState(prev => prev ? { ...prev, ...res } : res);
+            }).catch(() => {});
+        }, 7000);
+        return () => window.clearInterval(timer);
+    }, [ rpActive, state?.character?.energy, state?.character?.max_energy, state?.character?.hp, state?.character?.max_hp ]);
+
     useEffect(() =>
     {
         if(!rpActive || !phoneOpen) return;
