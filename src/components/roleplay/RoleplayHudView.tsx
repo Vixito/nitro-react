@@ -975,25 +975,52 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
         }
     }, [ rpActive, liveRoomId, state?.character?.jailSecondsLeft, state?.character?.hospitalSecondsLeft, state?.locations, pushToast ]);
 
-    // Mantener el efecto visual del vehículo activo al cambiar de sala
+    const prevRoomIdRef = useRef<number>(0);
+    const lastGpsTravelTsRef = useRef<number>(0);
+
+    // Sincronizar transición de sala: gastar energía al moverse a pie entre salas (0 si vas en vehículo) y reaplicar efecto de vehículo
     useEffect(() =>
     {
-        if(!rpActive || !liveRoomId || !state?.character?.active_vehicle) return;
-        const ch = state.character;
-        if(ch.jailSecondsLeft > 0 || ch.hospitalSecondsLeft > 0 || ch.cuffed_by > 0) return;
+        if(!rpActive || !liveRoomId) return;
+        const prevRid = prevRoomIdRef.current;
+        prevRoomIdRef.current = liveRoomId;
+
+        const isRoomChange = prevRid > 0 && prevRid !== liveRoomId;
+        const recentGpsTravel = (Date.now() - lastGpsTravelTsRef.current) < 4500;
+        const hasVehicle = Boolean(state?.character?.active_vehicle);
+
+        if(!isRoomChange && !hasVehicle) return;
 
         const timer = window.setTimeout(() =>
         {
-            fetch('/api/rp/vehicle/sync', {
+            fetch('/api/rp/room/enter', {
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ currentRoomId: liveRoomId })
-            }).catch(() => {});
-        }, 750);
+                body: JSON.stringify({
+                    fromRoomId: prevRid,
+                    toRoomId: liveRoomId,
+                    currentRoomId: liveRoomId,
+                    skipEnergyCost: recentGpsTravel || !isRoomChange
+                })
+            })
+                .then(r => r.json())
+                .then(json =>
+                {
+                    if(json?.success && json.state)
+                    {
+                        setState(prev => prev ? { ...prev, ...json.state } : json.state);
+                    }
+                    if(json?.energySpent > 0 && typeof json.energyRemaining === 'number' && json.energyRemaining <= 20)
+                    {
+                        pushToast('warn', `Tu energía está baja (${ json.energyRemaining }). Come o bebe algo para recuperarte.`);
+                    }
+                })
+                .catch(() => {});
+        }, 700);
 
         return () => window.clearTimeout(timer);
-    }, [ rpActive, liveRoomId, state?.character?.active_vehicle, state?.character?.jailSecondsLeft, state?.character?.hospitalSecondsLeft, state?.character?.cuffed_by ]);
+    }, [ rpActive, liveRoomId, state?.character?.active_vehicle, pushToast ]);
 
     useEffect(() =>
     {
@@ -1702,6 +1729,7 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
 
     const handleTravel = (slug: string, useTaxi: boolean) =>
     {
+        lastGpsTravelTsRef.current = Date.now();
         runAction('/travel', { locationSlug: slug, useTaxi }, res =>
         {
             lastServerLocRef.current = slug;
