@@ -208,3 +208,41 @@ patchFile('api/asset/GraphicAssetPalette.ts', [
             '        const gl = renderer?.gl;',
     },
 ]);
+
+// 5. Allow committing a floor item when its placement preview receives the click
+patchFile('nitro/room/RoomObjectEventHandler.ts', [
+    {
+        label: 'place floor furniture when clicking its preview',
+        check: 'event.objectId === selectedData.id',
+        target:
+            '                else if(category === RoomObjectCategory.UNIT)\n' +
+            '                {\n' +
+            '                    switch(event.objectType)',
+        replacement:
+            '                else if(category === RoomObjectCategory.FLOOR && selectedData && selectedData.category === RoomObjectCategory.FLOOR && event.objectId === selectedData.id)\n' +
+            '                {\n' +
+            '                    this.placeObject(roomId, (event instanceof RoomObjectTileMouseEvent), false);\n' +
+            '                }\n' +
+            '\n' +
+            '                else if(category === RoomObjectCategory.UNIT)\n' +
+            '                {\n' +
+            '                    switch(event.objectType)',
+    },
+    {
+        label: 'place floor furniture when clicking its preview (CRLF)',
+        check: 'event.objectId === selectedData.id',
+        target:
+            '                else if(category === RoomObjectCategory.UNIT)\r\n' +
+            '                {\r\n' +
+            '                    switch(event.objectType)',
+        replacement:
+            '                else if(category === RoomObjectCategory.FLOOR && selectedData && selectedData.category === RoomObjectCategory.FLOOR && event.objectId === selectedData.id)\r\n' +
+            '                {\r\n' +
+            '                    this.placeObject(roomId, (event instanceof RoomObjectTileMouseEvent), false);\r\n' +
+            '                }\r\n' +
+            '\r\n' +
+            '                else if(category === RoomObjectCategory.UNIT)\r\n' +
+            '                {\r\n' +
+            '                    switch(event.objectType)',
+    },
+]);
