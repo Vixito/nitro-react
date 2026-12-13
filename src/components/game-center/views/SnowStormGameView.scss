@@ -1161,8 +1161,14 @@
 }
 
 /* ================================================================
-   AUTHENTIC HABBO SNOWSTORM MATCHMAKING POPUP (Games! 10-slot grid)
+   AUTHENTIC HABBO SNOWSTORM MATCHMAKING POPUP
+   Exact 410px snowstorm_lobby.png chrome (identical to "¿Alcanzar o ser alcanzado?")
    ================================================================ */
+.snowstorm-game-root.is-matchmaking-transparent {
+    background: transparent !important;
+    pointer-events: none;
+}
+
 .ss-matchmaking-backdrop {
     position: fixed;
     inset: 0;
@@ -1170,108 +1176,93 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(10, 22, 34, 0.56);
-    padding: 16px;
+    background: transparent;
+    pointer-events: none;
+    padding: 12px;
 }
 
 .ss-matchmaking-win {
-    width: 368px;
+    pointer-events: auto;
+    width: 410px;
     max-width: 96vw;
-    border-radius: 7px;
+    border-radius: 6px;
     overflow: hidden;
-    background: #ffffff;
-    border: 2px solid #23536d;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    background: #ebebe5;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.45);
     display: flex;
     flex-direction: column;
+    font-family: 'Ubuntu2012', 'Ubuntu', Tahoma, sans-serif;
 }
 
-.ss-mm-header {
-    height: 31px;
-    background: linear-gradient(180deg, #4384a6 0%, #326f90 55%, #2b6381 100%);
-    border-bottom: 1px solid #1d4961;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.ss-mm-top-slice {
     position: relative;
-    padding: 0 34px;
-}
-
-.ss-mm-title {
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: 800;
-    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
-}
-
-.ss-mm-close {
-    position: absolute;
-    right: 6px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 20px;
-    height: 19px;
-    border-radius: 3px;
-    border: 1px solid #591616;
-    background: linear-gradient(180deg, #e05246 0%, #ba2c22 100%);
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 900;
-    line-height: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-
-    &:hover {
-        filter: brightness(1.1);
-    }
-}
-
-.ss-mm-body {
-    padding: 14px 18px 20px;
-    background-color: #f3fbff;
-    background-position: top center;
-    background-size: 580px auto;
+    width: 410px;
+    height: 140px;
+    background-size: 410px 527px;
+    background-position: 0 0;
     background-repeat: no-repeat;
+    image-rendering: pixelated;
+    flex-shrink: 0;
+}
+
+.ss-mm-close-ubuntu {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 19px;
+    height: 20px;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 19px 20px;
+    cursor: pointer;
+    z-index: 20;
+}
+
+.ss-mm-middle {
+    width: 410px;
+    padding: 12px 24px 26px;
+    background: #ebf7fd;
+    border-left: 3px solid #ebebe5;
+    border-right: 3px solid #ebebe5;
+    box-shadow: inset 1px 0 0 #d5d5ce, inset -1px 0 0 #d5d5ce;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
-    border-bottom: 2px solid #d2e8f5;
-}
-
-.ss-mm-logo {
-    width: 256px;
-    height: auto;
-    image-rendering: pixelated;
-    filter: drop-shadow(0 2px 0 rgba(16, 48, 72, 0.22));
+    gap: 18px;
 }
 
 .ss-mm-countdown {
-    font-size: 18px;
-    font-weight: 900;
+    font-size: 19px;
+    font-weight: 800;
     color: #ffffff;
     text-align: center;
-    @include habbo-outline(#1c6ca1);
-    margin: -2px 0 4px;
+    letter-spacing: -0.2px;
+    text-shadow:
+        -1.5px -1.5px 0 #3182ab,
+         0px   -1.5px 0 #3182ab,
+         1.5px -1.5px 0 #3182ab,
+        -1.5px  0px   0 #3182ab,
+         1.5px  0px   0 #3182ab,
+        -1.5px  1.5px 0 #3182ab,
+         0px    1.5px 0 #3182ab,
+         1.5px  1.5px 0 #3182ab,
+         0px    2.5px 0 #236588;
 }
 
 .ss-mm-grid {
     display: grid;
-    grid-template-columns: repeat(5, 54px);
-    gap: 8px;
+    grid-template-columns: repeat(5, 58px);
+    gap: 9px;
     justify-content: center;
-    margin-top: 2px;
 }
 
 .ss-mm-slot {
-    width: 54px;
-    height: 54px;
-    border-radius: 8px;
-    background: linear-gradient(180deg, #e7f4fd 0%, #d3ebfc 100%);
+    width: 58px;
+    height: 58px;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #dff0fc 0%, #d2eafb 100%);
     border: 2px solid #ffffff;
-    box-shadow: 0 0 0 1px #b8daf0, inset 0 1px 2px rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 0 1px #b8daf0, 0 1px 2px rgba(20, 74, 110, 0.14);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1279,15 +1270,15 @@
     position: relative;
 
     &.is-me {
-        box-shadow: 0 0 0 2px #1c85d0, inset 0 1px 3px rgba(255, 255, 255, 0.9);
+        box-shadow: 0 0 0 2px #1c85d0, 0 1px 3px rgba(20, 74, 110, 0.24);
     }
 }
 
 .ss-mm-spinner {
     position: relative;
-    width: 24px;
-    height: 24px;
-    animation: ssMmSpin 1.1s linear infinite;
+    width: 26px;
+    height: 26px;
+    animation: ssMmSpin 1.05s linear infinite;
 
     span {
         position: absolute;
@@ -1298,12 +1289,12 @@
         margin: -2.5px 0 0 -2.5px;
         border-radius: 50%;
         background: #ffffff;
-        border: 1px solid #96bdd9;
+        border: 1px solid #9cc2dc;
 
         @for $i from 1 through 8 {
             &:nth-child(#{$i}) {
-                transform: rotate(($i - 1) * 45deg) translateY(-9px);
-                opacity: 0.25 + ($i * 0.09);
+                transform: rotate(($i - 1) * 45deg) translateY(-10px);
+                opacity: 0.28 + ($i * 0.09);
             }
         }
     }
@@ -1314,10 +1305,24 @@
     to { transform: rotate(360deg); }
 }
 
+.ss-mm-divider-slice {
+    width: 410px;
+    height: 12px;
+    background-size: 410px 527px;
+    background-position: 0 -380px;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+    flex-shrink: 0;
+}
+
 .ss-mm-footer {
-    height: 56px;
-    background: #eae9e4;
-    border-top: 1px solid #cfcec8;
+    width: 410px;
+    height: 92px;
+    background: #ebebe5;
+    border-bottom: 2px solid #969691;
+    border-left: 2px solid #969691;
+    border-right: 2px solid #969691;
+    border-radius: 0 0 6px 6px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1327,11 +1332,12 @@
     background: transparent;
     border: none;
     color: #2b2b2b;
+    font-family: 'Ubuntu2012', 'Ubuntu', Tahoma, sans-serif;
     font-size: 13px;
     font-weight: 700;
     text-decoration: underline;
     cursor: pointer;
-    padding: 6px 14px;
+    padding: 8px 18px;
 
     &:hover {
         color: #000000;

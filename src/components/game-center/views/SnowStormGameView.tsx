@@ -17,6 +17,9 @@ import { getSnowStormCountdownSprite } from './snowstormCountdownSprite';
 import creditIconImg from '../../../assets/images/eras/flash2012/purse/credit_icon.png';
 import ducketIconImg from '../../../assets/images/eras/flash2012/purse/ducket_icon.png';
 import closeUbuntuImg from '../../../assets/images/eras/flash2012/skins/close_ubuntu_normal.png';
+import closeUbuntuHoverImg from '../../../assets/images/eras/flash2012/skins/close_ubuntu_hover.png';
+import closeUbuntuPressedImg from '../../../assets/images/eras/flash2012/skins/close_ubuntu_pressed.png';
+import snowStormLobbyImg from '../../../assets/images/gamecenter/snowstorm_lobby.png';
 import room1Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_1.png';
 import room2Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_2.png';
 import room3Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_3.png';
@@ -3133,29 +3136,33 @@ export const SnowStormGameView: FC = () =>
     }, [ rosterBlue, rosterRed, matchmakingCountdown ]);
 
     return (
-        <div className="snowstorm-game-root">
+        <div className={ `snowstorm-game-root ${ stage === 'matchmaking' ? 'is-matchmaking-transparent' : '' }` }>
             {/* ============================================================
-                STAGE 0: AUTHENTIC HABBO SNOWSTORM MATCHMAKING LOBBY (Image 4)
+                STAGE 0: AUTHENTIC HABBO SNOWSTORM MATCHMAKING LOBBY
+                Uses exact snowstorm_lobby.png (410x527) window chrome & art
                ============================================================ */}
             { stage === 'matchmaking' && (
                 <div className="ss-matchmaking-backdrop">
                     <div className="ss-matchmaking-win">
-                        <div className="ss-mm-header">
-                            <span className="ss-mm-title">¡Juegos!</span>
-                            <button
-                                type="button"
-                                className="ss-mm-close"
+                        {/* Exact top 140px of snowstorm_lobby.png: ¡Juegos! header, pine skyline & SNOW STORM logo */}
+                        <div
+                            className="ss-mm-top-slice"
+                            style={{ backgroundImage: `url(${ snowStormLobbyImg })` }}
+                        >
+                            <div
+                                className="ss-mm-close-ubuntu"
                                 title="Cancelar"
                                 onClick={ () => exitToLobby(false) }
-                            >
-                                ×
-                            </button>
+                                style={{ backgroundImage: `url(${ closeUbuntuImg })` }}
+                                onMouseEnter={ e => (e.currentTarget.style.backgroundImage = `url(${ closeUbuntuHoverImg })`) }
+                                onMouseLeave={ e => (e.currentTarget.style.backgroundImage = `url(${ closeUbuntuImg })`) }
+                                onMouseDown={ e => (e.currentTarget.style.backgroundImage = `url(${ closeUbuntuPressedImg })`) }
+                                onMouseUp={ e => (e.currentTarget.style.backgroundImage = `url(${ closeUbuntuHoverImg })`) }
+                            />
                         </div>
-                        <div
-                            className="ss-mm-body"
-                            style={{ backgroundImage: `url(${ ssHorizonBgImg })` }}
-                        >
-                            <img src={ snowstormLogoImg } alt="SNOW STORM" className="ss-mm-logo" />
+
+                        {/* Middle snowy field matching snowstorm_lobby.png borders & #eef9ff canvas */}
+                        <div className="ss-mm-middle">
                             <div className="ss-mm-countdown">
                                 ¡{ matchmakingCountdown } { matchmakingCountdown === 1 ? 'segundo' : 'segundos' } para la tormenta!
                             </div>
@@ -3163,7 +3170,7 @@ export const SnowStormGameView: FC = () =>
                                 { matchmakingSlots.map((player, idx) => (
                                     <div key={ idx } className={ `ss-mm-slot ${ player?.isHuman ? 'is-me' : '' }` } title={ player?.name || 'Buscando jugador...' }>
                                         { player ? (
-                                            <HabboHeadImg figure={ player.figure } direction={ 2 } size={ 44 } shockwaveSmall={ true } />
+                                            <HabboHeadImg figure={ player.figure } direction={ 2 } size={ 48 } shockwaveSmall={ true } />
                                         ) : (
                                             <div className="ss-mm-spinner" aria-label="Esperando jugador">
                                                 <span /><span /><span /><span /><span /><span /><span /><span />
@@ -3173,6 +3180,14 @@ export const SnowStormGameView: FC = () =>
                                 )) }
                             </div>
                         </div>
+
+                        {/* Exact snowy wave divider slice from snowstorm_lobby.png */}
+                        <div
+                            className="ss-mm-divider-slice"
+                            style={{ backgroundImage: `url(${ snowStormLobbyImg })` }}
+                        />
+
+                        {/* Exact bottom beige-grey Habbo Flash footer panel */}
                         <div className="ss-mm-footer">
                             <button type="button" className="ss-mm-cancel-link" onClick={ () => exitToLobby(false) }>
                                 Cancelar

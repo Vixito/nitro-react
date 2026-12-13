@@ -1,6 +1,6 @@
 import { MouseEventType } from '@nitrots/nitro-renderer';
 import { FC, MouseEvent, useMemo, useState } from 'react';
-import { IPurchasableOffer, Offer, ProductTypeEnum } from '../../../../../api';
+import { IPurchasableOffer, Offer, Product, ProductTypeEnum } from '../../../../../api';
 import { LayoutAvatarImageView, LayoutGridItem, LayoutGridItemProps } from '../../../../../common';
 import { useCatalog } from '../../../../../hooks';
 
@@ -16,29 +16,35 @@ export const CatalogGridOfferView: FC<CatalogGridOfferViewProps> = props =>
     const [ isMouseDown, setMouseDown ] = useState(false);
     const { requestOfferToMover = null, currentPage = null } = useCatalog();
 
+    const nonAddonProducts = useMemo(() =>
+    {
+        if(!offer?.products) return [];
+        return Product.stripAddonProducts(offer.products);
+    }, [ offer ]);
+
     const iconUrl = useMemo(() =>
     {
         if(!offer.product) return null;
 
-        if(offer.products && offer.products.length > 1)
+        if(nonAddonProducts.length > 1)
         {
             return '/game/swf/c_images/catalogue/icon_84.png';
         }
 
         return offer.product.getIconUrl(offer);
-    }, [ offer ]);
+    }, [ offer, nonAddonProducts ]);
 
     const totalCount = useMemo(() =>
     {
         if(!offer) return 1;
 
-        if(offer.products && offer.products.length > 1)
+        if(nonAddonProducts.length > 1)
         {
-            return offer.products.reduce((acc, p) => acc + (p.productCount || 1), 0);
+            return nonAddonProducts.reduce((acc, p) => acc + (p.productCount || 1), 0);
         }
 
         return ((offer.pricingModel === Offer.PRICING_MODEL_MULTI) ? offer.product.productCount : 1);
-    }, [ offer ]);
+    }, [ offer, nonAddonProducts ]);
 
     const onMouseEvent = (event: MouseEvent) =>
     {

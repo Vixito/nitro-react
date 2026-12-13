@@ -154,7 +154,8 @@ export class Offer implements IPurchasableOffer
 
         let val = LocalizeText(this._localizationId);
 
-        if(this._products && this._products.length > 1)
+        const nonAddon = this._products ? Product.stripAddonProducts(this._products) : [];
+        if(nonAddon.length > 1)
         {
             if(productData && productData.name && productData.name.length) return productData.name;
             if(val && val !== ('${' + this._localizationId + '}')) return val;
@@ -163,8 +164,8 @@ export class Offer implements IPurchasableOffer
 
         if(!val || val === this._localizationId || val === ('${' + this._localizationId + '}'))
         {
-            // 1. Try from first product's class ID
-            const product = (this._products && this._products.length > 0) ? this._products[0] : null;
+            // 1. Try from first non-addon product's class ID
+            const product = nonAddon.length > 0 ? nonAddon[0] : ((this._products && this._products.length > 0) ? this._products[0] : null);
             if(product)
             {
                 const isWall = Boolean((product as any).isWallItem) || (product.productType && product.productType.toLowerCase() === 'i');
@@ -194,7 +195,8 @@ export class Offer implements IPurchasableOffer
 
         let val = LocalizeText(this._localizationId);
 
-        if(this._products && this._products.length > 1)
+        const nonAddonDesc = this._products ? Product.stripAddonProducts(this._products) : [];
+        if(nonAddonDesc.length > 1)
         {
             if(productData && productData.description && productData.description.length) return productData.description;
             if(val && val !== this._localizationId && val !== ('${' + this._localizationId + '}')) return val;
@@ -203,8 +205,8 @@ export class Offer implements IPurchasableOffer
 
         if(!val || val === this._localizationId || val === ('${' + this._localizationId + '}'))
         {
-            // 1. Try from first product's class ID
-            const product = (this._products && this._products.length > 0) ? this._products[0] : null;
+            // 1. Try from first non-addon product's class ID
+            const product = nonAddonDesc.length > 0 ? nonAddonDesc[0] : ((this._products && this._products.length > 0) ? this._products[0] : null);
             if(product)
             {
                 const isWall = Boolean((product as any).isWallItem) || (product.productType && product.productType.toLowerCase() === 'i');
