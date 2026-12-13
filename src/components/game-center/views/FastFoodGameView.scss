@@ -24,6 +24,16 @@
         object-fit: contain !important;
     }
 
+    .ff-currency-icon {
+        display: inline-block;
+        width: 23px;
+        height: 22px;
+        min-width: 23px;
+        flex: 0 0 23px;
+        vertical-align: middle;
+        image-rendering: pixelated !important;
+    }
+
     // =========================================================================
     // TOP CORNER FLOATING CONTROLS (RED EXIT + GOLDEN AUDIO + RANKING)
     // =========================================================================
@@ -703,8 +713,8 @@
                     font-size: 12px;
                     font-weight: 800;
 
-                    span { display: inline-flex; align-items: center; gap: 5px; }
-                    img { width: 23px; height: 22px; image-rendering: pixelated !important; }
+                    span { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; white-space: nowrap; }
+                    img { width: 23px; height: 22px; flex: 0 0 23px; object-fit: contain !important; image-rendering: pixelated !important; }
                 }
 
                 .ff-rew-bonus {

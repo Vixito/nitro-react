@@ -7,6 +7,8 @@ import { useIsMobile } from '../../../hooks/mobile/useIsMobile';
 import { HabboHeadImg } from './SnowStormAvatar';
 import SnowStormLobbyImg from '../../../assets/images/gamecenter/snowstorm_lobby.png';
 import SnowStormLogoImg from '../../../assets/images/gamecenter/snowstorm/thumbnails_Snowstorm_Logo.png';
+import creditIconImg from '../../../assets/images/eras/flash2012/purse/credit_icon.png';
+import ducketIconImg from '../../../assets/images/eras/flash2012/purse/ducket_icon.png';
 import CloseUbuntuNormalImg from '../../../assets/images/eras/flash2012/skins/close_ubuntu_normal.png';
 import CloseUbuntuHoverImg from '../../../assets/images/eras/flash2012/skins/close_ubuntu_hover.png';
 import CloseUbuntuPressedImg from '../../../assets/images/eras/flash2012/skins/close_ubuntu_pressed.png';
@@ -163,6 +165,8 @@ export const SnowStormLobbyView: FC<{}> = () => {
 
     if (!isSnowStormLobbyVisible) return null;
 
+    const hasUnlimitedGames = hasUnlimited || !!accountStatus?.hasUnlimitedGames;
+
     const onClose = () => {
         setIsSnowStormLobbyVisible(false);
     };
@@ -220,11 +224,17 @@ export const SnowStormLobbyView: FC<{}> = () => {
     };
 
     const onSelectPack = (pack: 10 | 100 | 300) => {
+        if (hasUnlimitedGames) return;
         setSelectedPack(pack);
         setIsBuyConfirmOpen(true);
     };
 
     const onConfirmBuy = async () => {
+        if (hasUnlimitedGames) {
+            setIsBuyConfirmOpen(false);
+            setSelectedPack(null);
+            return;
+        }
         if (!selectedPack || isBuying) return;
         setIsBuying(true);
         try {
@@ -235,6 +245,7 @@ export const SnowStormLobbyView: FC<{}> = () => {
                 body: JSON.stringify({ pack: selectedPack })
             });
             const data = await res.json().catch(() => ({}));
+            if (data.has_unlimited) setHasUnlimited(true);
             if (!res.ok || !data.success) {
                 showToast(data.error || 'Créditos insuficientes.', true);
             } else {
@@ -250,7 +261,7 @@ export const SnowStormLobbyView: FC<{}> = () => {
         }
     };
 
-    const displayGames = (hasUnlimited || (accountStatus && accountStatus.hasUnlimitedGames)) ? '∞' : remainingGames;
+    const displayGames = hasUnlimitedGames ? '∞' : remainingGames;
 
     const packPrices: Record<number, number> = {
         10: 5,
@@ -476,8 +487,17 @@ export const SnowStormLobbyView: FC<{}> = () => {
 
                     {/* Enlace Club HC */}
                     <div
+                        role="button"
+                        tabIndex={0}
                         onClick={onGetHc}
-                        title="Obtener partidas ilimitadas con el Club HC"
+                        onKeyDown={e => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                onGetHc();
+                            }
+                        }}
+                        title="Logra juegos extras con HC"
+                        aria-label="Abrir el Centro HC"
                         style={{
                             position: 'absolute',
                             top: '404px',
@@ -505,7 +525,8 @@ export const SnowStormLobbyView: FC<{}> = () => {
                             left: '13px',
                             width: '52px',
                             height: '62px',
-                            cursor: 'pointer',
+                            cursor: hasUnlimitedGames ? 'default' : 'pointer',
+                            display: hasUnlimitedGames ? 'none' : undefined,
                             zIndex: 8,
                             borderRadius: '4px',
                             boxShadow: selectedPack === 10 ? 'inset 0 0 0 2px #ffffff, 0 0 0 2px #006a9e' : 'none',
@@ -527,7 +548,8 @@ export const SnowStormLobbyView: FC<{}> = () => {
                             left: '73px',
                             width: '52px',
                             height: '62px',
-                            cursor: 'pointer',
+                            cursor: hasUnlimitedGames ? 'default' : 'pointer',
+                            display: hasUnlimitedGames ? 'none' : undefined,
                             zIndex: 8,
                             borderRadius: '4px',
                             boxShadow: selectedPack === 100 ? 'inset 0 0 0 2px #ffffff, 0 0 0 2px #006a9e' : 'none',
@@ -549,7 +571,8 @@ export const SnowStormLobbyView: FC<{}> = () => {
                             left: '133px',
                             width: '52px',
                             height: '62px',
-                            cursor: 'pointer',
+                            cursor: hasUnlimitedGames ? 'default' : 'pointer',
+                            display: hasUnlimitedGames ? 'none' : undefined,
                             zIndex: 8,
                             borderRadius: '4px',
                             boxShadow: selectedPack === 300 ? 'inset 0 0 0 2px #ffffff, 0 0 0 2px #006a9e' : 'none',
@@ -587,7 +610,7 @@ export const SnowStormLobbyView: FC<{}> = () => {
             </DraggableWindow>
 
             {/* Confirmación de compra real de partidas */}
-            {isBuyConfirmOpen && selectedPack && (
+            {!hasUnlimitedGames && isBuyConfirmOpen && selectedPack && (
                 <NitroCardView uniqueKey="snowstorm-buy-games" theme="primary-slim" windowPosition={DraggableWindowPosition.CENTER} style={{ width: '340px', zIndex: 1100 }}>
                     <NitroCardHeaderView headerText={LocalizeText('snowwar.buy_more_games') || 'Compra más partidas'} onCloseClick={() => setIsBuyConfirmOpen(false)} />
                     <NitroCardContentView className="p-3">
@@ -596,8 +619,11 @@ export const SnowStormLobbyView: FC<{}> = () => {
                                 Pack de +{selectedPack} partidas de SnowStorm
                             </Text>
                             <Text center style={{ fontSize: '12.5px', color: '#1e293b' }}>
-                                ¿Deseas adquirir este paquete por <strong className="text-dark">{packPrices[selectedPack]} créditos</strong>?
-                                {userCredits !== null && <><br /><span style={{ color: '#475569' }}>Tu saldo actual: {userCredits} créditos</span></>}
+                                ¿Deseas adquirir este paquete por <strong className="text-dark" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
+                                    <img src={creditIconImg} alt="" style={{ display: 'block', width: '22px', height: '22px', flex: '0 0 22px', objectFit: 'contain', imageRendering: 'pixelated' }} />
+                                    {packPrices[selectedPack]} créditos
+                                </strong>?
+                                {userCredits !== null && <><br /><span style={{ color: '#475569' }}>Tu saldo actual: {userCredits} <img src={creditIconImg} alt="" style={{ display: 'inline-block', width: '20px', height: '20px', flexShrink: 0, objectFit: 'contain', verticalAlign: 'middle', imageRendering: 'pixelated' }} /> créditos</span></>}
                             </Text>
                             <hr className="w-100 my-1 bg-secondary" />
                             <Flex gap={2} fullWidth justifyContent="center">
@@ -758,7 +784,10 @@ export const SnowStormLobbyView: FC<{}> = () => {
                                                                 {m.score}
                                                             </td>
                                                             <td style={{ padding: '5px 8px', textAlign: 'right', verticalAlign: 'middle', fontSize: '10.5px', fontWeight: 700, color: '#0f766e' }}>
-                                                                +{m.reward_duckets}D{m.reward_credits > 0 ? ` +${m.reward_credits}C` : ''}
+                                                                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '5px' }}>
+                                                                    {m.reward_duckets > 0 && <span title="Duckets" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap', flexShrink: 0 }}><img src={ducketIconImg} alt="Duckets" style={{ display: 'block', width: '21px', height: '21px', flex: '0 0 21px', objectFit: 'contain', imageRendering: 'pixelated' }} /> +{m.reward_duckets}</span>}
+                                                                    {m.reward_credits > 0 && <span title="Créditos" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap', flexShrink: 0 }}><img src={creditIconImg} alt="Créditos" style={{ display: 'block', width: '21px', height: '21px', flex: '0 0 21px', objectFit: 'contain', imageRendering: 'pixelated' }} /> +{m.reward_credits}</span>}
+                                                                </span>
                                                             </td>
                                                         </tr>
                                                     );

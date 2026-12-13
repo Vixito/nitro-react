@@ -1975,7 +1975,7 @@ export const FastFoodGameView: FC = () =>
                                             disabled={ shopBusy }
                                             onClick={ () => handleBuyPowerUp('missile') }
                                         >
-                                            Comprar más (+5 · 25D)
+                                            Comprar más (+5 · 25 <img src={ ducketIconImg } alt="Duckets" className="ff-currency-icon" />)
                                         </button>
                                     </div>
                                 </div>
@@ -1996,7 +1996,7 @@ export const FastFoodGameView: FC = () =>
                                             disabled={ shopBusy }
                                             onClick={ () => handleBuyPowerUp('parachute') }
                                         >
-                                            Comprar más (+3 · 25D)
+                                            Comprar más (+3 · 25 <img src={ ducketIconImg } alt="Duckets" className="ff-currency-icon" />)
                                         </button>
                                     </div>
                                 </div>
@@ -2017,7 +2017,7 @@ export const FastFoodGameView: FC = () =>
                                             disabled={ shopBusy }
                                             onClick={ () => handleBuyPowerUp('shield') }
                                         >
-                                            Comprar más (+3 · 30D)
+                                            Comprar más (+3 · 30 <img src={ ducketIconImg } alt="Duckets" className="ff-currency-icon" />)
                                         </button>
                                     </div>
                                 </div>
@@ -2052,7 +2052,7 @@ export const FastFoodGameView: FC = () =>
                             </button>
 
                             <div className="ff-lobby-meta">
-                                Juegos jugados esta semana: <b>{ weeklyGames }</b> · Tus Duckets: <b>{ duckets.toLocaleString('es-ES') }</b><br />
+                                Juegos jugados esta semana: <b>{ weeklyGames }</b> · Tus Duckets: <b><img src={ ducketIconImg } alt="" className="ff-currency-icon" /> { duckets.toLocaleString('es-ES') }</b><br />
                                 { gamesLeftInfo.hasUnlimited
                                     ? 'Partidas ilimitadas activas (Habbten Club)'
                                     : `Partidas gratuitas restantes hoy: ${ gamesLeftInfo.gamesLeft } / 5` }
@@ -2298,8 +2298,10 @@ export const FastFoodGameView: FC = () =>
                                                 <span>
                                                     <b style={{ color: m.won ? '#4ade80' : '#fca5a5' }}>{ m.won ? 'Victoria' : 'Partida' }</b> · { m.stars }/6 ★ ({ m.plates_smashed } rotos)
                                                 </span>
-                                                <span style={{ fontWeight: 800, color: '#fde68a' }}>
-                                                    { m.score } pts · +{ m.reward_duckets }D{ m.reward_credits > 0 ? ` +${ m.reward_credits }C` : '' }
+                                                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '4px 8px', fontWeight: 800, color: '#fde68a' }}>
+                                                    <span>{ m.score } pts</span>
+                                                    { m.reward_duckets > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}><img src={ ducketIconImg } alt="Duckets" className="ff-currency-icon" /> +{ m.reward_duckets }</span> }
+                                                    { m.reward_credits > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}><img src={ creditIconImg } alt="Créditos" className="ff-currency-icon" /> +{ m.reward_credits }</span> }
                                                 </span>
                                             </div>
                                         ))
