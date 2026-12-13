@@ -64,14 +64,32 @@ import './SnowStormGameView.scss';
 type Stage = 'matchmaking' | 'lobby' | 'playing' | 'results';
 type Team = 'blue' | 'red';
 type ArenaTheme = 'arctic' | 'dragontop' | 'classic';
-type TileType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
+type TileType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
 // 0 = snow walkable, 1 = ice water (impassable), 2 = wooden bridge (walkable),
 // 3 = snow pine tree (solid), 4 = snow cube bunker h=1 (solid, low cover - lob flies over),
 // 5 = wooden fence (solid, low cover - lob flies over), 6 = Snowball Machine,
 // 7 = stacked snow bunker h=2 ('B'), 8 = Snow Duck statue ('D'),
-// 9 = dead winter pine ('X', snst_tree1_d), 10 = walkable ice rink floor ('S', Dragon Top),
-// 11 = stone column ('P', Dragon Top), 12 = Blue Dragon Arch ('A'), 13 = Red Dragon Arch ('R'),
-// 14 = Frozen Ice Skull Waterfall ('K', Skull Falls Assault)
+// 9 = dead winter pine ('X', snst_tree1_d), 10 = walkable ice rink floor ('S'),
+// 11 = stone column ('P'), 12 = Blue Dragon Arch ('A'), 13 = Red Dragon Arch ('R'),
+// 14 = Frozen Waterfall ('K'), 15 = impassable MPU boundary ('#')
+
+interface MpuConfig
+{
+    imageKey: 'mpuDragonTop' | 'mpuSkullFalls';
+    imgW: number;
+    imgH: number;
+    originX: number;
+    originY: number;
+    tileW: number;
+    tileH: number;
+    viewX: number;
+    viewY: number;
+    viewW: number;
+    viewH: number;
+    bgTop: string;
+    bgBottom: string;
+    avatarScale: number;
+}
 
 interface ArenaDef
 {
@@ -80,6 +98,9 @@ interface ArenaDef
     theme: ArenaTheme;
     preview: string;
     grid: TileType[][];
+    mpu?: MpuConfig;
+    blueSpawns?: Array<{ x: number; y: number }>;
+    redSpawns?: Array<{ x: number; y: number }>;
 }
 
 interface RosterBot
@@ -282,7 +303,7 @@ function parseMap(rows: string[]): TileType[][]
 {
     const mapChar: Record<string, TileType> = {
         '.': 0, '~': 1, '=': 2, 'T': 3, 'I': 4, 'F': 5, 'M': 6, 'B': 7, 'D': 8,
-        'X': 9, 'S': 10, 'P': 11, 'A': 12, 'R': 13, 'K': 14
+        'X': 9, 'S': 10, 'P': 11, 'A': 12, 'R': 13, 'K': 14, '#': 15
     };
     return rows.map(r => r.split('').map(ch => mapChar[ch] ?? 0));
 }
@@ -318,23 +339,50 @@ const ARENAS: ArenaDef[] = [
         name: 'Cima del Dragón',
         theme: 'dragontop',
         preview: roomDragonTopImg,
+        mpu: {
+            imageKey: 'mpuDragonTop',
+            imgW: 1024,
+            imgH: 948,
+            originX: 487,
+            originY: 256,
+            tileW: 36,
+            tileH: 18,
+            viewX: 30,
+            viewY: 0,
+            viewW: 964,
+            viewH: 760,
+            bgTop: '#cdeeff',
+            bgBottom: '#eaf7ff',
+            avatarScale: 0.72
+        },
+        blueSpawns: [
+            { x: 2.5, y: 3.5 }, { x: 3.5, y: 3.5 }, { x: 2.5, y: 4.5 }, { x: 4.5, y: 3.5 }, { x: 3.5, y: 4.5 }
+        ],
+        redSpawns: [
+            { x: 12.5, y: 16.5 }, { x: 11.5, y: 16.5 }, { x: 12.5, y: 15.5 }, { x: 10.5, y: 16.5 }, { x: 11.5, y: 15.5 }
+        ],
         grid: parseMap([
-            '..A...T.....P...',
-            '................',
-            'P..SSSSSSSSSS..T',
-            '...SSSSSSSSSS...',
-            '...SSSSSSSSSS..T',
-            '..SSSSSSSSSSS...',
-            '..SSS..II..SS..P',
-            '...SS..I...SS...',
-            '...SS...I..SS...',
-            '...SS..II..SSS..',
-            'T..SSSSSSSSSS...',
-            '...SSSSSSSSSS..R',
-            '...SSSSSSSSSS...',
-            'P..SSSSSSSSSS..T',
-            '................',
-            '....T......T....'
+            '########SSSS####',
+            'SSSSSSSSS#######',
+            'SSSSSSSSSSSSSSS#',
+            'SSSSSSSSSSSSSSS#',
+            'SSSSSSSSSSSSSSS#',
+            'SSSSSSSSSSSSSSS#',
+            'SSSSSSSSSSSSSSS#',
+            'SSSSSSSSISSSSSS#',
+            'SSSSSSSSISSSSSS#',
+            'SSSSSSSSIISSSSS#',
+            'SSSSSSSSSSSSSSS#',
+            'SSSSSSSSIISSSSS#',
+            'SSSSSSSSISSSSSS#',
+            'SSSSSSSSISSSSSS#',
+            'SSSSSSSSSSSSSSS#',
+            'SSSSSSSSSSSSSSS#',
+            'SSSSSSSSSSSSSSS#',
+            'SSSSSSSSSSSSSSS#',
+            'SSSSSSSSSSSSSSS#',
+            'SSSSSSSSSS##SSS#',
+            'SSSSSSSSSS######'
         ])
     },
     {
@@ -342,23 +390,57 @@ const ARENAS: ArenaDef[] = [
         name: 'Asalto a Cataratas Calavera',
         theme: 'arctic',
         preview: roomSkullFallsImg,
+        mpu: {
+            imageKey: 'mpuSkullFalls',
+            imgW: 1024,
+            imgH: 625,
+            originX: 533,
+            originY: 190,
+            tileW: 24,
+            tileH: 12,
+            viewX: 90,
+            viewY: 45,
+            viewW: 844,
+            viewH: 525,
+            bgTop: '#dff4ff',
+            bgBottom: '#f5fbff',
+            avatarScale: 0.56
+        },
+        blueSpawns: [
+            { x: 7.5, y: 3.5 }, { x: 8.5, y: 3.5 }, { x: 7.5, y: 4.5 }, { x: 9.5, y: 3.5 }, { x: 8.5, y: 4.5 }
+        ],
+        redSpawns: [
+            { x: 18.5, y: 18.5 }, { x: 17.5, y: 18.5 }, { x: 18.5, y: 17.5 }, { x: 16.5, y: 18.5 }, { x: 17.5, y: 17.5 }
+        ],
         grid: parseMap([
-            '......T...T.....',
-            '....T.....~~....',
-            '.........~~~.T..',
-            '..T.....~~......',
-            '.FF....~K~..T...',
-            '......~~~...T...',
-            '....~~~...M...T.',
-            '...~~..........X',
-            '...~....~=~=~..T',
-            '..M~...~~...~~..',
-            '....~~~.....~T..',
-            '...~~.BB..II..T.',
-            '..~~..B.M..I....',
-            '.~~...BB..II..T.',
-            '....T......T....',
-            '................'
+            '..........................',
+            '..........................',
+            '...~~~....................',
+            '...~~~....................',
+            '...~~~....................',
+            '...~~~....................',
+            '...~~~....................',
+            '...~~~~~~.................',
+            '...~~~~~~.................',
+            '....~~~~..................',
+            '...~~~~~~........==.......',
+            '...~~~~~...M.....~~.......',
+            '....~~~~.........~~.......',
+            '....~~~~~........~~.......',
+            '....~~~~.........~~.......',
+            '.....~~~.........~~.......',
+            '.....~~......~~==~~.......',
+            '.....~~......~~==~~.......',
+            '.....~~......~~...........',
+            '.....~~......~~...........',
+            '.M...~~......~~..M........',
+            '.....~~.~~~~~~~...........',
+            '.....~~...................',
+            '...........II....II.......',
+            '...........II....II.......',
+            '..........................',
+            '..........................',
+            '..........................'
         ])
     },
     {
@@ -463,7 +545,9 @@ function isTileWalkable(grid: TileType[][], gx: number, gy: number): boolean
 {
     const ix = Math.floor(gx);
     const iy = Math.floor(gy);
-    if (ix < 0 || iy < 0 || ix >= GRID_SIZE || iy >= GRID_SIZE) return false;
+    const gh = grid.length;
+    const gw = grid[0]?.length || 0;
+    if (ix < 0 || iy < 0 || ix >= gw || iy >= gh) return false;
     const t = grid[iy][ix];
     return t === 0 || t === 2 || t === 10;
 }
@@ -475,31 +559,39 @@ function isWalkable(grid: TileType[][], gx: number, gy: number, _radius = 0): bo
 
 function findSafeSpawn(grid: TileType[][], team: Team): { x: number; y: number }
 {
-    for (let attempt = 0; attempt < 40; attempt++)
+    const gh = grid.length;
+    const gw = grid[0]?.length || GRID_SIZE;
+    for (let attempt = 0; attempt < 50; attempt++)
     {
-        const bx = team === 'blue' ? Math.floor(Math.random() * 4) + 0.5 : 12.5 + Math.floor(Math.random() * 4);
-        const by = team === 'blue' ? Math.floor(Math.random() * 4) + 0.5 : 12.5 + Math.floor(Math.random() * 4);
+        const bx = team === 'blue'
+            ? Math.floor(Math.random() * Math.min(6, gw)) + 0.5
+            : Math.max(0, gw - 6) + Math.floor(Math.random() * Math.min(6, gw)) + 0.5;
+        const by = team === 'blue'
+            ? Math.floor(Math.random() * Math.min(6, gh)) + 0.5
+            : Math.max(0, gh - 6) + Math.floor(Math.random() * Math.min(6, gh)) + 0.5;
         if (isWalkable(grid, bx, by, 0.38)) return { x: bx, y: by };
     }
-    for (let y = 0; y < GRID_SIZE; y++)
+    for (let y = 0; y < gh; y++)
     {
-        for (let x = 0; x < GRID_SIZE; x++)
+        for (let x = 0; x < gw; x++)
         {
-            const tx = team === 'blue' ? x : GRID_SIZE - 1 - x;
-            const ty = team === 'blue' ? y : GRID_SIZE - 1 - y;
+            const tx = team === 'blue' ? x : gw - 1 - x;
+            const ty = team === 'blue' ? y : gh - 1 - y;
             if (isWalkable(grid, tx + 0.5, ty + 0.5, 0.36)) return { x: tx + 0.5, y: ty + 0.5 };
         }
     }
-    return team === 'blue' ? { x: 0.5, y: 0.5 } : { x: 15.5, y: 15.5 };
+    return team === 'blue' ? { x: 0.5, y: 0.5 } : { x: gw - 0.5, y: gh - 0.5 };
 }
 
 function blocksDirectShot(grid: TileType[][], gx: number, gy: number): boolean
 {
     const ix = Math.floor(gx);
     const iy = Math.floor(gy);
-    if (ix < 0 || iy < 0 || ix >= GRID_SIZE || iy >= GRID_SIZE) return true;
+    const gh = grid.length;
+    const gw = grid[0]?.length || 0;
+    if (ix < 0 || iy < 0 || ix >= gw || iy >= gh) return true;
     const t = grid[iy][ix];
-    if (t === 0 || t === 1 || t === 2 || t === 10) return false;
+    if (t === 0 || t === 1 || t === 2 || t === 10 || t === 15) return false;
     // Tight inner core so players peeking beside a tree/bunker can still be hit fairly!
     const fx = gx - ix;
     const fy = gy - iy;
@@ -509,9 +601,11 @@ function blocksDirectShot(grid: TileType[][], gx: number, gy: number): boolean
 function findMachineTiles(grid: TileType[][]): Array<{ x: number; y: number }>
 {
     const list: Array<{ x: number; y: number }> = [];
-    for (let y = 0; y < GRID_SIZE; y++)
+    const gh = grid.length;
+    const gw = grid[0]?.length || 0;
+    for (let y = 0; y < gh; y++)
     {
-        for (let x = 0; x < GRID_SIZE; x++)
+        for (let x = 0; x < gw; x++)
         {
             if (grid[y][x] === 6) list.push({ x: x + 0.5, y: y + 0.5 });
         }
@@ -745,6 +839,8 @@ export const SnowStormGameView: FC = () =>
         dragonSilver?: HTMLImageElement;
         icefall?: HTMLImageElement;
         snowrock?: HTMLImageElement;
+        mpuDragonTop?: HTMLImageElement;
+        mpuSkullFalls?: HTMLImageElement;
     }>({});
 
     // Cached real Habbo heads rendered in ALL 8 isometric directions (0..7)
@@ -770,6 +866,9 @@ export const SnowStormGameView: FC = () =>
         cameraOriginX: number;
         cameraOriginY: number;
         scale: number;
+        mpuDrawX: number;
+        mpuDrawY: number;
+        mpuScale: number;
     } | null>(null);
 
     // Register real game presence ("está jugando un juego SNOW STORM") on mount
@@ -820,6 +919,8 @@ export const SnowStormGameView: FC = () =>
         load(dragonSilverImg, 'dragonSilver');
         load(icefallImg, 'icefall');
         load(snowrockImg, 'snowrock');
+        load(roomDragonTopImg, 'mpuDragonTop');
+        load(roomSkullFallsImg, 'mpuSkullFalls');
     }, []);
 
     // Pre-render authentic Shockwave SMALL (sh_) Habbo heads in ALL 8 directions (0..7)
@@ -895,10 +996,10 @@ export const SnowStormGameView: FC = () =>
 
     const spawnMatch = useCallback((arena: ArenaDef) =>
     {
-        const blueSpawns = [
+        const blueSpawns = arena.blueSpawns || [
             { x: 1.5, y: 1.5 }, { x: 2.5, y: 1.5 }, { x: 1.5, y: 2.5 }, { x: 3.5, y: 1.5 }, { x: 1.5, y: 3.5 }
         ];
-        const redSpawns = [
+        const redSpawns = arena.redSpawns || [
             { x: 14.5, y: 14.5 }, { x: 13.5, y: 14.5 }, { x: 14.5, y: 13.5 }, { x: 12.5, y: 14.5 }, { x: 14.5, y: 12.5 }
         ];
 
@@ -1040,7 +1141,10 @@ export const SnowStormGameView: FC = () =>
             pileTimer: 5,
             cameraOriginX: 0,
             cameraOriginY: 0,
-            scale: 1
+            scale: 1,
+            mpuDrawX: 0,
+            mpuDrawY: 0,
+            mpuScale: 1
         };
 
         setShowLeaveModal(false);
@@ -1341,6 +1445,13 @@ export const SnowStormGameView: FC = () =>
 
         const isoToScreen = (gx: number, gy: number, eng: NonNullable<typeof engineRef.current>) =>
         {
+            const mpu = eng.arena.mpu;
+            if (mpu)
+            {
+                const sx = eng.mpuDrawX + (mpu.originX + (gx - gy) * (mpu.tileW / 2)) * eng.mpuScale;
+                const sy = eng.mpuDrawY + (mpu.originY + (gx + gy) * (mpu.tileH / 2)) * eng.mpuScale;
+                return { sx, sy };
+            }
             const sx = eng.cameraOriginX + (gx - gy) * (TILE_W / 2) * eng.scale;
             const sy = eng.cameraOriginY + (gx + gy) * (TILE_H / 2) * eng.scale;
             return { sx, sy };
@@ -1348,6 +1459,15 @@ export const SnowStormGameView: FC = () =>
 
         const screenToIso = (sx: number, sy: number, eng: NonNullable<typeof engineRef.current>) =>
         {
+            const mpu = eng.arena.mpu;
+            if (mpu)
+            {
+                const imgX = (sx - eng.mpuDrawX) / eng.mpuScale;
+                const imgY = (sy - eng.mpuDrawY) / eng.mpuScale;
+                const rx = (imgX - mpu.originX) / (mpu.tileW / 2);
+                const ry = (imgY - mpu.originY) / (mpu.tileH / 2);
+                return { gx: (rx + ry) / 2, gy: (ry - rx) / 2 };
+            }
             const rx = (sx - eng.cameraOriginX) / ((TILE_W / 2) * eng.scale);
             const ry = (sy - eng.cameraOriginY) / ((TILE_H / 2) * eng.scale);
             const gx = (rx + ry) / 2;
@@ -1403,7 +1523,9 @@ export const SnowStormGameView: FC = () =>
             // Otherwise walk strictly tile-by-tile to clicked tile
             const tileX = Math.floor(gx);
             const tileY = Math.floor(gy);
-            if (tileX >= 0 && tileX < GRID_SIZE && tileY >= 0 && tileY < GRID_SIZE)
+            const gridH = eng.arena.grid.length;
+            const gridW = eng.arena.grid[0]?.length || GRID_SIZE;
+            if (tileX >= 0 && tileX < gridW && tileY >= 0 && tileY < gridH)
             {
                 const destination = { x: tileX + 0.5, y: tileY + 0.5 };
                 const canWalkToTile = (x: number, y: number) => isTileWalkable(eng.arena.grid, x, y);
@@ -1423,7 +1545,7 @@ export const SnowStormGameView: FC = () =>
                     return;
                 }
 
-                const path = findGridPath(planFrom, destination, canWalkToTile, GRID_SIZE);
+                const path = findGridPath(planFrom, destination, canWalkToTile, gridW, gridH);
                 if (!path.length) return;
 
                 me.movePath = path;
@@ -1483,7 +1605,9 @@ export const SnowStormGameView: FC = () =>
             const toIx = Math.floor(nextTile.x);
             const toIy = Math.floor(nextTile.y);
 
-            if (!canStepBetweenTiles(fromIx, fromIy, toIx, toIy, (x, y) => isTileWalkable(grid, x, y), GRID_SIZE))
+            const gridH = grid.length;
+            const gridW = grid[0]?.length || GRID_SIZE;
+            if (!canStepBetweenTiles(fromIx, fromIy, toIx, toIy, (x, y) => isTileWalkable(grid, x, y), gridW, gridH))
             {
                 return false;
             }
@@ -1580,7 +1704,7 @@ export const SnowStormGameView: FC = () =>
                 const timeNeeded = ((1 - f.stepProgress) * segLen) / speed;
                 const usedDt = Math.min(remainingDt, timeNeeded);
                 f.stepProgress += (speed * usedDt) / segLen;
-                f.walkPhase += usedDt * 10;
+                f.walkPhase += usedDt * 6.5;
 
                 const invLen = 1 / segLen;
                 f.vx = segDx * invLen * speed;
@@ -1680,10 +1804,12 @@ export const SnowStormGameView: FC = () =>
                 else if (!machine && eng.piles.length < 4)
                 {
                     eng.pileTimer = 7.5;
+                    const gh = grid.length;
+                    const gw = grid[0]?.length || GRID_SIZE;
                     for (let attempt = 0; attempt < 24; attempt++)
                     {
-                        const rx = 2 + Math.floor(Math.random() * (GRID_SIZE - 4)) + 0.5;
-                        const ry = 2 + Math.floor(Math.random() * (GRID_SIZE - 4)) + 0.5;
+                        const rx = 2 + Math.floor(Math.random() * Math.max(1, gw - 4)) + 0.5;
+                        const ry = 2 + Math.floor(Math.random() * Math.max(1, gh - 4)) + 0.5;
                         if (isTileWalkable(grid, rx, ry) && !eng.piles.some(p => Math.hypot(p.x - rx, p.y - ry) < 2.2))
                         {
                             eng.piles.push({ x: rx, y: ry, balls: 3 });
@@ -1841,6 +1967,8 @@ export const SnowStormGameView: FC = () =>
                             : { x: Math.floor(f.x) + 0.5, y: Math.floor(f.y) + 0.5 };
 
                         let goalTile: { x: number; y: number } | null = null;
+                        const gh = grid.length;
+                        const gw = grid[0]?.length || GRID_SIZE;
                         if (f.snowballs <= 1 && eng.piles.length > 0)
                         {
                             goalTile = { x: Math.floor(eng.piles[0].x) + 0.5, y: Math.floor(eng.piles[0].y) + 0.5 };
@@ -1851,8 +1979,8 @@ export const SnowStormGameView: FC = () =>
                             {
                                 const ang = Math.atan2(f.y - nearestEnemy.y, f.x - nearestEnemy.x) + (Math.random() - 0.5) * 1.5;
                                 const desiredR = 3.5 + Math.random() * 2.2;
-                                const tx = Math.max(1, Math.min(GRID_SIZE - 2, Math.floor(nearestEnemy.x + Math.cos(ang) * desiredR)));
-                                const ty = Math.max(1, Math.min(GRID_SIZE - 2, Math.floor(nearestEnemy.y + Math.sin(ang) * desiredR)));
+                                const tx = Math.max(1, Math.min(gw - 2, Math.floor(nearestEnemy.x + Math.cos(ang) * desiredR)));
+                                const ty = Math.max(1, Math.min(gh - 2, Math.floor(nearestEnemy.y + Math.sin(ang) * desiredR)));
                                 if (isTileWalkable(grid, tx, ty))
                                 {
                                     goalTile = { x: tx + 0.5, y: ty + 0.5 };
@@ -1864,8 +1992,8 @@ export const SnowStormGameView: FC = () =>
                         {
                             for (let tries = 0; tries < 10; tries++)
                             {
-                                const tx = 2 + Math.floor(Math.random() * (GRID_SIZE - 4));
-                                const ty = 2 + Math.floor(Math.random() * (GRID_SIZE - 4));
+                                const tx = 2 + Math.floor(Math.random() * Math.max(1, gw - 4));
+                                const ty = 2 + Math.floor(Math.random() * Math.max(1, gh - 4));
                                 if (isTileWalkable(grid, tx, ty))
                                 {
                                     goalTile = { x: tx + 0.5, y: ty + 0.5 };
@@ -1876,7 +2004,7 @@ export const SnowStormGameView: FC = () =>
 
                         if (goalTile)
                         {
-                            const botPath = findGridPath(planFrom, goalTile, (x, y) => isTileWalkable(grid, x, y), GRID_SIZE);
+                            const botPath = findGridPath(planFrom, goalTile, (x, y) => isTileWalkable(grid, x, y), gw, gh);
                             if (botPath.length > 0)
                             {
                                 f.movePath = botPath;
@@ -2075,67 +2203,48 @@ export const SnowStormGameView: FC = () =>
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.imageSmoothingEnabled = false;
 
-            // Fit 16x16 arena comfortably inside viewport
-            const mapPixelW = GRID_SIZE * TILE_W;
-            const mapPixelH = GRID_SIZE * TILE_H;
-            const scale = Math.min((cssW - 110) / mapPixelW, (cssH - 110) / mapPixelH, 1.38);
-            eng.scale = Math.max(0.62, scale);
-            eng.cameraOriginX = cssW / 2;
-            eng.cameraOriginY = (cssH - mapPixelH * eng.scale) / 2 + 24 * eng.scale;
+            const grid = eng.arena.grid;
+            const gridH = grid.length;
+            const gridW = grid[0]?.length || GRID_SIZE;
+            const mpu = eng.arena.mpu;
 
-            const sc = eng.scale;
-            const theme = eng.arena.theme || 'classic';
-
-            // 1. Arena-specific atmosphere & authentic backdrops
-            if (theme === 'dragontop')
+            let sc = 1;
+            if (mpu)
             {
-                // Cima del Dragón: crisp icy mountain sky + official Habbo snowy rocks & Silver Dragon summit
-                const skyGrad = ctx.createLinearGradient(0, 0, 0, cssH);
-                skyGrad.addColorStop(0, '#c8ebff');
-                skyGrad.addColorStop(0.28, '#e8f7ff');
-                skyGrad.addColorStop(1, '#dceef9');
-                ctx.fillStyle = skyGrad;
+                // Official MPU arena: fit framing box cleanly to viewport (100% pixel-accurate to Habbo MPU!)
+                const mpuScale = Math.min(cssW / mpu.viewW, cssH / mpu.viewH);
+                eng.mpuScale = mpuScale;
+                eng.mpuDrawX = Math.round((cssW - mpu.viewW * mpuScale) / 2 - mpu.viewX * mpuScale);
+                eng.mpuDrawY = Math.round((cssH - mpu.viewH * mpuScale) / 2 - mpu.viewY * mpuScale);
+                sc = mpuScale * mpu.avatarScale;
+                eng.scale = sc;
+
+                // Clean matching sky/snow backdrop behind MPU
+                const bgGrad = ctx.createLinearGradient(0, 0, 0, cssH);
+                bgGrad.addColorStop(0, mpu.bgTop);
+                bgGrad.addColorStop(1, mpu.bgBottom);
+                ctx.fillStyle = bgGrad;
                 ctx.fillRect(0, 0, cssW, cssH);
 
-                const topPt = isoToScreen(0, 0, eng);
-                const rockSpr = spritesRef.current.snowrock;
-                const silverSpr = spritesRef.current.dragonSilver;
-                const pineSpr = spritesRef.current.snstTree1 || spritesRef.current.pineTree;
-
-                if (pineSpr && pineSpr.complete && pineSpr.naturalWidth > 0)
+                const mpuImg = spritesRef.current[mpu.imageKey];
+                if (mpuImg && mpuImg.complete && mpuImg.naturalWidth > 0)
                 {
-                    ctx.save();
-                    ctx.globalAlpha = 0.78;
-                    for (const [ ox, oy, s ] of [ [ -180, 20, 0.72 ], [ 145, -18, 0.75 ], [ 210, 12, 0.68 ], [ -235, 62, 0.64 ] ])
-                    {
-                        const th = 78 * s * sc;
-                        const tw = (pineSpr.naturalWidth / pineSpr.naturalHeight) * th;
-                        ctx.drawImage(pineSpr, topPt.sx + ox * sc - tw / 2, topPt.sy + oy * sc - th / 2, tw, th);
-                    }
-                    ctx.restore();
-                }
-
-                // Official Habbo snow rocks + Silver Dragon perched on the upper ridge
-                const peakX = topPt.sx + 92 * sc;
-                const peakY = topPt.sy - 8 * sc;
-                if (rockSpr && rockSpr.complete && rockSpr.naturalWidth > 0)
-                {
-                    const rw = 54 * sc;
-                    const rh = (rockSpr.naturalHeight / rockSpr.naturalWidth) * rw;
-                    ctx.drawImage(rockSpr, peakX - rw * 0.85, peakY - rh * 0.4, rw, rh);
-                    ctx.drawImage(rockSpr, peakX - rw * 0.15, peakY - rh * 0.35, rw, rh);
-                    ctx.drawImage(rockSpr, peakX - rw * 0.5, peakY - rh * 0.75, rw, rh);
-                }
-                if (silverSpr && silverSpr.complete && silverSpr.naturalWidth > 0)
-                {
-                    const dw = 40 * sc;
-                    const dh = (silverSpr.naturalHeight / silverSpr.naturalWidth) * dw;
-                    ctx.drawImage(silverSpr, peakX - dw / 2, peakY - dh - 14 * sc, dw, dh);
+                    ctx.imageSmoothingEnabled = false;
+                    ctx.drawImage(mpuImg, eng.mpuDrawX, eng.mpuDrawY, mpu.imgW * mpuScale, mpu.imgH * mpuScale);
                 }
             }
             else
             {
-                // Arctic Island & Classic arenas: expansive bright snowy hills (Image 5)
+                // Classic tile-based arenas: fit grid comfortably inside viewport
+                const mapPixelW = gridW * TILE_W;
+                const mapPixelH = gridH * TILE_H;
+                const scale = Math.min((cssW - 110) / mapPixelW, (cssH - 110) / mapPixelH, 1.38);
+                eng.scale = Math.max(0.62, scale);
+                eng.cameraOriginX = cssW / 2;
+                eng.cameraOriginY = (cssH - mapPixelH * eng.scale) / 2 + 24 * eng.scale;
+                sc = eng.scale;
+
+                // Bright snowy hills backdrop
                 const bgGrad = ctx.createLinearGradient(0, 0, 0, cssH);
                 bgGrad.addColorStop(0, '#dff3fe');
                 bgGrad.addColorStop(0.14, '#f3fbff');
@@ -2144,7 +2253,6 @@ export const SnowStormGameView: FC = () =>
                 ctx.fillStyle = bgGrad;
                 ctx.fillRect(0, 0, cssW, cssH);
 
-                // Soft snowy rolling hills & contour lines in background
                 ctx.strokeStyle = '#d3eaf7';
                 ctx.lineWidth = 1.5;
                 ctx.beginPath();
@@ -2153,8 +2261,7 @@ export const SnowStormGameView: FC = () =>
                 ctx.quadraticCurveTo(cssW * 0.78, cssH * 0.17, cssW, cssH * 0.08);
                 ctx.stroke();
 
-                // Distant background pine trees along upper snow ridge
-                const pineSpr = spritesRef.current.pineTree;
+                const pineSpr = spritesRef.current.snstTree1 || spritesRef.current.pineTree;
                 if (pineSpr && pineSpr.complete && pineSpr.naturalWidth > 0)
                 {
                     const bgTrees = [
@@ -2179,7 +2286,6 @@ export const SnowStormGameView: FC = () =>
                     ctx.restore();
                 }
 
-                // Soft bottom foreground snowbanks
                 ctx.fillStyle = '#f2f9fd';
                 ctx.beginPath();
                 ctx.moveTo(0, cssH * 0.84);
@@ -2199,73 +2305,68 @@ export const SnowStormGameView: FC = () =>
                 ctx.closePath();
                 ctx.fill();
                 ctx.stroke();
-            }
 
-            // 2. Floor tiles (seamless snowy ground + beveled icy moat + wooden bridges)
-            const grid = eng.arena.grid;
-            for (let y = 0; y < GRID_SIZE; y++)
-            {
-                for (let x = 0; x < GRID_SIZE; x++)
+                // 2. Floor tiles (only on non-MPU arenas; MPU arenas already have the official pixel-art floor)
+                for (let y = 0; y < gridH; y++)
                 {
-                    const t = grid[y][x];
-                    const p = isoToScreen(x, y, eng);
-                    const hw = (TILE_W / 2) * sc;
-                    const hh = (TILE_H / 2) * sc;
+                    for (let x = 0; x < gridW; x++)
+                    {
+                        const t = grid[y][x];
+                        const p = isoToScreen(x, y, eng);
+                        const hw = (TILE_W / 2) * sc;
+                        const hh = (TILE_H / 2) * sc;
 
-                    if (t === 1 || t === 14)
-                    {
-                        // Official Habbo xmas08_icerug frozen river tile recessed slightly below snow bank
-                        const drop = 4 * sc;
-                        const iceSpr = ((x * 7 + y * 3) % 5 === 0 && spritesRef.current.icerugSnow)
-                            ? spritesRef.current.icerugSnow
-                            : spritesRef.current.icerugPure;
-                        if (iceSpr && iceSpr.complete && iceSpr.naturalWidth > 0)
+                        if (t === 1 || t === 14)
                         {
-                            const dw = TILE_W * sc;
-                            const dh = (iceSpr.naturalHeight / iceSpr.naturalWidth) * dw;
-                            ctx.drawImage(iceSpr, p.sx - dw / 2, p.sy + drop, dw, dh);
+                            const drop = 4 * sc;
+                            const iceSpr = ((x * 7 + y * 3) % 5 === 0 && spritesRef.current.icerugSnow)
+                                ? spritesRef.current.icerugSnow
+                                : spritesRef.current.icerugPure;
+                            if (iceSpr && iceSpr.complete && iceSpr.naturalWidth > 0)
+                            {
+                                const dw = TILE_W * sc;
+                                const dh = (iceSpr.naturalHeight / iceSpr.naturalWidth) * dw;
+                                ctx.drawImage(iceSpr, p.sx - dw / 2, p.sy + drop, dw, dh);
+                            }
                         }
-                    }
-                    else if (t === 2)
-                    {
-                        // Official Habbo wooden plank bridge (thai_c21_bridgewalkway.nitro) oriented across the river
-                        const waterLeftRight = (x > 0 && (grid[y][x - 1] === 1 || grid[y][x - 1] === 14))
-                            || (x < GRID_SIZE - 1 && (grid[y][x + 1] === 1 || grid[y][x + 1] === 14));
-                        const bridgeSpr = waterLeftRight
-                            ? (spritesRef.current.bridge2 || spritesRef.current.bridge0)
-                            : (spritesRef.current.bridge0 || spritesRef.current.bridge2);
-                        if (bridgeSpr && bridgeSpr.complete && bridgeSpr.naturalWidth > 0)
+                        else if (t === 2)
                         {
-                            const dw = TILE_W * 1.06 * sc;
-                            const dh = (bridgeSpr.naturalHeight / bridgeSpr.naturalWidth) * dw;
-                            ctx.drawImage(bridgeSpr, p.sx - dw / 2, p.sy + hh - dh / 2 - 1 * sc, dw, dh);
+                            const waterLeftRight = (x > 0 && (grid[y][x - 1] === 1 || grid[y][x - 1] === 14))
+                                || (x < gridW - 1 && (grid[y][x + 1] === 1 || grid[y][x + 1] === 14));
+                            const bridgeSpr = waterLeftRight
+                                ? (spritesRef.current.bridge2 || spritesRef.current.bridge0)
+                                : (spritesRef.current.bridge0 || spritesRef.current.bridge2);
+                            if (bridgeSpr && bridgeSpr.complete && bridgeSpr.naturalWidth > 0)
+                            {
+                                const dw = TILE_W * 1.06 * sc;
+                                const dh = (bridgeSpr.naturalHeight / bridgeSpr.naturalWidth) * dw;
+                                ctx.drawImage(bridgeSpr, p.sx - dw / 2, p.sy + hh - dh / 2 - 1 * sc, dw, dh);
+                            }
                         }
-                    }
-                    else if (t === 10)
-                    {
-                        // Official Habbo frozen ice-rink floor (xmas08_icerug.nitro)
-                        const iceSpr = spritesRef.current.icerugPure;
-                        if (iceSpr && iceSpr.complete && iceSpr.naturalWidth > 0)
+                        else if (t === 10)
                         {
-                            const dw = TILE_W * sc;
-                            const dh = (iceSpr.naturalHeight / iceSpr.naturalWidth) * dw;
-                            ctx.drawImage(iceSpr, p.sx - dw / 2, p.sy, dw, dh);
+                            const iceSpr = spritesRef.current.icerugPure;
+                            if (iceSpr && iceSpr.complete && iceSpr.naturalWidth > 0)
+                            {
+                                const dw = TILE_W * sc;
+                                const dh = (iceSpr.naturalHeight / iceSpr.naturalWidth) * dw;
+                                ctx.drawImage(iceSpr, p.sx - dw / 2, p.sy, dw, dh);
+                            }
                         }
-                    }
-                    else
-                    {
-                        // Very soft snow tile hints (no stark checkerboard box!)
-                        ctx.beginPath();
-                        ctx.moveTo(p.sx, p.sy);
-                        ctx.lineTo(p.sx + hw, p.sy + hh);
-                        ctx.lineTo(p.sx, p.sy + hh * 2);
-                        ctx.lineTo(p.sx - hw, p.sy + hh);
-                        ctx.closePath();
-                        ctx.fillStyle = (x + y) % 2 === 0 ? 'rgba(246, 252, 255, 0.55)' : 'rgba(235, 247, 254, 0.45)';
-                        ctx.fill();
-                        ctx.strokeStyle = 'rgba(182, 218, 238, 0.18)';
-                        ctx.lineWidth = 0.6;
-                        ctx.stroke();
+                        else
+                        {
+                            ctx.beginPath();
+                            ctx.moveTo(p.sx, p.sy);
+                            ctx.lineTo(p.sx + hw, p.sy + hh);
+                            ctx.lineTo(p.sx, p.sy + hh * 2);
+                            ctx.lineTo(p.sx - hw, p.sy + hh);
+                            ctx.closePath();
+                            ctx.fillStyle = (x + y) % 2 === 0 ? 'rgba(246, 252, 255, 0.55)' : 'rgba(235, 247, 254, 0.45)';
+                            ctx.fill();
+                            ctx.strokeStyle = 'rgba(182, 218, 238, 0.18)';
+                            ctx.lineWidth = 0.6;
+                            ctx.stroke();
+                        }
                     }
                 }
             }
@@ -2277,193 +2378,131 @@ export const SnowStormGameView: FC = () =>
                 const tx = Math.floor(me.targetX);
                 const ty = Math.floor(me.targetY);
                 const tp = isoToScreen(tx, ty, eng);
-                const hw = (TILE_W / 2) * sc;
-                const hh = (TILE_H / 2) * sc;
+                const hw = mpu ? (mpu.tileW / 2) * eng.mpuScale : (TILE_W / 2) * sc;
+                const hh = mpu ? (mpu.tileH / 2) * eng.mpuScale : (TILE_H / 2) * sc;
                 ctx.beginPath();
                 ctx.moveTo(tp.sx, tp.sy);
                 ctx.lineTo(tp.sx + hw, tp.sy + hh);
                 ctx.lineTo(tp.sx, tp.sy + hh * 2);
                 ctx.lineTo(tp.sx - hw, tp.sy + hh);
                 ctx.closePath();
-                ctx.fillStyle = 'rgba(26, 134, 214, 0.2)';
+                ctx.fillStyle = 'rgba(26, 134, 214, 0.22)';
                 ctx.fill();
                 ctx.strokeStyle = 'rgba(26, 134, 214, 0.9)';
-                ctx.lineWidth = Math.max(1.5, 2 * sc);
+                ctx.lineWidth = Math.max(1.4, 2 * sc);
                 ctx.stroke();
             }
 
-            // 3. Depth-sorted draw queue (obstacles, snow piles, machine, fighters)
+            // 3. Depth-sorted draw queue (obstacles on classic maps + snow piles + fighters)
             const drawables: Array<{ depth: number; draw: () => void }> = [];
 
-            // Static obstacles & Snowball Machine
-            for (let y = 0; y < GRID_SIZE; y++)
+            // Static obstacles & Snowball Machine (skipped on MPU maps since they are baked directly into the official MPU image)
+            if (!mpu)
             {
-                for (let x = 0; x < GRID_SIZE; x++)
+                for (let y = 0; y < gridH; y++)
                 {
-                    const t = grid[y][x];
-                    if (t < 3 || t === 10) continue;
-                    const p = isoToScreen(x + 0.5, y + 0.5, eng);
-                    const depth = x + y + 0.5;
+                    for (let x = 0; x < gridW; x++)
+                    {
+                        const t = grid[y][x];
+                        if (t < 3 || t === 10 || t === 15) continue;
+                        const p = isoToScreen(x + 0.5, y + 0.5, eng);
+                        const depth = x + y + 0.5;
 
-                    if (t === 3)
-                    {
-                        const useBerry = (x + y) % 5 === 0;
-                        drawables.push({ depth, draw: () => drawPineTree(p.sx, p.sy, sc, useBerry) });
-                    }
-                    else if (t === 4)
-                    {
-                        // Official SnowStorm snow block (snst_block1.nitro)
-                        drawables.push({
-                            depth,
-                            draw: () =>
-                            {
-                                const blk = spritesRef.current.snstBlock1 || spritesRef.current.iceCube;
-                                if (blk && blk.complete && blk.naturalWidth > 0)
+                        if (t === 3)
+                        {
+                            const useBerry = (x + y) % 5 === 0;
+                            drawables.push({ depth, draw: () => drawPineTree(p.sx, p.sy, sc, useBerry) });
+                        }
+                        else if (t === 4)
+                        {
+                            drawables.push({
+                                depth,
+                                draw: () =>
                                 {
-                                    const w = 54 * sc;
-                                    const h = (blk.naturalHeight / blk.naturalWidth) * w;
-                                    ctx.drawImage(blk, p.sx - w / 2, p.sy - h + 13 * sc, w, h);
-                                }
-                            }
-                        });
-                    }
-                    else if (t === 5)
-                    {
-                        // Official SnowStorm snow fence (snst_fence.nitro), oriented along fence line
-                        const fenceAlongX = (x > 0 && grid[y][x - 1] === 5) || (x < GRID_SIZE - 1 && grid[y][x + 1] === 5);
-                        drawables.push({ depth, draw: () => drawFence(p.sx, p.sy, sc, fenceAlongX) });
-                    }
-                    else if (t === 6)
-                    {
-                        drawables.push({
-                            depth: depth + 0.1,
-                            draw: () =>
-                            {
-                                const mach = spritesRef.current.machine;
-                                if (mach)
-                                {
-                                    const w = 58 * sc;
-                                    const h = 62 * sc;
-                                    ctx.drawImage(mach, p.sx - w / 2, p.sy - h + 14 * sc, w, h);
-                                }
-                            }
-                        });
-                    }
-                    else if (t === 7)
-                    {
-                        // Official stacked 2-high SnowStorm bunker (snst_block1.nitro)
-                        drawables.push({
-                            depth: depth + 0.05,
-                            draw: () =>
-                            {
-                                const blk = spritesRef.current.snstBlock1 || spritesRef.current.iceCube;
-                                if (blk && blk.complete && blk.naturalWidth > 0)
-                                {
-                                    const w = 54 * sc;
-                                    const h = (blk.naturalHeight / blk.naturalWidth) * w;
-                                    ctx.drawImage(blk, p.sx - w / 2, p.sy - h + 13 * sc, w, h);
-                                    ctx.drawImage(blk, p.sx - w / 2, p.sy - h - 10 * sc, w, h);
-                                }
-                            }
-                        });
-                    }
-                    else if (t === 8)
-                    {
-                        // Official Habbo Snow Duck centerpiece (Room_snowstorm_3)
-                        drawables.push({
-                            depth: depth + 0.08,
-                            draw: () =>
-                            {
-                                const duck = spritesRef.current.snowDuck;
-                                if (duck && duck.complete && duck.naturalWidth > 0)
-                                {
-                                    const w = 38 * sc;
-                                    const h = (duck.naturalHeight / duck.naturalWidth) * w;
-                                    ctx.drawImage(duck, p.sx - w / 2, p.sy - h + 8 * sc, w, h);
-                                }
-                            }
-                        });
-                    }
-                    else if (t === 9)
-                    {
-                        // Official Habbo Dead Winter Pine (snst_tree1_d.nitro — Forbidden Forest!)
-                        drawables.push({
-                            depth,
-                            draw: () =>
-                            {
-                                const sheet = spritesRef.current.deadTreeSheet;
-                                if (sheet && sheet.complete && sheet.naturalWidth > 0)
-                                {
-                                    // Frame snst_tree1_d_64_a_0_0 (x:96, y:0, w:90, h:196)
-                                    const targetH = 88 * sc;
-                                    const targetW = (90 / 196) * targetH;
-                                    ctx.drawImage(sheet, 96, 0, 90, 196, p.sx - targetW / 2, p.sy - targetH + 10 * sc, targetW, targetH);
-                                }
-                                else
-                                {
-                                    drawPineTree(p.sx, p.sy, sc, false);
-                                }
-                            }
-                        });
-                    }
-                    else if (t === 11)
-                    {
-                        // Official Habbo Doric Marble Pillar (pillar.nitro)
-                        drawables.push({
-                            depth: depth + 0.06,
-                            draw: () =>
-                            {
-                                const pil = spritesRef.current.pillarMarble;
-                                if (pil && pil.complete && pil.naturalWidth > 0)
-                                {
-                                    const targetH = 82 * sc;
-                                    const targetW = (pil.naturalWidth / pil.naturalHeight) * targetH;
-                                    ctx.drawImage(pil, p.sx - targetW / 2, p.sy - targetH + 9 * sc, targetW, targetH);
-                                }
-                            }
-                        });
-                    }
-                    else if (t === 12 || t === 13)
-                    {
-                        // Official Habbo Greek Marble Gate (greek_gate.nitro) + Blue/Red Dragon Lamp (rare_dragonlamp.nitro)
-                        const isBlueArch = t === 12;
-                        drawables.push({
-                            depth: depth + 0.12,
-                            draw: () =>
-                            {
-                                const gate = spritesRef.current.greekGate;
-                                const dragon = isBlueArch ? spritesRef.current.dragonBlue : spritesRef.current.dragonRed;
-                                if (gate && gate.complete && gate.naturalWidth > 0)
-                                {
-                                    const gw = 66 * sc;
-                                    const gh = (gate.naturalHeight / gate.naturalWidth) * gw;
-                                    ctx.drawImage(gate, p.sx - gw / 2, p.sy - gh + 14 * sc, gw, gh);
-                                    if (dragon && dragon.complete && dragon.naturalWidth > 0)
+                                    const blk = spritesRef.current.snstBlock1 || spritesRef.current.iceCube;
+                                    if (blk && blk.complete && blk.naturalWidth > 0)
                                     {
-                                        const dw = 34 * sc;
-                                        const dh = (dragon.naturalHeight / dragon.naturalWidth) * dw;
-                                        ctx.drawImage(dragon, p.sx - dw / 2, p.sy - gh - dh * 0.65 + 14 * sc, dw, dh);
+                                        const w = 54 * sc;
+                                        const h = (blk.naturalHeight / blk.naturalWidth) * w;
+                                        ctx.drawImage(blk, p.sx - w / 2, p.sy - h + 13 * sc, w, h);
                                     }
                                 }
-                            }
-                        });
-                    }
-                    else if (t === 14)
-                    {
-                        // Official Habbo Frozen Waterfall (xmas2011_icefall.nitro)
-                        drawables.push({
-                            depth: depth + 0.04,
-                            draw: () =>
-                            {
-                                const wf = spritesRef.current.icefall;
-                                if (wf && wf.complete && wf.naturalWidth > 0)
+                            });
+                        }
+                        else if (t === 5)
+                        {
+                            const fenceAlongX = (x > 0 && grid[y][x - 1] === 5) || (x < gridW - 1 && grid[y][x + 1] === 5);
+                            drawables.push({ depth, draw: () => drawFence(p.sx, p.sy, sc, fenceAlongX) });
+                        }
+                        else if (t === 6)
+                        {
+                            drawables.push({
+                                depth: depth + 0.1,
+                                draw: () =>
                                 {
-                                    const w = 88 * sc;
-                                    const h = (wf.naturalHeight / wf.naturalWidth) * w;
-                                    ctx.drawImage(wf, p.sx - w / 2, p.sy - h + 24 * sc, w, h);
+                                    const mach = spritesRef.current.machine;
+                                    if (mach)
+                                    {
+                                        const w = 58 * sc;
+                                        const h = 62 * sc;
+                                        ctx.drawImage(mach, p.sx - w / 2, p.sy - h + 14 * sc, w, h);
+                                    }
                                 }
-                            }
-                        });
+                            });
+                        }
+                        else if (t === 7)
+                        {
+                            drawables.push({
+                                depth: depth + 0.05,
+                                draw: () =>
+                                {
+                                    const blk = spritesRef.current.snstBlock1 || spritesRef.current.iceCube;
+                                    if (blk && blk.complete && blk.naturalWidth > 0)
+                                    {
+                                        const w = 54 * sc;
+                                        const h = (blk.naturalHeight / blk.naturalWidth) * w;
+                                        ctx.drawImage(blk, p.sx - w / 2, p.sy - h + 13 * sc, w, h);
+                                        ctx.drawImage(blk, p.sx - w / 2, p.sy - h - 10 * sc, w, h);
+                                    }
+                                }
+                            });
+                        }
+                        else if (t === 8)
+                        {
+                            drawables.push({
+                                depth: depth + 0.08,
+                                draw: () =>
+                                {
+                                    const duck = spritesRef.current.snowDuck;
+                                    if (duck && duck.complete && duck.naturalWidth > 0)
+                                    {
+                                        const w = 38 * sc;
+                                        const h = (duck.naturalHeight / duck.naturalWidth) * w;
+                                        ctx.drawImage(duck, p.sx - w / 2, p.sy - h + 8 * sc, w, h);
+                                    }
+                                }
+                            });
+                        }
+                        else if (t === 9)
+                        {
+                            drawables.push({
+                                depth,
+                                draw: () =>
+                                {
+                                    const sheet = spritesRef.current.deadTreeSheet;
+                                    if (sheet && sheet.complete && sheet.naturalWidth > 0)
+                                    {
+                                        const targetH = 88 * sc;
+                                        const targetW = (90 / 196) * targetH;
+                                        ctx.drawImage(sheet, 96, 0, 90, 196, p.sx - targetW / 2, p.sy - targetH + 10 * sc, targetW, targetH);
+                                    }
+                                    else
+                                    {
+                                        drawPineTree(p.sx, p.sy, sc, false);
+                                    }
+                                }
+                            });
+                        }
                     }
                 }
             }
@@ -2529,16 +2568,15 @@ export const SnowStormGameView: FC = () =>
                             ctx.stroke();
                         }
 
-                        // Authentic 8-direction Habbo parka + full 8-way back/diagonal Shockwave heads!
+                        // Smooth grounded Habbo 8-direction parka + Shockwave heads (ZERO vertical hopping!)
                         const poses = spritesRef.current.poses;
                         const isMoving = Math.hypot(f.vx, f.vy) > 0.18;
-                        const walkFrames = [ 1, 0, 2, 0 ];
+                        const walkFrames = [ 1, 0 ];
                         const isBack = (f.dir === 0 || f.dir === 6 || f.dir === 7);
                         const isLeftDir = (f.dir === 4 || f.dir === 5 || f.dir === 6);
 
                         let colIdx = 0; // 0 = 3/4 standing idle
                         let flipBody = isLeftDir;
-                        let strideBobY = 0;
 
                         if (f.koTimer > 0)
                         {
@@ -2560,25 +2598,22 @@ export const SnowStormGameView: FC = () =>
                         }
                         else if (isBack)
                         {
-                            // Back & back-diagonal views (0=NE, 6=NW, 7=N) ALWAYS use back-facing parka!
-                            colIdx = 7;
-                            if (f.dir === 7)
+                            // Back & back-diagonal views: keep torso & head completely steady (NO vertical bounce!)
+                            // On back-diagonals (0=NE, 6=NW) alternate smoothly between back stride (col 2) and steady back (col 7)
+                            if (f.dir === 0 || f.dir === 6)
                             {
-                                // Alternate subtle left/right stride while walking straight up (away from camera)
-                                flipBody = isMoving ? (Math.floor(f.walkPhase) % 2 === 1) : false;
+                                colIdx = isMoving ? (Math.floor(f.walkPhase) % 2 === 0 ? 2 : 7) : 7;
+                                flipBody = (f.dir === 6);
                             }
                             else
                             {
-                                flipBody = (f.dir === 6);
-                            }
-                            if (isMoving)
-                            {
-                                strideBobY = (Math.floor(f.walkPhase) % 2 === 1) ? -1.2 * sc : 0;
+                                colIdx = 7;
+                                flipBody = false;
                             }
                         }
                         else if (isMoving)
                         {
-                            colIdx = walkFrames[Math.floor(f.walkPhase) % 4];
+                            colIdx = walkFrames[Math.floor(f.walkPhase) % 2];
                         }
 
                         const cellW = 60;
@@ -2591,7 +2626,7 @@ export const SnowStormGameView: FC = () =>
                         if (poses)
                         {
                             ctx.save();
-                            ctx.translate(p.sx, p.sy + 3 * sc + strideBobY);
+                            ctx.translate(p.sx, p.sy + 3 * sc);
                             if (flipBody) ctx.scale(-1, 1);
                             ctx.drawImage(
                                 poses,
@@ -2610,7 +2645,7 @@ export const SnowStormGameView: FC = () =>
                             const hScale = 1.18 * spriteScale;
                             const hw = headImg.naturalWidth * hScale;
                             const hh = headImg.naturalHeight * hScale;
-                            const chinFromFeet = f.reloading ? 17.5 : (isBack ? 20.8 : 20.5);
+                            const chinFromFeet = f.reloading ? 17.5 : (isBack ? 20.2 : 20.5);
                             let headOffsetX = 0;
                             if (f.reloading) headOffsetX = flipBody ? -3 : 3;
                             else if (f.dir === 1 || f.dir === 2) headOffsetX = 1;
@@ -2621,7 +2656,7 @@ export const SnowStormGameView: FC = () =>
                             ctx.imageSmoothingEnabled = false;
                             const headAnchorY = -chinFromFeet * spriteScale - hh;
                             ctx.save();
-                            ctx.translate(p.sx, p.sy + 3 * sc + strideBobY);
+                            ctx.translate(p.sx, p.sy + 3 * sc);
                             ctx.drawImage(headImg, -hw / 2 + headOffsetX * spriteScale, headAnchorY, hw, hh);
                             ctx.restore();
                         }
@@ -2791,7 +2826,7 @@ export const SnowStormGameView: FC = () =>
                 const numCanvas = getSnowStormCountdownSprite(digit);
                 if (numCanvas)
                 {
-                    const centerPt = isoToScreen(GRID_SIZE / 2, GRID_SIZE / 2, eng);
+                    const centerPt = isoToScreen(gridW / 2, gridH / 2, eng);
                     const drawScale = 1.55 * sc * popScale;
                     const nw = numCanvas.width * drawScale;
                     const nh = numCanvas.height * drawScale;
@@ -3143,7 +3178,9 @@ export const SnowStormGameView: FC = () =>
                                     if (direction)
                                     {
                                         const target = getTileStepTarget(me.x, me.y, direction.x, direction.y);
-                                        if (canStepBetweenTiles(Math.floor(me.x), Math.floor(me.y), Math.floor(target.x), Math.floor(target.y), (x, y) => isTileWalkable(eng.arena.grid, x, y), GRID_SIZE))
+                                        const gH = eng.arena.grid.length;
+                                        const gW = eng.arena.grid[0]?.length || GRID_SIZE;
+                                        if (canStepBetweenTiles(Math.floor(me.x), Math.floor(me.y), Math.floor(target.x), Math.floor(target.y), (x, y) => isTileWalkable(eng.arena.grid, x, y), gW, gH))
                                         {
                                             me.reloading = false;
                                             me.movePath = [ target ];

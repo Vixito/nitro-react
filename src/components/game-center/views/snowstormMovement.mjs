@@ -59,8 +59,8 @@ export function getTileStepTarget(x, y, stepX, stepY) {
     };
 }
 
-export function canStepBetweenTiles(fromX, fromY, toX, toY, isTileWalkable, gridSize) {
-    if (toX < 0 || toY < 0 || toX >= gridSize || toY >= gridSize) return false;
+export function canStepBetweenTiles(fromX, fromY, toX, toY, isTileWalkable, gridWidth, gridHeight = gridWidth) {
+    if (toX < 0 || toY < 0 || toX >= gridWidth || toY >= gridHeight) return false;
     if (!isTileWalkable(toX + 0.5, toY + 0.5)) return false;
 
     const dx = toX - fromX;
@@ -77,14 +77,14 @@ export function canStepBetweenTiles(fromX, fromY, toX, toY, isTileWalkable, grid
     return true;
 }
 
-export function findGridPath(start, destination, isWalkable, gridSize) {
+export function findGridPath(start, destination, isWalkable, gridWidth, gridHeight = gridWidth) {
     const startX = Math.floor(start.x);
     const startY = Math.floor(start.y);
     const targetX = Math.floor(destination.x);
     const targetY = Math.floor(destination.y);
 
     if (startX === targetX && startY === targetY) return [];
-    if (targetX < 0 || targetY < 0 || targetX >= gridSize || targetY >= gridSize) return [];
+    if (targetX < 0 || targetY < 0 || targetX >= gridWidth || targetY >= gridHeight) return [];
     if (!isWalkable(targetX + 0.5, targetY + 0.5)) return [];
 
     // A* pathfinder with accurate orthogonal (10) vs diagonal (14) costs so paths are straight and natural
@@ -135,7 +135,7 @@ export function findGridPath(start, destination, isWalkable, gridSize) {
             const ny = current.y + stepY;
             const nextKey = key(nx, ny);
             if (closed.has(nextKey)) continue;
-            if (!canStepBetweenTiles(current.x, current.y, nx, ny, isWalkable, gridSize)) continue;
+            if (!canStepBetweenTiles(current.x, current.y, nx, ny, isWalkable, gridWidth, gridHeight)) continue;
 
             const tentativeG = curG + cost;
             if (tentativeG < (gScore.get(nextKey) ?? Infinity)) {
