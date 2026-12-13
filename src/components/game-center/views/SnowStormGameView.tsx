@@ -349,13 +349,13 @@ const ARENAS: ArenaDef[] = [
             originY: 256,
             tileW: 36,
             tileH: 18,
-            viewX: 30,
-            viewY: 10,
-            viewW: 880,
-            viewH: 680,
+            viewX: 60,
+            viewY: 45,
+            viewW: 800,
+            viewH: 620,
             bgTop: '#188fff',
             bgBottom: '#8ad5ff',
-            avatarScale: 0.78
+            avatarScale: 36 / 54
         },
         blueSpawns: [
             { x: 2.5, y: 3.5 }, { x: 3.5, y: 3.5 }, { x: 2.5, y: 4.5 }, { x: 4.5, y: 3.5 }, { x: 3.5, y: 4.5 }
@@ -400,13 +400,13 @@ const ARENAS: ArenaDef[] = [
             originY: 136,
             tileW: 24,
             tileH: 12,
-            viewX: 115,
-            viewY: 60,
-            viewW: 794,
-            viewH: 495,
+            viewX: 145,
+            viewY: 110,
+            viewW: 735,
+            viewH: 414,
             bgTop: '#dff4ff',
             bgBottom: '#f5fbff',
-            avatarScale: 0.62
+            avatarScale: 24 / 54
         },
         blueSpawns: [
             { x: 12.5, y: 10.5 }, { x: 13.5, y: 10.5 }, { x: 12.5, y: 11.5 }, { x: 13.5, y: 11.5 }, { x: 14.5, y: 11.5 }
@@ -2223,12 +2223,13 @@ export const SnowStormGameView: FC = () =>
             let sc = 1;
             if (mpu)
             {
-                // Official MPU arena: fit framing box cleanly to viewport (100% pixel-accurate to Habbo MPU!)
-                const mpuScale = Math.min(cssW / mpu.viewW, cssH / mpu.viewH);
+                // Unified camera distance across ALL maps: target ~48px isometric tile width on desktop
+                const maxTileW = 48;
+                const mpuScale = Math.min(cssW / mpu.viewW, cssH / mpu.viewH, maxTileW / mpu.tileW);
                 eng.mpuScale = mpuScale;
                 eng.mpuDrawX = Math.round((cssW - mpu.viewW * mpuScale) / 2 - mpu.viewX * mpuScale);
                 eng.mpuDrawY = Math.round((cssH - mpu.viewH * mpuScale) / 2 - mpu.viewY * mpuScale);
-                sc = mpuScale * mpu.avatarScale;
+                sc = mpuScale * (mpu.tileW / TILE_W);
                 eng.scale = sc;
 
                 // Clean matching sky/snow backdrop behind MPU
@@ -2320,11 +2321,11 @@ export const SnowStormGameView: FC = () =>
             }
             else
             {
-                // Classic tile-based arenas: balanced SnowStorm camera distance
+                // Classic tile-based arenas: exact same ~48px target tile width as MPU arenas
                 const mapPixelW = gridW * TILE_W;
                 const mapPixelH = gridH * TILE_H;
-                const scale = Math.min((cssW - 150) / mapPixelW, (cssH - 140) / mapPixelH, 1.10);
-                eng.scale = Math.max(0.66, scale);
+                const scale = Math.min((cssW - 180) / mapPixelW, (cssH - 160) / mapPixelH, 48 / TILE_W);
+                eng.scale = Math.max(0.62, scale);
                 eng.cameraOriginX = cssW / 2;
                 eng.cameraOriginY = (cssH - mapPixelH * eng.scale) / 2 + 24 * eng.scale;
                 sc = eng.scale;
@@ -2890,21 +2891,23 @@ export const SnowStormGameView: FC = () =>
                     ctx.stroke();
                 }
 
-                // Crisp avatar head inside the dark left compartment (under the knit beanie)
+                // Crisp avatar head centered vertically inside the dark left compartment (y=12..33)
                 const chHead = headCacheRef.current.get(ch.figure)?.[2];
                 if (chHead && chHead.complete && chHead.naturalWidth > 0)
                 {
-                    const mh = 20;
+                    const mh = 19;
                     const mw = (chHead.naturalWidth / chHead.naturalHeight) * mh;
-                    ctx.drawImage(chHead, bx + 11, by + 11, mw, mh);
+                    ctx.drawImage(chHead, bx + 11, by + 13, mw, mh);
                 }
 
+                // Message pill interior is y=12..33 -> exact vertical center is by + 23
                 ctx.fillStyle = '#0b1620';
                 ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
                 ctx.font = 'bold 12px Ubuntu, Verdana, sans-serif';
-                ctx.fillText(namePart, bx + leftCapW + 3, by + 25);
+                ctx.fillText(namePart, bx + leftCapW + 3, by + 23);
                 ctx.font = '12px Ubuntu, Verdana, sans-serif';
-                ctx.fillText(msgPart, bx + leftCapW + 3 + nameW, by + 25);
+                ctx.fillText(msgPart, bx + leftCapW + 3 + nameW, by + 23);
                 ctx.restore();
             }
 
