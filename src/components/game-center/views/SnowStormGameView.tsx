@@ -587,7 +587,7 @@ const ARENAS: ArenaDef[] = [
             '.###...####.###...###......##############',
             '.###........###...###..###..#############',
             '.###....###..##...###..##################',
-            '.##########..##...###..######.###########',
+            '.##########..##...###..####M#.###########',
             '############......###..######..##########',
             '############......###...##.#....#########',
             '.......####.......###...##.......########',
@@ -598,7 +598,7 @@ const ARENAS: ArenaDef[] = [
             '##.##########.....===.................###',
             '##.##########.....===........###.......##',
             '.......####.......===........#####......#',
-            '.......####.......===........######......',
+            '.......####.......===........####M#......',
             '..................===........######.....#',
             '........###.......###.........##.#.....##',
             '#...#######.......###.........##......###',
@@ -607,7 +607,7 @@ const ARENAS: ArenaDef[] = [
             '####...####.......###..............######',
             '#####.......###...###..###........#######',
             '######..###.###...###..#####.....########',
-            '#######.###.###...###..######...#########',
+            '#######.###.###...###..####M#...#########',
             '###########.###...###..######..##########',
             '###############.#.###...##.#..###########',
             '###############..####...##...############',
@@ -670,8 +670,8 @@ const ARENAS: ArenaDef[] = [
             '##..###.........#########...=#...####....##..',
             '###..####........####.####.......######..####',
             '####..####........###..####......#######..###',
-            '#####..###.......#####..###......###.###...##',
-            '######..#........====##..#.......###..#.....#',
+            '#####..###.......####...#M#......###.###...##',
+            '######..#........====....#.......###..#.....#',
             '#######...........######.......#####.......=.',
             '########..........######.......############=#',
             '#########.........###.#........############=#',
@@ -1470,7 +1470,12 @@ export const SnowStormGameView: FC = () =>
         const piles: SnowPile[] = [];
         if (machines.length > 0)
         {
-            const offsets = [ [ 1, 0 ], [ -1, 0 ], [ 0, 1 ], [ 0, -1 ] ];
+            const offsets = [
+                [ 1, 0 ], [ -1, 0 ], [ 0, 1 ], [ 0, -1 ],
+                [ 1, 1 ], [ -1, 1 ], [ 1, -1 ], [ -1, -1 ],
+                [ 0, 2 ], [ 2, 0 ], [ -2, 0 ], [ 0, -2 ],
+                [ 1, 2 ], [ 2, 1 ], [ -1, 2 ], [ 2, -1 ]
+            ];
             for (const m of machines)
             {
                 let addedForM = 0;
@@ -1912,16 +1917,48 @@ export const SnowStormGameView: FC = () =>
                 return;
             }
 
-            // Otherwise walk strictly tile-by-tile to clicked tile
+            // Otherwise walk strictly tile-by-tile to clicked tile (or beside a clicked Snowball Machine)
             const tileX = Math.floor(gx);
             const tileY = Math.floor(gy);
             const gridH = eng.arena.grid.length;
             const gridW = eng.arena.grid[0]?.length || GRID_SIZE;
             if (tileX >= 0 && tileX < gridW && tileY >= 0 && tileY < gridH)
             {
-                const destination = { x: tileX + 0.5, y: tileY + 0.5 };
+                let destination = { x: tileX + 0.5, y: tileY + 0.5 };
                 const canWalkToTile = (x: number, y: number) => isTileWalkable(eng.arena.grid, x, y);
-                if (!canWalkToTile(destination.x, destination.y)) return;
+                if (!canWalkToTile(destination.x, destination.y))
+                {
+                    const isHiResGrid = !!(eng.arena.mpu && eng.arena.mpu.tileW >= 90);
+                    const clickReach = isHiResGrid ? 2.5 : 1.25;
+                    const refillReach = isHiResGrid ? 2.95 : 1.75;
+                    const clickedMachine = findMachineTiles(eng.arena.grid).find(
+                        m => Math.hypot(m.x - destination.x, m.y - destination.y) <= clickReach
+                    );
+                    if (!clickedMachine) return;
+
+                    let bestSpot: { x: number; y: number } | null = null;
+                    let bestDist = Infinity;
+                    const mx = Math.floor(clickedMachine.x);
+                    const my = Math.floor(clickedMachine.y);
+                    for (let oy = -3; oy <= 3; oy++)
+                    {
+                        for (let ox = -3; ox <= 3; ox++)
+                        {
+                            const cx = mx + ox + 0.5;
+                            const cy = my + oy + 0.5;
+                            if (!canWalkToTile(cx, cy)) continue;
+                            if (Math.hypot(cx - clickedMachine.x, cy - clickedMachine.y) > refillReach) continue;
+                            const d = Math.hypot(cx - me.x, cy - me.y);
+                            if (d < bestDist)
+                            {
+                                bestDist = d;
+                                bestSpot = { x: cx, y: cy };
+                            }
+                        }
+                    }
+                    if (!bestSpot) return;
+                    destination = bestSpot;
+                }
 
                 // Always plan from the tile the avatar is currently finishing (NEVER reverse mid-tile!)
                 const planFrom = me.stepTo
@@ -1929,7 +1966,7 @@ export const SnowStormGameView: FC = () =>
                     : { x: Math.floor(me.x) + 0.5, y: Math.floor(me.y) + 0.5 };
 
                 me.reloading = false;
-                if (Math.floor(planFrom.x) === tileX && Math.floor(planFrom.y) === tileY)
+                if (Math.floor(planFrom.x) === Math.floor(destination.x) && Math.floor(planFrom.y) === Math.floor(destination.y))
                 {
                     me.movePath = [];
                     me.targetX = destination.x;
@@ -2180,7 +2217,10 @@ export const SnowStormGameView: FC = () =>
                     eng.pileTimer = 5.5;
                     const pickMachine = machines[Math.floor(Math.random() * machines.length)];
                     const candidates = [
-                        [ 1, 0 ], [ -1, 0 ], [ 0, 1 ], [ 0, -1 ], [ 1, 1 ], [ -1, -1 ], [ 1, -1 ], [ -1, 1 ]
+                        [ 1, 0 ], [ -1, 0 ], [ 0, 1 ], [ 0, -1 ],
+                        [ 1, 1 ], [ -1, -1 ], [ 1, -1 ], [ -1, 1 ],
+                        [ 0, 2 ], [ 2, 0 ], [ -2, 0 ], [ 0, -2 ],
+                        [ 1, 2 ], [ 2, 1 ], [ -1, 2 ], [ 2, -1 ]
                     ];
                     for (const [ ox, oy ] of candidates)
                     {
@@ -2260,11 +2300,13 @@ export const SnowStormGameView: FC = () =>
                         if (f.isHuman) audioRef.current.playReload();
                         eng.popups.push({ x: f.x, y: f.y, text: `❄ +${ take } Bolas`, color: '#1b82c9', life: 1.0, maxLife: 1.0 });
                     }
-                    else if (machines.some(m => Math.hypot(m.x - f.x, m.y - f.y) < 1.35))
+                    else if (machines.some(m => Math.hypot(m.x - f.x, m.y - f.y) <= (eng.arena.mpu && eng.arena.mpu.tileW >= 90 ? 2.95 : 1.75)))
                     {
+                        const added = 5 - f.snowballs;
                         f.snowballs = 5;
                         f.reloading = false;
                         if (f.isHuman) audioRef.current.playReload();
+                        eng.popups.push({ x: f.x, y: f.y, text: `❄ +${ added } Bolas`, color: '#1b82c9', life: 1.0, maxLife: 1.0 });
                     }
                 }
 
