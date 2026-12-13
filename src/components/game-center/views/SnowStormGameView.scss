@@ -909,32 +909,101 @@
     pointer-events: auto;
     display: flex;
     align-items: center;
-    gap: 6px;
-    background: rgba(255, 255, 255, 0.94);
-    border: 2px solid #4c8bb5;
-    border-radius: 8px;
-    padding: 4px 8px;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+    gap: 5px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    box-shadow: none;
 
-    input {
-        width: 260px;
-        border: none;
-        outline: none;
-        font-size: 12px;
-        font-weight: 600;
-        color: #163042;
-        background: transparent;
+    .ss-chat-input-box {
+        height: 32px;
+        display: flex;
+        align-items: center;
+        background-color: #f8f8f8;
+        border: 1px solid #000000;
+        border-radius: 5px;
+        box-shadow: inset 0 1px 0 #c9c9c9, 0 0 0 1px rgba(0, 0, 0, 0.55);
+        padding: 0 9px;
+
+        input {
+            width: 260px;
+            height: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
+            font-size: 13px;
+            font-weight: 400;
+            color: #111111;
+            -webkit-text-fill-color: #111111;
+            padding: 0;
+            margin: 0;
+
+            &::placeholder {
+                color: #777777;
+                -webkit-text-fill-color: #777777;
+            }
+        }
     }
 
-    button {
-        border: 1px solid #165e91;
-        background: #1f82c7;
-        color: #fff;
-        font-size: 11px;
-        font-weight: 800;
+    .ss-chat-say-btn {
+        position: relative;
+        flex: 0 0 auto;
+        height: 32px;
+        min-width: 68px;
+        padding: 0 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #000000;
         border-radius: 5px;
-        padding: 4px 10px;
+        background: #c8c8c8;
+        box-shadow: inset 0 0 0 1px #d6d6d6, 0 0 0 1px rgba(0, 0, 0, 0.55);
+        color: #000000;
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1;
+        text-shadow: none;
         cursor: pointer;
+        user-select: none;
+        overflow: hidden;
+
+        &::before {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            right: 3px;
+            height: 46%;
+            background: linear-gradient(180deg, #fafafa 0%, #f6f6f6 82%, #e8e8e8 100%);
+            border-radius: 2px 2px 0 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .ss-chat-say-label {
+            position: relative;
+            z-index: 1;
+        }
+
+        &:hover {
+            background: #d4d4d4;
+            color: #000000;
+
+            &::before {
+                background: linear-gradient(180deg, #ffffff 0%, #fcfcfc 82%, #efefef 100%);
+            }
+        }
+
+        &:active {
+            background: #bababa;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.55);
+
+            &::before {
+                background: linear-gradient(180deg, #dcdcdc 0%, #d4d4d4 100%);
+            }
+        }
     }
 }
 

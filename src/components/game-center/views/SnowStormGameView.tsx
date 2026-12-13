@@ -27,7 +27,6 @@ import room3Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm
 import room4Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_4.png';
 import room5Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_5.png';
 import roomDragonTopImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_dragontop.png';
-import roomForbiddenForestImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_forbiddenforest.png';
 import roomSkullFallsImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_skullfalls.jpg';
 import snstBallpileImg from '../../../assets/images/gamecenter/snowstorm/sprite_snst_ballpile.png';
 import snstDeadTreeSheetImg from '../../../assets/images/gamecenter/snowstorm/sprite_snst_dead_tree_sheet.png';
@@ -50,7 +49,7 @@ import './SnowStormGameView.scss';
 
 type Stage = 'matchmaking' | 'lobby' | 'playing' | 'results';
 type Team = 'blue' | 'red';
-type ArenaTheme = 'arctic' | 'forest' | 'dragontop' | 'classic';
+type ArenaTheme = 'arctic' | 'dragontop' | 'classic';
 type TileType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
 // 0 = snow walkable, 1 = ice water (impassable), 2 = wooden bridge (walkable),
 // 3 = snow pine tree (solid), 4 = snow cube bunker h=1 (solid, low cover - lob flies over),
@@ -274,12 +273,11 @@ function parseMap(rows: string[]): TileType[][]
     return rows.map(r => r.split('').map(ch => mapChar[ch] ?? 0));
 }
 
-// Authentic Habbo SnowStorm arenas (8 official maps: Arctic Island, Forbidden Forest, Dragon Top,
-// Skull Falls Assault, Algid River, Glacial Fort, Frosty Forest, Polar Labyrinth)
+// Arenas de SnowStorm en español
 const ARENAS: ArenaDef[] = [
     {
         id: 1,
-        name: 'Arctic Island',
+        name: 'Isla Ártica',
         theme: 'arctic',
         preview: room2Img,
         grid: parseMap([
@@ -303,31 +301,7 @@ const ARENAS: ArenaDef[] = [
     },
     {
         id: 2,
-        name: 'Forbidden Forest',
-        theme: 'forest',
-        preview: roomForbiddenForestImg,
-        grid: parseMap([
-            '...TTTTTTTTTT...',
-            '..T..T....T..T..',
-            '.T....T..X....T.',
-            'T..T........T..T',
-            'T......T.......T',
-            'T..T.......T...T',
-            'T.....T........T',
-            'T..........T...T',
-            'T...T..........T',
-            'T........T.....T',
-            'T...X.......T..T',
-            'T......T.......T',
-            'T..T........T..T',
-            '.T....T..T....T.',
-            '..T..T....T..T..',
-            '...TTTTTTTTTT...'
-        ])
-    },
-    {
-        id: 3,
-        name: 'Dragon Top',
+        name: 'Cima del Dragón',
         theme: 'dragontop',
         preview: roomDragonTopImg,
         grid: parseMap([
@@ -350,8 +324,8 @@ const ARENAS: ArenaDef[] = [
         ])
     },
     {
-        id: 4,
-        name: 'Skull Falls Assault',
+        id: 3,
+        name: 'Asalto a Cataratas Calavera',
         theme: 'arctic',
         preview: roomSkullFallsImg,
         grid: parseMap([
@@ -374,8 +348,8 @@ const ARENAS: ArenaDef[] = [
         ])
     },
     {
-        id: 5,
-        name: 'Algid River',
+        id: 4,
+        name: 'Río Helado',
         theme: 'arctic',
         preview: room1Img,
         grid: parseMap([
@@ -398,8 +372,8 @@ const ARENAS: ArenaDef[] = [
         ])
     },
     {
-        id: 6,
-        name: 'Glacial Fort',
+        id: 5,
+        name: 'Fuerte Glacial',
         theme: 'classic',
         preview: room3Img,
         grid: parseMap([
@@ -422,8 +396,8 @@ const ARENAS: ArenaDef[] = [
         ])
     },
     {
-        id: 7,
-        name: 'Frosty Forest',
+        id: 6,
+        name: 'Bosque Helado',
         theme: 'classic',
         preview: room4Img,
         grid: parseMap([
@@ -446,8 +420,8 @@ const ARENAS: ArenaDef[] = [
         ])
     },
     {
-        id: 8,
-        name: 'Polar Labyrinth',
+        id: 7,
+        name: 'Laberinto Polar',
         theme: 'classic',
         preview: room5Img,
         grid: parseMap([
@@ -682,7 +656,7 @@ export const SnowStormGameView: FC = () =>
     const myFigure = session?.figure || 'hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-1321';
 
     const [ stage, setStage ] = useState<Stage>('matchmaking');
-    const [ selectedArenaId, setSelectedArenaId ] = useState<number>(() => Math.floor(Math.random() * ARENAS.length) + 1);
+    const [ selectedArenaId, setSelectedArenaId ] = useState<number>(() => ARENAS[Math.floor(Math.random() * ARENAS.length)].id);
     const [ matchmakingCountdown, setMatchmakingCountdown ] = useState<number>(6);
     const [ lobbyCountdown, setLobbyCountdown ] = useState<number>(5);
     const [ showLeaveModal, setShowLeaveModal ] = useState<boolean>(false);
@@ -1153,13 +1127,12 @@ export const SnowStormGameView: FC = () =>
                 setRematchBusy(false);
                 return;
             }
-            // Pick a different random arena for the rematch automatically
+            // Rematch keeps the exact same teams and goes directly to the team/map briefing countdown
             const otherArenas = ARENAS.filter(a => a.id !== selectedArenaId);
             const randomArena = otherArenas[Math.floor(Math.random() * otherArenas.length)] || ARENAS[0];
             setSelectedArenaId(randomArena.id);
-            setMatchmakingCountdown(6);
             setLobbyCountdown(5);
-            setStage('matchmaking');
+            setStage('lobby');
         }
         catch
         {
@@ -2070,100 +2043,7 @@ export const SnowStormGameView: FC = () =>
             const theme = eng.arena.theme || 'classic';
 
             // 1. Arena-specific atmosphere & authentic backdrops
-            if (theme === 'forest')
-            {
-                // Forbidden Forest: dramatic night winter clearing with dusk mountain skyline & 2 stadium floodlights
-                const nightGrad = ctx.createLinearGradient(0, 0, 0, cssH);
-                nightGrad.addColorStop(0, '#0c1824');
-                nightGrad.addColorStop(0.14, '#152736');
-                nightGrad.addColorStop(0.26, '#090d12');
-                nightGrad.addColorStop(1, '#070a0f');
-                ctx.fillStyle = nightGrad;
-                ctx.fillRect(0, 0, cssW, cssH);
-
-                // Distant dusk mountain peaks with orange-amber horizon rim (Image 6)
-                ctx.fillStyle = '#243c4d';
-                ctx.beginPath();
-                ctx.moveTo(0, cssH * 0.14);
-                ctx.lineTo(cssW * 0.08, cssH * 0.05);
-                ctx.lineTo(cssW * 0.19, cssH * 0.12);
-                ctx.lineTo(cssW * 0.34, cssH * 0.04);
-                ctx.lineTo(cssW * 0.51, cssH * 0.11);
-                ctx.lineTo(cssW * 0.68, cssH * 0.05);
-                ctx.lineTo(cssW * 0.84, cssH * 0.11);
-                ctx.lineTo(cssW, cssH * 0.04);
-                ctx.lineTo(cssW, cssH * 0.18);
-                ctx.lineTo(0, cssH * 0.18);
-                ctx.closePath();
-                ctx.fill();
-
-                // Central illuminated snowy clearing spotlight (from the two floodlights)
-                const spotCx = cssW / 2;
-                const spotCy = eng.cameraOriginY + (GRID_SIZE * TILE_H * sc) * 0.52;
-                const spotR = Math.max(mapPixelW * sc * 0.56, 260);
-                const spotGrad = ctx.createRadialGradient(spotCx, spotCy, spotR * 0.12, spotCx, spotCy, spotR);
-                spotGrad.addColorStop(0, '#eef4f8');
-                spotGrad.addColorStop(0.58, '#d4dfe8');
-                spotGrad.addColorStop(0.84, 'rgba(30, 42, 54, 0.72)');
-                spotGrad.addColorStop(1, 'rgba(7, 10, 15, 0)');
-                ctx.fillStyle = spotGrad;
-                ctx.beginPath();
-                ctx.ellipse(spotCx, spotCy, spotR, spotR * 0.58, 0, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Left & Right Stadium Floodlight Towers + Warm Light Beams
-                const towers = [
-                    { tx: cssW * 0.21, ty: cssH * 0.16, dir: 1 },
-                    { tx: cssW * 0.81, ty: cssH * 0.16, dir: -1 }
-                ];
-                for (const tw of towers)
-                {
-                    // Light cone beam
-                    const beamGrad = ctx.createLinearGradient(tw.tx, tw.ty, spotCx, spotCy);
-                    beamGrad.addColorStop(0, 'rgba(255, 248, 214, 0.42)');
-                    beamGrad.addColorStop(0.65, 'rgba(235, 232, 218, 0.12)');
-                    beamGrad.addColorStop(1, 'rgba(235, 232, 218, 0)');
-                    ctx.fillStyle = beamGrad;
-                    ctx.beginPath();
-                    ctx.moveTo(tw.tx, tw.ty + 10);
-                    ctx.lineTo(spotCx - tw.dir * 80 * sc, spotCy + 160 * sc);
-                    ctx.lineTo(spotCx + tw.dir * 260 * sc, spotCy - 90 * sc);
-                    ctx.closePath();
-                    ctx.fill();
-
-                    // Pole & lamp bank
-                    ctx.fillStyle = '#2c333a';
-                    ctx.fillRect(tw.tx - 4, tw.ty + 12, 8, 92);
-                    ctx.fillStyle = '#1d2228';
-                    ctx.save();
-                    ctx.translate(tw.tx, tw.ty + 6);
-                    ctx.rotate(tw.dir * 0.35);
-                    ctx.fillRect(-16, -11, 32, 22);
-                    ctx.fillStyle = '#fff5c8';
-                    for (let r = -1; r <= 1; r += 2)
-                    {
-                        for (let c = -1; c <= 1; c++)
-                        {
-                            ctx.beginPath();
-                            ctx.arc(c * 8, r * 4, 2.8, 0, Math.PI * 2);
-                            ctx.fill();
-                        }
-                    }
-                    ctx.restore();
-                }
-
-                // Foreground dark snow hills at bottom
-                ctx.fillStyle = '#121820';
-                ctx.beginPath();
-                ctx.moveTo(0, cssH * 0.80);
-                ctx.quadraticCurveTo(cssW * 0.25, cssH * 0.72, cssW * 0.54, cssH * 0.86);
-                ctx.quadraticCurveTo(cssW * 0.78, cssH * 0.74, cssW, cssH * 0.84);
-                ctx.lineTo(cssW, cssH);
-                ctx.lineTo(0, cssH);
-                ctx.closePath();
-                ctx.fill();
-            }
-            else if (theme === 'dragontop')
+            if (theme === 'dragontop')
             {
                 // Dragon Top: icy mountain sky + dramatic rock cliff plateau beneath the snow arena (Image 1)
                 const skyGrad = ctx.createLinearGradient(0, 0, 0, cssH);
@@ -2314,27 +2194,6 @@ export const SnowStormGameView: FC = () =>
                 ctx.closePath();
                 ctx.fill();
                 ctx.stroke();
-
-                // Arctic Island iconic foreground: tall leaning wooden skis on right (Image 5)
-                if (theme === 'arctic')
-                {
-                    ctx.save();
-                    for (const offset of [ 0, 28 ])
-                    {
-                        ctx.fillStyle = '#8b6e52';
-                        ctx.strokeStyle = '#4a3624';
-                        ctx.lineWidth = 1.6;
-                        ctx.beginPath();
-                        ctx.moveTo(cssW - 96 + offset, cssH * 0.94);
-                        ctx.lineTo(cssW - 60 + offset, cssH * 0.30);
-                        ctx.quadraticCurveTo(cssW - 55 + offset, cssH * 0.27, cssW - 46 + offset, cssH * 0.31);
-                        ctx.lineTo(cssW - 80 + offset, cssH * 0.94);
-                        ctx.closePath();
-                        ctx.fill();
-                        ctx.stroke();
-                    }
-                    ctx.restore();
-                }
             }
 
             // 2. Floor tiles (seamless snowy ground + beveled icy moat + wooden bridges)
@@ -2450,14 +2309,7 @@ export const SnowStormGameView: FC = () =>
                         ctx.lineTo(p.sx, p.sy + hh * 2);
                         ctx.lineTo(p.sx - hw, p.sy + hh);
                         ctx.closePath();
-                        if (theme === 'forest')
-                        {
-                            ctx.fillStyle = (x + y) % 2 === 0 ? 'rgba(232, 242, 248, 0.34)' : 'rgba(218, 232, 242, 0.28)';
-                        }
-                        else
-                        {
-                            ctx.fillStyle = (x + y) % 2 === 0 ? 'rgba(246, 252, 255, 0.55)' : 'rgba(235, 247, 254, 0.45)';
-                        }
+                        ctx.fillStyle = (x + y) % 2 === 0 ? 'rgba(246, 252, 255, 0.55)' : 'rgba(235, 247, 254, 0.45)';
                         ctx.fill();
                         ctx.strokeStyle = 'rgba(182, 218, 238, 0.18)';
                         ctx.lineWidth = 0.6;
@@ -3435,16 +3287,20 @@ export const SnowStormGameView: FC = () =>
                     <div className="ss-hud-bottom-center">
                         { chatOpen && (
                             <form className="ss-chat-form" onSubmit={ handleChatSubmit }>
-                                <input
-                                    ref={ chatInputRef }
-                                    type="text"
-                                    maxLength={ 64 }
-                                    placeholder="Escribe un mensaje en la arena..."
-                                    value={ chatText }
-                                    onKeyDown={ e => e.stopPropagation() }
-                                    onChange={ e => setChatText(e.target.value) }
-                                />
-                                <button type="submit">Enviar</button>
+                                <div className="ss-chat-input-box">
+                                    <input
+                                        ref={ chatInputRef }
+                                        type="text"
+                                        maxLength={ 64 }
+                                        placeholder="Escribe un mensaje en la arena..."
+                                        value={ chatText }
+                                        onKeyDown={ e => e.stopPropagation() }
+                                        onChange={ e => setChatText(e.target.value) }
+                                    />
+                                </div>
+                                <button type="submit" className="ss-chat-say-btn" title="Decir">
+                                    <span className="ss-chat-say-label">Decir</span>
+                                </button>
                             </form>
                         ) }
                         <div className="ss-controls-bar">
