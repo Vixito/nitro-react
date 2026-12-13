@@ -723,12 +723,13 @@ function lookupV9ExactPartSprite(action: string, partType: string, partId: numbe
     const padded = String(partId).padStart(3, '0');
     const raw = String(partId);
     const ids = padded === raw ? [ raw ] : [ padded, raw ];
+    const allowStdFallback = !(action === 'sit' && (partType === 'lg' || partType === 'sh'));
     for(const pid of ids)
     {
         const cands = [
             `sh_${ action }_${ partType }_${ pid }_${ dir }_${ frame }`,
             `sh_${ action }_${ partType }_${ pid }_${ dir }_0`,
-            `sh_std_${ partType }_${ pid }_${ dir }_0`
+            ...(allowStdFallback ? [ `sh_std_${ partType }_${ pid }_${ dir }_0` ] : [])
         ];
         for(const nm of cands)
         {
@@ -749,11 +750,11 @@ function lookupDynamicSmallSprite(
 {
     const s = lib.s;
     const pid = String(partId);
+    const allowStdFallback = !(action === 'sit' && (partType === 'lg' || partType === 'sh'));
     const cands = [
         `sh_${ action }_${ partType }_${ pid }_${ dir }_${ frame }`,
         `sh_${ action }_${ partType }_${ pid }_${ dir }_0`,
-        `sh_std_${ partType }_${ pid }_${ dir }_0`,
-        `sh_wlk_${ partType }_${ pid }_${ dir }_0`
+        ...(allowStdFallback ? [ `sh_std_${ partType }_${ pid }_${ dir }_0`, `sh_wlk_${ partType }_${ pid }_${ dir }_0` ] : [])
     ];
     for(const nm of cands)
     {
@@ -856,8 +857,10 @@ export function renderShockwaveSmallDataUrl(figure: string, opts: V9SmallRenderO
 
     const rawDir = normalizeDir(opts.direction ?? 2);
     const rawHeadDir = normalizeDir(opts.headDirection ?? rawDir);
-    // v9_small_atlas includes all 8 directions (0,1,2,3,7 + mirrored 4,5,6) for sit, std, and wlk!
-    const effDir = rawDir;
+    // Habbo sitting (sit) only defines body/leg/shoe geometry for even directions (0, 2, 4, 6).
+    // Snapping odd body directions prevents bare seated legs from colliding with standing pants/shoes!
+    const SIT_DIR_SNAP: Record<number, number> = { 0: 0, 1: 2, 2: 2, 3: 2, 4: 4, 5: 4, 6: 6, 7: 6 };
+    const effDir = posture === 'sit' ? (SIT_DIR_SNAP[rawDir] ?? 2) : rawDir;
     const bodyMap = mirrorDir(effDir);
     const headMap = mirrorDir(rawHeadDir);
     const frame = posture === 'wlk' ? (Math.floor(opts.frame ?? 0) % 4) : 0;
@@ -922,7 +925,20 @@ export function renderShockwaveSmallDataUrl(figure: string, opts: V9SmallRenderO
 
             const meta = lookupDynamicSmallSprite(lib, action, lookupType, p.partId, dirMap.d, frm)
                 || (lookupType !== p.partType ? lookupDynamicSmallSprite(lib, action, p.partType, p.partId, dirMap.d, frm) : null);
-            if(!meta) continue;
+            if(!meta)
+            {
+                // When sitting, never leave bare legs/feet exposed if a custom lg/sh lacks sit frames
+                if(action === 'sit' && (p.partType === 'lg' || p.partType === 'sh') && atlasImage)
+                {
+                    const sitFallback = lookupV9BaseSprite('sit', p.partType, '001', dirMap.d, 0);
+                    if(sitFallback)
+                    {
+                        drawV9Base(sitFallback, p.colorable ? p.colorHex : null, dirMap.flipped, extraY);
+                        drawn++;
+                    }
+                }
+                continue;
+            }
 
             const [ sx, sy, sw, sh, regX, regY ] = meta;
             const tint = p.colorable ? p.colorHex : null;
@@ -1008,10 +1024,10 @@ export function renderShockwaveSmallDataUrl(figure: string, opts: V9SmallRenderO
         }
     }
 
-    // 2. Body + exact shoes, legs, shirt, chest print, waist, jacket, chest/back accessory
+    // 2. Body + exact legs, shoes, shirt, chest print, waist, jacket, chest/back accessory
     drawV9Base(lookupV9BaseSprite(posture, 'bd', '001', bodyMap.d, frame), skinHex, bodyMap.flipped);
-    drawExactParts([ 'sh' ], posture, bodyMap, frame, 0);
     drawExactParts([ 'lg' ], posture, bodyMap, frame, 0);
+    drawExactParts([ 'sh' ], posture, bodyMap, frame, 0);
     drawExactParts([ 'ch' ], 'std', bodyMap, 0, bounceY);
     drawExactParts([ 'cp' ], 'std', bodyMap, 0, bounceY);
     drawExactParts([ 'wa' ], 'std', bodyMap, 0, bounceY);

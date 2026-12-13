@@ -5,6 +5,7 @@ import { useRoom } from '../../hooks';
 import { detectIsMobileViewport, getMobileTouchMode } from '../../hooks/mobile/useIsMobile';
 import { RoomSpectatorView } from './spectator/RoomSpectatorView';
 import { LidoDivingRoomWidget } from './widgets/lido-diving/LidoDivingRoomWidget';
+import { ModernFurniRightClickPickerView } from './widgets/furniture/ModernFurniRightClickPickerView';
 import { RoomWidgetsView } from './widgets/RoomWidgetsView';
 
 export const RoomView: FC<{}> = props =>
@@ -146,6 +147,7 @@ export const RoomView: FC<{}> = props =>
             { roomSession &&
                 <>
                     <RoomWidgetsView />
+                    <ModernFurniRightClickPickerView />
                     <LidoDivingRoomWidget />
                     { roomSession.isSpectator && <RoomSpectatorView /> }
                 </> }
