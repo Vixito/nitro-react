@@ -29,7 +29,21 @@ import room5Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm
 import roomDragonTopImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_dragontop.png';
 import roomSkullFallsImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_skullfalls.jpg';
 import snstBallpileImg from '../../../assets/images/gamecenter/snowstorm/sprite_snst_ballpile.png';
+import snstBlock1Img from '../../../assets/images/gamecenter/snowstorm/sprite_snst_block1.png';
 import snstDeadTreeSheetImg from '../../../assets/images/gamecenter/snowstorm/sprite_snst_dead_tree_sheet.png';
+import snstFenceImg from '../../../assets/images/gamecenter/snowstorm/sprite_snst_fence_0.png';
+import snstTree1Img from '../../../assets/images/gamecenter/snowstorm/sprite_snst_tree1.png';
+import bridge0Img from '../../../assets/images/gamecenter/snowstorm/sprite_bridge_0.png';
+import bridge2Img from '../../../assets/images/gamecenter/snowstorm/sprite_bridge_2.png';
+import icerugPureImg from '../../../assets/images/gamecenter/snowstorm/sprite_icerug_pure.png';
+import icerugSnowImg from '../../../assets/images/gamecenter/snowstorm/sprite_icerug_snow.png';
+import pillarMarbleImg from '../../../assets/images/gamecenter/snowstorm/sprite_pillar_marble.png';
+import greekGateImg from '../../../assets/images/gamecenter/snowstorm/sprite_greek_gate.png';
+import dragonBlueImg from '../../../assets/images/gamecenter/snowstorm/sprite_dragon_blue.png';
+import dragonRedImg from '../../../assets/images/gamecenter/snowstorm/sprite_dragon_red.png';
+import dragonSilverImg from '../../../assets/images/gamecenter/snowstorm/sprite_dragon_silver.png';
+import icefallImg from '../../../assets/images/gamecenter/snowstorm/sprite_icefall.png';
+import snowrockImg from '../../../assets/images/gamecenter/snowstorm/sprite_snowrock.png';
 import posesGridImg from '../../../assets/images/gamecenter/snowstorm/Snowstorm_poses_grid.png';
 import hudBtnLeaveImg from '../../../assets/images/gamecenter/snowstorm/hud_btn_leave.png';
 import hudBtnReloadImg from '../../../assets/images/gamecenter/snowstorm/hud_btn_reload.png';
@@ -705,7 +719,7 @@ export const SnowStormGameView: FC = () =>
     });
     const chatInputRef = useRef<HTMLInputElement | null>(null);
 
-    // Loaded sprite images
+    // Loaded sprite images (official Habbo .nitro furni renders)
     const spritesRef = useRef<{
         poses?: HTMLImageElement;
         machine?: HTMLImageElement;
@@ -717,6 +731,20 @@ export const SnowStormGameView: FC = () =>
         snowDuck?: HTMLImageElement;
         ballpile?: HTMLImageElement;
         deadTreeSheet?: HTMLImageElement;
+        snstBlock1?: HTMLImageElement;
+        snstFence?: HTMLImageElement;
+        snstTree1?: HTMLImageElement;
+        bridge0?: HTMLImageElement;
+        bridge2?: HTMLImageElement;
+        icerugPure?: HTMLImageElement;
+        icerugSnow?: HTMLImageElement;
+        pillarMarble?: HTMLImageElement;
+        greekGate?: HTMLImageElement;
+        dragonBlue?: HTMLImageElement;
+        dragonRed?: HTMLImageElement;
+        dragonSilver?: HTMLImageElement;
+        icefall?: HTMLImageElement;
+        snowrock?: HTMLImageElement;
     }>({});
 
     // Cached real Habbo heads rendered in ALL 8 isometric directions (0..7)
@@ -778,6 +806,20 @@ export const SnowStormGameView: FC = () =>
         load(snowDuckImg, 'snowDuck');
         load(snstBallpileImg, 'ballpile');
         load(snstDeadTreeSheetImg, 'deadTreeSheet');
+        load(snstBlock1Img, 'snstBlock1');
+        load(snstFenceImg, 'snstFence');
+        load(snstTree1Img, 'snstTree1');
+        load(bridge0Img, 'bridge0');
+        load(bridge2Img, 'bridge2');
+        load(icerugPureImg, 'icerugPure');
+        load(icerugSnowImg, 'icerugSnow');
+        load(pillarMarbleImg, 'pillarMarble');
+        load(greekGateImg, 'greekGate');
+        load(dragonBlueImg, 'dragonBlue');
+        load(dragonRedImg, 'dragonRed');
+        load(dragonSilverImg, 'dragonSilver');
+        load(icefallImg, 'icefall');
+        load(snowrockImg, 'snowrock');
     }, []);
 
     // Pre-render authentic Shockwave SMALL (sh_) Habbo heads in ALL 8 directions (0..7)
@@ -1726,7 +1768,8 @@ export const SnowStormGameView: FC = () =>
 
                 if (f.isHuman)
                 {
-                    // WASD / Arrow keys map cleanly to screen-space isometric directions (W=Up, S=Down, A=Left, D=Right)
+                    // WASD / Arrow keys follow orthogonal Habbo isometric tile axes (identical to Battle Ball),
+                    // with two-key combos or Q/E/Z/C for corner-to-corner diagonals
                     let keyboardDx = 0;
                     let keyboardDy = 0;
                     const keys = keysRef.current;
@@ -1734,6 +1777,13 @@ export const SnowStormGameView: FC = () =>
                     if (keys.has('s') || keys.has('arrowdown')) keyboardDy += 1;
                     if (keys.has('a') || keys.has('arrowleft')) keyboardDx -= 1;
                     if (keys.has('d') || keys.has('arrowright')) keyboardDx += 1;
+                    if (keyboardDx === 0 && keyboardDy === 0)
+                    {
+                        if (keys.has('q')) { keyboardDx = -1; keyboardDy = -1; }
+                        else if (keys.has('e')) { keyboardDx = 1; keyboardDy = -1; }
+                        else if (keys.has('z')) { keyboardDx = -1; keyboardDy = 1; }
+                        else if (keys.has('c')) { keyboardDx = 1; keyboardDy = 1; }
+                    }
 
                     const direction = getGridStepFromKeyboardVector(keyboardDx, keyboardDy)
                         || getGridStepFromScreenVector(joyVecRef.current.x, joyVecRef.current.y);
@@ -1982,36 +2032,30 @@ export const SnowStormGameView: FC = () =>
 
         const drawPineTree = (sx: number, sy: number, sc: number, useBerry = false) =>
         {
-            const sprite = useBerry ? spritesRef.current.berryTree : spritesRef.current.pineTree;
+            const sprite = useBerry
+                ? (spritesRef.current.berryTree || spritesRef.current.snstTree1)
+                : (spritesRef.current.snstTree1 || spritesRef.current.pineTree);
             if (sprite && sprite.complete && sprite.naturalWidth > 0)
             {
-                // Official Habbo pixel-art snowy pine / frosted berry tree
-                const targetH = (useBerry ? 88 : 82) * sc;
+                const targetH = (useBerry ? 88 : 90) * sc;
                 const targetW = (sprite.naturalWidth / sprite.naturalHeight) * targetH;
                 ctx.drawImage(sprite, sx - targetW / 2, sy - targetH + 10 * sc, targetW, targetH);
-                return;
             }
-            ctx.fillStyle = '#c8e4f5';
-            ctx.beginPath();
-            ctx.moveTo(sx, sy - 64 * sc);
-            ctx.lineTo(sx - 20 * sc, sy);
-            ctx.lineTo(sx + 20 * sc, sy);
-            ctx.closePath();
-            ctx.fill();
         };
 
-        const drawFence = (sx: number, sy: number, sc: number) =>
+        const drawFence = (sx: number, sy: number, sc: number, flipX = false) =>
         {
-            const sprite = spritesRef.current.fence;
+            const sprite = spritesRef.current.snstFence || spritesRef.current.fence;
             if (sprite && sprite.complete && sprite.naturalWidth > 0)
             {
-                const targetW = 54 * sc;
+                const targetW = 42 * sc;
                 const targetH = (sprite.naturalHeight / sprite.naturalWidth) * targetW;
-                ctx.drawImage(sprite, sx - targetW / 2, sy - targetH + 12 * sc, targetW, targetH);
-                return;
+                ctx.save();
+                ctx.translate(sx, sy + 10 * sc);
+                if (flipX) ctx.scale(-1, 1);
+                ctx.drawImage(sprite, -targetW / 2, -targetH, targetW, targetH);
+                ctx.restore();
             }
-            ctx.fillStyle = '#c8a66b';
-            ctx.fillRect(sx - 16 * sc, sy - 18 * sc, 32 * sc, 18 * sc);
         };
 
         const render = () =>
@@ -2045,7 +2089,7 @@ export const SnowStormGameView: FC = () =>
             // 1. Arena-specific atmosphere & authentic backdrops
             if (theme === 'dragontop')
             {
-                // Dragon Top: icy mountain sky + dramatic rock cliff plateau beneath the snow arena (Image 1)
+                // Cima del Dragón: crisp icy mountain sky + official Habbo snowy rocks & Silver Dragon summit
                 const skyGrad = ctx.createLinearGradient(0, 0, 0, cssH);
                 skyGrad.addColorStop(0, '#c8ebff');
                 skyGrad.addColorStop(0.28, '#e8f7ff');
@@ -2053,80 +2097,41 @@ export const SnowStormGameView: FC = () =>
                 ctx.fillStyle = skyGrad;
                 ctx.fillRect(0, 0, cssW, cssH);
 
-                // Draw dramatic rocky icy cliff face beneath the diamond arena plateau
                 const topPt = isoToScreen(0, 0, eng);
-                const rightPt = isoToScreen(GRID_SIZE, 0, eng);
-                const bottomPt = isoToScreen(GRID_SIZE, GRID_SIZE, eng);
-                const leftPt = isoToScreen(0, GRID_SIZE, eng);
-                const cliffDrop = 128 * sc;
+                const rockSpr = spritesRef.current.snowrock;
+                const silverSpr = spritesRef.current.dragonSilver;
+                const pineSpr = spritesRef.current.snstTree1 || spritesRef.current.pineTree;
 
-                // Left-bottom shaded cliff wall
-                ctx.beginPath();
-                ctx.moveTo(leftPt.sx - 18 * sc, leftPt.sy);
-                ctx.lineTo(bottomPt.sx, bottomPt.sy + 18 * sc);
-                ctx.lineTo(bottomPt.sx, bottomPt.sy + cliffDrop);
-                ctx.lineTo(leftPt.sx - 18 * sc, leftPt.sy + cliffDrop * 0.85);
-                ctx.closePath();
-                ctx.fillStyle = '#5e7682';
-                ctx.fill();
-                ctx.strokeStyle = '#2d404b';
-                ctx.lineWidth = 1.6;
-                ctx.stroke();
+                if (pineSpr && pineSpr.complete && pineSpr.naturalWidth > 0)
+                {
+                    ctx.save();
+                    ctx.globalAlpha = 0.78;
+                    for (const [ ox, oy, s ] of [ [ -180, 20, 0.72 ], [ 145, -18, 0.75 ], [ 210, 12, 0.68 ], [ -235, 62, 0.64 ] ])
+                    {
+                        const th = 78 * s * sc;
+                        const tw = (pineSpr.naturalWidth / pineSpr.naturalHeight) * th;
+                        ctx.drawImage(pineSpr, topPt.sx + ox * sc - tw / 2, topPt.sy + oy * sc - th / 2, tw, th);
+                    }
+                    ctx.restore();
+                }
 
-                // Right-bottom lit cliff wall
-                ctx.beginPath();
-                ctx.moveTo(bottomPt.sx, bottomPt.sy + 18 * sc);
-                ctx.lineTo(rightPt.sx + 18 * sc, rightPt.sy);
-                ctx.lineTo(rightPt.sx + 18 * sc, rightPt.sy + cliffDrop * 0.85);
-                ctx.lineTo(bottomPt.sx, bottomPt.sy + cliffDrop);
-                ctx.closePath();
-                ctx.fillStyle = '#7b97a6';
-                ctx.fill();
-                ctx.stroke();
-
-                // White snowy plateau cap around the arena
-                ctx.beginPath();
-                ctx.moveTo(topPt.sx, topPt.sy - 20 * sc);
-                ctx.lineTo(rightPt.sx + 20 * sc, rightPt.sy);
-                ctx.lineTo(bottomPt.sx, bottomPt.sy + 20 * sc);
-                ctx.lineTo(leftPt.sx - 20 * sc, leftPt.sy);
-                ctx.closePath();
-                ctx.fillStyle = '#f8fdff';
-                ctx.fill();
-                ctx.strokeStyle = '#97bed1';
-                ctx.lineWidth = 2;
-                ctx.stroke();
-
-                // Summit rock peak with Silver Dragon perch at top-right of plateau
-                const peakX = topPt.sx + 105 * sc;
-                const peakY = topPt.sy - 14 * sc;
-                ctx.fillStyle = '#627985';
-                ctx.beginPath();
-                ctx.moveTo(peakX - 36 * sc, peakY + 34 * sc);
-                ctx.lineTo(peakX - 24 * sc, peakY - 24 * sc);
-                ctx.lineTo(peakX + 22 * sc, peakY - 24 * sc);
-                ctx.lineTo(peakX + 38 * sc, peakY + 30 * sc);
-                ctx.closePath();
-                ctx.fill();
-                ctx.strokeStyle = '#2d404b';
-                ctx.lineWidth = 1.4;
-                ctx.stroke();
-                ctx.fillStyle = '#eef8ff';
-                ctx.beginPath();
-                ctx.ellipse(peakX, peakY - 22 * sc, 24 * sc, 10 * sc, 0, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-                // Silver dragon crest silhouette on summit
-                ctx.fillStyle = '#c8d6e0';
-                ctx.strokeStyle = '#2d404b';
-                ctx.beginPath();
-                ctx.ellipse(peakX, peakY - 38 * sc, 9 * sc, 12 * sc, 0, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-                ctx.fillStyle = '#5eb8ff';
-                ctx.beginPath();
-                ctx.arc(peakX + 2 * sc, peakY - 36 * sc, 2.5 * sc, 0, Math.PI * 2);
-                ctx.fill();
+                // Official Habbo snow rocks + Silver Dragon perched on the upper ridge
+                const peakX = topPt.sx + 92 * sc;
+                const peakY = topPt.sy - 8 * sc;
+                if (rockSpr && rockSpr.complete && rockSpr.naturalWidth > 0)
+                {
+                    const rw = 54 * sc;
+                    const rh = (rockSpr.naturalHeight / rockSpr.naturalWidth) * rw;
+                    ctx.drawImage(rockSpr, peakX - rw * 0.85, peakY - rh * 0.4, rw, rh);
+                    ctx.drawImage(rockSpr, peakX - rw * 0.15, peakY - rh * 0.35, rw, rh);
+                    ctx.drawImage(rockSpr, peakX - rw * 0.5, peakY - rh * 0.75, rw, rh);
+                }
+                if (silverSpr && silverSpr.complete && silverSpr.naturalWidth > 0)
+                {
+                    const dw = 40 * sc;
+                    const dh = (silverSpr.naturalHeight / silverSpr.naturalWidth) * dw;
+                    ctx.drawImage(silverSpr, peakX - dw / 2, peakY - dh - 14 * sc, dw, dh);
+                }
             }
             else
             {
@@ -2209,96 +2214,43 @@ export const SnowStormGameView: FC = () =>
 
                     if (t === 1 || t === 14)
                     {
-                        // Sunken frozen icy river/moat with authentic icy bank walls
-                        const drop = 9 * sc;
-                        const nwLand = x === 0 || (grid[y][x - 1] !== 1 && grid[y][x - 1] !== 14);
-                        const neLand = y === 0 || (grid[y - 1][x] !== 1 && grid[y - 1][x] !== 14);
-
-                        // Water diamond slightly sunken
-                        ctx.beginPath();
-                        ctx.moveTo(p.sx, p.sy + drop * 0.45);
-                        ctx.lineTo(p.sx + hw, p.sy + hh + drop * 0.45);
-                        ctx.lineTo(p.sx, p.sy + hh * 2 + drop * 0.45);
-                        ctx.lineTo(p.sx - hw, p.sy + hh + drop * 0.45);
-                        ctx.closePath();
-                        const iceGrad = ctx.createLinearGradient(p.sx, p.sy, p.sx, p.sy + hh * 2);
-                        iceGrad.addColorStop(0, '#9bdaf5');
-                        iceGrad.addColorStop(1, '#c5ecfc');
-                        ctx.fillStyle = iceGrad;
-                        ctx.fill();
-                        ctx.strokeStyle = 'rgba(108, 176, 209, 0.55)';
-                        ctx.lineWidth = 0.9;
-                        ctx.stroke();
-
-                        // NW icy cliff face (when land is to the top-left of this water tile)
-                        if (nwLand)
+                        // Official Habbo xmas08_icerug frozen river tile recessed slightly below snow bank
+                        const drop = 4 * sc;
+                        const iceSpr = ((x * 7 + y * 3) % 5 === 0 && spritesRef.current.icerugSnow)
+                            ? spritesRef.current.icerugSnow
+                            : spritesRef.current.icerugPure;
+                        if (iceSpr && iceSpr.complete && iceSpr.naturalWidth > 0)
                         {
-                            ctx.beginPath();
-                            ctx.moveTo(p.sx, p.sy);
-                            ctx.lineTo(p.sx - hw, p.sy + hh);
-                            ctx.lineTo(p.sx - hw, p.sy + hh + drop);
-                            ctx.lineTo(p.sx, p.sy + drop);
-                            ctx.closePath();
-                            ctx.fillStyle = '#8db4c4';
-                            ctx.fill();
-                            ctx.strokeStyle = '#608696';
-                            ctx.lineWidth = 0.9;
-                            ctx.stroke();
-                        }
-
-                        // NE icy cliff face (when land is to the top-right of this water tile)
-                        if (neLand)
-                        {
-                            ctx.beginPath();
-                            ctx.moveTo(p.sx, p.sy);
-                            ctx.lineTo(p.sx + hw, p.sy + hh);
-                            ctx.lineTo(p.sx + hw, p.sy + hh + drop);
-                            ctx.lineTo(p.sx, p.sy + drop);
-                            ctx.closePath();
-                            ctx.fillStyle = '#a9cedd';
-                            ctx.fill();
-                            ctx.strokeStyle = '#6e94a4';
-                            ctx.lineWidth = 0.9;
-                            ctx.stroke();
+                            const dw = TILE_W * sc;
+                            const dh = (iceSpr.naturalHeight / iceSpr.naturalWidth) * dw;
+                            ctx.drawImage(iceSpr, p.sx - dw / 2, p.sy + drop, dw, dh);
                         }
                     }
                     else if (t === 2)
                     {
-                        // Wooden bridge planks over icy moat
-                        ctx.beginPath();
-                        ctx.moveTo(p.sx, p.sy);
-                        ctx.lineTo(p.sx + hw, p.sy + hh);
-                        ctx.lineTo(p.sx, p.sy + hh * 2);
-                        ctx.lineTo(p.sx - hw, p.sy + hh);
-                        ctx.closePath();
-                        ctx.fillStyle = '#e0b55c';
-                        ctx.fill();
-                        ctx.strokeStyle = '#7c5720';
-                        ctx.lineWidth = 1.4;
-                        ctx.stroke();
-
-                        // Plank seam lines
-                        ctx.strokeStyle = 'rgba(116, 78, 22, 0.45)';
-                        ctx.lineWidth = 1;
-                        ctx.beginPath();
-                        ctx.moveTo(p.sx - hw * 0.5, p.sy + hh * 0.5);
-                        ctx.lineTo(p.sx + hw * 0.5, p.sy + hh * 1.5);
-                        ctx.stroke();
+                        // Official Habbo wooden plank bridge (thai_c21_bridgewalkway.nitro) oriented across the river
+                        const waterLeftRight = (x > 0 && (grid[y][x - 1] === 1 || grid[y][x - 1] === 14))
+                            || (x < GRID_SIZE - 1 && (grid[y][x + 1] === 1 || grid[y][x + 1] === 14));
+                        const bridgeSpr = waterLeftRight
+                            ? (spritesRef.current.bridge2 || spritesRef.current.bridge0)
+                            : (spritesRef.current.bridge0 || spritesRef.current.bridge2);
+                        if (bridgeSpr && bridgeSpr.complete && bridgeSpr.naturalWidth > 0)
+                        {
+                            const dw = TILE_W * 1.06 * sc;
+                            const dh = (bridgeSpr.naturalHeight / bridgeSpr.naturalWidth) * dw;
+                            ctx.drawImage(bridgeSpr, p.sx - dw / 2, p.sy + hh - dh / 2 - 1 * sc, dw, dh);
+                        }
                     }
                     else if (t === 10)
                     {
-                        // Walkable frozen blue ice-rink slab (Dragon Top central arena!)
-                        ctx.beginPath();
-                        ctx.moveTo(p.sx, p.sy);
-                        ctx.lineTo(p.sx + hw, p.sy + hh);
-                        ctx.lineTo(p.sx, p.sy + hh * 2);
-                        ctx.lineTo(p.sx - hw, p.sy + hh);
-                        ctx.closePath();
-                        ctx.fillStyle = (x + y) % 2 === 0 ? '#87b7d4' : '#7eaec9';
-                        ctx.fill();
-                        ctx.strokeStyle = 'rgba(210, 240, 255, 0.32)';
-                        ctx.lineWidth = 0.7;
-                        ctx.stroke();
+                        // Official Habbo frozen ice-rink floor (xmas08_icerug.nitro)
+                        const iceSpr = spritesRef.current.icerugPure;
+                        if (iceSpr && iceSpr.complete && iceSpr.naturalWidth > 0)
+                        {
+                            const dw = TILE_W * sc;
+                            const dh = (iceSpr.naturalHeight / iceSpr.naturalWidth) * dw;
+                            ctx.drawImage(iceSpr, p.sx - dw / 2, p.sy, dw, dh);
+                        }
                     }
                     else
                     {
@@ -2360,28 +2312,26 @@ export const SnowStormGameView: FC = () =>
                     }
                     else if (t === 4)
                     {
+                        // Official SnowStorm snow block (snst_block1.nitro)
                         drawables.push({
                             depth,
                             draw: () =>
                             {
-                                const ic = spritesRef.current.iceCube;
-                                if (ic)
+                                const blk = spritesRef.current.snstBlock1 || spritesRef.current.iceCube;
+                                if (blk && blk.complete && blk.naturalWidth > 0)
                                 {
-                                    const w = 48 * sc;
-                                    const h = 46 * sc;
-                                    ctx.drawImage(ic, p.sx - w / 2, p.sy - h + 11 * sc, w, h);
-                                }
-                                else
-                                {
-                                    ctx.fillStyle = '#cde9f8';
-                                    ctx.fillRect(p.sx - 16 * sc, p.sy - 24 * sc, 32 * sc, 24 * sc);
+                                    const w = 54 * sc;
+                                    const h = (blk.naturalHeight / blk.naturalWidth) * w;
+                                    ctx.drawImage(blk, p.sx - w / 2, p.sy - h + 13 * sc, w, h);
                                 }
                             }
                         });
                     }
                     else if (t === 5)
                     {
-                        drawables.push({ depth, draw: () => drawFence(p.sx, p.sy, sc) });
+                        // Official SnowStorm snow fence (snst_fence.nitro), oriented along fence line
+                        const fenceAlongX = (x > 0 && grid[y][x - 1] === 5) || (x < GRID_SIZE - 1 && grid[y][x + 1] === 5);
+                        drawables.push({ depth, draw: () => drawFence(p.sx, p.sy, sc, fenceAlongX) });
                     }
                     else if (t === 6)
                     {
@@ -2390,13 +2340,6 @@ export const SnowStormGameView: FC = () =>
                             draw: () =>
                             {
                                 const mach = spritesRef.current.machine;
-                                // Subtle glow ring showing instant refill zone
-                                ctx.strokeStyle = 'rgba(56, 174, 245, 0.45)';
-                                ctx.lineWidth = 2;
-                                ctx.beginPath();
-                                ctx.ellipse(p.sx, p.sy + 4 * sc, 34 * sc, 17 * sc, 0, 0, Math.PI * 2);
-                                ctx.stroke();
-
                                 if (mach)
                                 {
                                     const w = 58 * sc;
@@ -2408,23 +2351,18 @@ export const SnowStormGameView: FC = () =>
                     }
                     else if (t === 7)
                     {
-                        // Stacked 2-high snow bunker (Room_snowstorm_2 & Room_snowstorm_3)
+                        // Official stacked 2-high SnowStorm bunker (snst_block1.nitro)
                         drawables.push({
                             depth: depth + 0.05,
                             draw: () =>
                             {
-                                const ic = spritesRef.current.iceCube;
-                                if (ic)
+                                const blk = spritesRef.current.snstBlock1 || spritesRef.current.iceCube;
+                                if (blk && blk.complete && blk.naturalWidth > 0)
                                 {
-                                    const w = 48 * sc;
-                                    const h = 46 * sc;
-                                    ctx.drawImage(ic, p.sx - w / 2, p.sy - h + 11 * sc, w, h);
-                                    ctx.drawImage(ic, p.sx - w / 2, p.sy - h - 7 * sc, w, h);
-                                }
-                                else
-                                {
-                                    ctx.fillStyle = '#cde9f8';
-                                    ctx.fillRect(p.sx - 16 * sc, p.sy - 42 * sc, 32 * sc, 42 * sc);
+                                    const w = 54 * sc;
+                                    const h = (blk.naturalHeight / blk.naturalWidth) * w;
+                                    ctx.drawImage(blk, p.sx - w / 2, p.sy - h + 13 * sc, w, h);
+                                    ctx.drawImage(blk, p.sx - w / 2, p.sy - h - 10 * sc, w, h);
                                 }
                             }
                         });
@@ -2470,111 +2408,60 @@ export const SnowStormGameView: FC = () =>
                     }
                     else if (t === 11)
                     {
-                        // Stone snow-capped Greek column (Dragon Top)
+                        // Official Habbo Doric Marble Pillar (pillar.nitro)
                         drawables.push({
                             depth: depth + 0.06,
                             draw: () =>
                             {
-                                ctx.save();
-                                ctx.fillStyle = '#9aa6b0';
-                                ctx.strokeStyle = '#39464f';
-                                ctx.lineWidth = 1.4;
-                                ctx.fillRect(p.sx - 8 * sc, p.sy - 44 * sc, 16 * sc, 44 * sc);
-                                ctx.strokeRect(p.sx - 8 * sc, p.sy - 44 * sc, 16 * sc, 44 * sc);
-                                // Base & capital
-                                ctx.fillStyle = '#b4c0ca';
-                                ctx.fillRect(p.sx - 12 * sc, p.sy - 6 * sc, 24 * sc, 8 * sc);
-                                ctx.strokeRect(p.sx - 12 * sc, p.sy - 6 * sc, 24 * sc, 8 * sc);
-                                // Snow cap on top of column
-                                ctx.fillStyle = '#f2fbff';
-                                ctx.beginPath();
-                                ctx.ellipse(p.sx, p.sy - 45 * sc, 13 * sc, 6 * sc, 0, 0, Math.PI * 2);
-                                ctx.fill();
-                                ctx.stroke();
-                                ctx.restore();
+                                const pil = spritesRef.current.pillarMarble;
+                                if (pil && pil.complete && pil.naturalWidth > 0)
+                                {
+                                    const targetH = 82 * sc;
+                                    const targetW = (pil.naturalWidth / pil.naturalHeight) * targetH;
+                                    ctx.drawImage(pil, p.sx - targetW / 2, p.sy - targetH + 9 * sc, targetW, targetH);
+                                }
                             }
                         });
                     }
                     else if (t === 12 || t === 13)
                     {
-                        // Blue ('A') or Red ('R') Dragon Stone Arch (Dragon Top spawn landmarks!)
+                        // Official Habbo Greek Marble Gate (greek_gate.nitro) + Blue/Red Dragon Lamp (rare_dragonlamp.nitro)
                         const isBlueArch = t === 12;
                         drawables.push({
                             depth: depth + 0.12,
                             draw: () =>
                             {
-                                ctx.save();
-                                // Twin stone columns
-                                ctx.fillStyle = '#a2aeb8';
-                                ctx.strokeStyle = '#33414a';
-                                ctx.lineWidth = 1.4;
-                                ctx.fillRect(p.sx - 20 * sc, p.sy - 46 * sc, 10 * sc, 48 * sc);
-                                ctx.strokeRect(p.sx - 20 * sc, p.sy - 46 * sc, 10 * sc, 48 * sc);
-                                ctx.fillRect(p.sx + 10 * sc, p.sy - 46 * sc, 10 * sc, 48 * sc);
-                                ctx.strokeRect(p.sx + 10 * sc, p.sy - 46 * sc, 10 * sc, 48 * sc);
-                                // Arch lintel + snow cap
-                                ctx.fillStyle = '#c4d0da';
-                                ctx.fillRect(p.sx - 24 * sc, p.sy - 56 * sc, 48 * sc, 12 * sc);
-                                ctx.strokeRect(p.sx - 24 * sc, p.sy - 56 * sc, 48 * sc, 12 * sc);
-                                ctx.fillStyle = '#f2fbff';
-                                ctx.fillRect(p.sx - 23 * sc, p.sy - 59 * sc, 46 * sc, 5 * sc);
-                                // Team Dragon perched atop arch (Blue or Red)
-                                ctx.fillStyle = isBlueArch ? '#2d9cff' : '#e62e2e';
-                                ctx.strokeStyle = '#18242e';
-                                ctx.lineWidth = 1.5;
-                                ctx.beginPath();
-                                ctx.ellipse(p.sx, p.sy - 72 * sc, 10 * sc, 13 * sc, 0, 0, Math.PI * 2);
-                                ctx.fill();
-                                ctx.stroke();
-                                // Dragon crest/wings accent
-                                ctx.fillStyle = isBlueArch ? '#7ad0ff' : '#ff7b6b';
-                                ctx.beginPath();
-                                ctx.arc(p.sx + (isBlueArch ? 3 : -3) * sc, p.sy - 75 * sc, 4 * sc, 0, Math.PI * 2);
-                                ctx.fill();
-                                ctx.restore();
+                                const gate = spritesRef.current.greekGate;
+                                const dragon = isBlueArch ? spritesRef.current.dragonBlue : spritesRef.current.dragonRed;
+                                if (gate && gate.complete && gate.naturalWidth > 0)
+                                {
+                                    const gw = 66 * sc;
+                                    const gh = (gate.naturalHeight / gate.naturalWidth) * gw;
+                                    ctx.drawImage(gate, p.sx - gw / 2, p.sy - gh + 14 * sc, gw, gh);
+                                    if (dragon && dragon.complete && dragon.naturalWidth > 0)
+                                    {
+                                        const dw = 34 * sc;
+                                        const dh = (dragon.naturalHeight / dragon.naturalWidth) * dw;
+                                        ctx.drawImage(dragon, p.sx - dw / 2, p.sy - gh - dh * 0.65 + 14 * sc, dw, dh);
+                                    }
+                                }
                             }
                         });
                     }
                     else if (t === 14)
                     {
-                        // Carved Frozen Ice Skull Waterfall centerpiece (Skull Falls Assault!)
+                        // Official Habbo Frozen Waterfall (xmas2011_icefall.nitro)
                         drawables.push({
-                            depth: depth - 0.15,
+                            depth: depth + 0.04,
                             draw: () =>
                             {
-                                ctx.save();
-                                ctx.fillStyle = '#c8eefc';
-                                ctx.strokeStyle = '#5c93ac';
-                                ctx.lineWidth = 1.6;
-                                ctx.beginPath();
-                                ctx.ellipse(p.sx, p.sy - 2 * sc, 28 * sc, 16 * sc, -0.18, 0, Math.PI * 2);
-                                ctx.fill();
-                                ctx.stroke();
-
-                                ctx.fillStyle = '#5f9eb9';
-                                ctx.strokeStyle = '#3d6e85';
-                                ctx.lineWidth = 1.2;
-                                ctx.beginPath();
-                                ctx.ellipse(p.sx - 9 * sc, p.sy - 5 * sc, 6.5 * sc, 4.2 * sc, -0.25, 0, Math.PI * 2);
-                                ctx.fill();
-                                ctx.stroke();
-
-                                ctx.beginPath();
-                                ctx.ellipse(p.sx + 7 * sc, p.sy - 1 * sc, 6.5 * sc, 4.2 * sc, -0.25, 0, Math.PI * 2);
-                                ctx.fill();
-                                ctx.stroke();
-
-                                ctx.beginPath();
-                                ctx.ellipse(p.sx - 2 * sc, p.sy + 3 * sc, 3.4 * sc, 2.2 * sc, 0, 0, Math.PI * 2);
-                                ctx.fill();
-
-                                ctx.fillStyle = '#e5f7ff';
-                                for (let k = -2; k <= 1; k++)
+                                const wf = spritesRef.current.icefall;
+                                if (wf && wf.complete && wf.naturalWidth > 0)
                                 {
-                                    ctx.fillRect(p.sx + (k * 5.2 - 1) * sc, p.sy + 7 * sc, 3.8 * sc, 4.5 * sc);
-                                    ctx.strokeRect(p.sx + (k * 5.2 - 1) * sc, p.sy + 7 * sc, 3.8 * sc, 4.5 * sc);
+                                    const w = 88 * sc;
+                                    const h = (wf.naturalHeight / wf.naturalWidth) * w;
+                                    ctx.drawImage(wf, p.sx - w / 2, p.sy - h + 24 * sc, w, h);
                                 }
-                                ctx.restore();
                             }
                         });
                     }

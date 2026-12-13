@@ -26,31 +26,31 @@ test('each keyboard or joystick direction resolves to at most one neighboring ti
     assert.equal(getGridStepFromScreenVector(0, 0), null);
 });
 
-test('keyboard directions map cleanly to isometric screen directions and Habbo 8-way headings', () => {
-    // Up -> (-1, -1) dir 7 (N)
-    assert.deepEqual(getGridStepFromKeyboardVector(0, -1), { x: -1, y: -1 });
-    assert.equal(gridStepToHabboDir(-1, -1), 7);
-    // Right -> (+1, -1) dir 1 (E)
-    assert.deepEqual(getGridStepFromKeyboardVector(1, 0), { x: 1, y: -1 });
-    assert.equal(gridStepToHabboDir(1, -1), 1);
-    // Down -> (+1, +1) dir 3 (S)
-    assert.deepEqual(getGridStepFromKeyboardVector(0, 1), { x: 1, y: 1 });
-    assert.equal(gridStepToHabboDir(1, 1), 3);
-    // Left -> (-1, +1) dir 5 (W)
-    assert.deepEqual(getGridStepFromKeyboardVector(-1, 0), { x: -1, y: 1 });
-    assert.equal(gridStepToHabboDir(-1, 1), 5);
-    // Up+Right -> (0, -1) dir 0 (NE)
-    assert.deepEqual(getGridStepFromKeyboardVector(1, -1), { x: 0, y: -1 });
+test('keyboard directions map orthogonally to Habbo isometric tile axes and 8-way headings', () => {
+    // W / Up -> (0, -1) dir 0 (NE)
+    assert.deepEqual(getGridStepFromKeyboardVector(0, -1), { x: 0, y: -1 });
     assert.equal(gridStepToHabboDir(0, -1), 0);
-    // Down+Right -> (+1, 0) dir 2 (SE)
-    assert.deepEqual(getGridStepFromKeyboardVector(1, 1), { x: 1, y: 0 });
+    // D / Right -> (+1, 0) dir 2 (SE)
+    assert.deepEqual(getGridStepFromKeyboardVector(1, 0), { x: 1, y: 0 });
     assert.equal(gridStepToHabboDir(1, 0), 2);
-    // Down+Left -> (0, +1) dir 4 (SW)
-    assert.deepEqual(getGridStepFromKeyboardVector(-1, 1), { x: 0, y: 1 });
+    // S / Down -> (0, +1) dir 4 (SW)
+    assert.deepEqual(getGridStepFromKeyboardVector(0, 1), { x: 0, y: 1 });
     assert.equal(gridStepToHabboDir(0, 1), 4);
-    // Up+Left -> (-1, 0) dir 6 (NW)
-    assert.deepEqual(getGridStepFromKeyboardVector(-1, -1), { x: -1, y: 0 });
+    // A / Left -> (-1, 0) dir 6 (NW)
+    assert.deepEqual(getGridStepFromKeyboardVector(-1, 0), { x: -1, y: 0 });
     assert.equal(gridStepToHabboDir(-1, 0), 6);
+    // W+A -> (-1, -1) dir 7 (N)
+    assert.deepEqual(getGridStepFromKeyboardVector(-1, -1), { x: -1, y: -1 });
+    assert.equal(gridStepToHabboDir(-1, -1), 7);
+    // W+D -> (+1, -1) dir 1 (E)
+    assert.deepEqual(getGridStepFromKeyboardVector(1, -1), { x: 1, y: -1 });
+    assert.equal(gridStepToHabboDir(1, -1), 1);
+    // S+D -> (+1, +1) dir 3 (S)
+    assert.deepEqual(getGridStepFromKeyboardVector(1, 1), { x: 1, y: 1 });
+    assert.equal(gridStepToHabboDir(1, 1), 3);
+    // S+A -> (-1, +1) dir 5 (W)
+    assert.deepEqual(getGridStepFromKeyboardVector(-1, 1), { x: -1, y: 1 });
+    assert.equal(gridStepToHabboDir(-1, 1), 5);
     assert.equal(getGridStepFromKeyboardVector(0, 0), null);
 });
 

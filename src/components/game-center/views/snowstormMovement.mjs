@@ -17,21 +17,19 @@ export function getGridStepFromScreenVector(screenX, screenY) {
 }
 
 export function getGridStepFromKeyboardVector(keyboardX, keyboardY) {
-    // Map WASD / Arrow screen directions cleanly into exact isometric grid steps:
-    // W/Up (0, -1) -> (-1, -1) [N / straight up]
-    // S/Down (0, +1) -> (+1, +1) [S / straight down]
-    // A/Left (-1, 0) -> (-1, +1) [W / straight left]
-    // D/Right (+1, 0) -> (+1, -1) [E / straight right]
-    // W+D (+1, -1) -> (0, -1) [NE / up-right]
-    // S+D (+1, +1) -> (+1, 0) [SE / down-right]
-    // S+A (-1, +1) -> (0, +1) [SW / down-left]
-    // W+A (-1, -1) -> (-1, 0) [NW / up-left]
-    const sx = Math.sign(keyboardX);
-    const sy = Math.sign(keyboardY);
+    // Orthogonal Habbo isometric tile axes (identical to Battle Ball):
+    // W / ArrowUp    (0, -1) -> (0, -1)  [NE, straight along tile axis]
+    // S / ArrowDown  (0, +1) -> (0, +1)  [SW, straight along tile axis]
+    // A / ArrowLeft  (-1, 0) -> (-1, 0)  [NW, straight along tile axis]
+    // D / ArrowRight (+1, 0) -> (+1, 0)  [SE, straight along tile axis]
+    // Diagonal combos (W+A, W+D, S+A, S+D) step corner-to-corner:
+    // W+A (-1, -1) -> N, W+D (+1, -1) -> E, S+D (+1, +1) -> S, S+A (-1, +1) -> W
+    const stepX = Math.sign(keyboardX);
+    const stepY = Math.sign(keyboardY);
 
-    if (sx === 0 && sy === 0) return null;
+    if (stepX === 0 && stepY === 0) return null;
 
-    return getGridStepFromScreenVector(sx, sy);
+    return { x: stepX, y: stepY };
 }
 
 /**
