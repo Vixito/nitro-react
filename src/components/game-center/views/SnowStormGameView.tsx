@@ -27,6 +27,7 @@ import room3Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm
 import room4Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_4.png';
 import room5Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_5.png';
 import roomDragonTopImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_dragontop.png';
+import roomForbiddenImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_forbidden.png';
 import roomSkullFallsImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_skullfalls_hd.png';
 import snstBallpileImg from '../../../assets/images/gamecenter/snowstorm/sprite_snst_ballpile.png';
 import snstBlock1Img from '../../../assets/images/gamecenter/snowstorm/sprite_snst_block1.png';
@@ -78,7 +79,7 @@ type TileType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 |
 
 interface MpuConfig
 {
-    imageKey: 'mpuDragonTop' | 'mpuSkullFalls';
+    imageKey: 'mpuDragonTop' | 'mpuForbidden' | 'mpuSkullFalls';
     imgW: number;
     imgH: number;
     originX: number;
@@ -389,6 +390,60 @@ const ARENAS: ArenaDef[] = [
             '#######.........####',
             '#########......#####',
             '##########...#######'
+        ])
+    },
+    {
+        id: 8,
+        name: 'Bosque Prohibido',
+        theme: 'classic',
+        preview: roomForbiddenImg,
+        mpu: {
+            imageKey: 'mpuForbidden',
+            imgW: 1800,
+            imgH: 1100,
+            originX: 899,
+            originY: 263,
+            tileW: 64,
+            tileH: 32,
+            viewX: 110,
+            viewY: 65,
+            viewW: 1580,
+            viewH: 890,
+            bgTop: '#050810',
+            bgBottom: '#000000',
+            avatarScale: 64 / 54,
+            drawObstacles: true,
+            coverScreen: true
+        },
+        blueSpawns: [
+            { x: 6.5, y: 4.5 }, { x: 7.5, y: 4.5 }, { x: 6.5, y: 5.5 }, { x: 7.5, y: 5.5 }, { x: 8.5, y: 4.5 }
+        ],
+        redSpawns: [
+            { x: 13.5, y: 13.5 }, { x: 14.5, y: 13.5 }, { x: 13.5, y: 14.5 }, { x: 14.5, y: 14.5 }, { x: 12.5, y: 14.5 }
+        ],
+        grid: parseMap([
+            '#######.....##########',
+            '#####........#########',
+            '####....T.T.T.########',
+            '###...TT......T#######',
+            '##..T.......X...######',
+            '#.............T.T#####',
+            '#..T.T.........X..####',
+            '........T..X.......###',
+            '..T.T......T.......T##',
+            '......X.......X......#',
+            '.........T...........#',
+            '#..T........X......T.#',
+            '##.....X.............#',
+            '###TT.............T..#',
+            '####..T....T........##',
+            '#####.............T###',
+            '######.T.........T####',
+            '#######......T....####',
+            '########T.......T#####',
+            '#########.T..T.T######',
+            '##########..T.########',
+            '######################'
         ])
     },
     {
@@ -853,6 +908,7 @@ export const SnowStormGameView: FC = () =>
         icefall?: HTMLImageElement;
         snowrock?: HTMLImageElement;
         mpuDragonTop?: HTMLImageElement;
+        mpuForbidden?: HTMLImageElement;
         mpuSkullFalls?: HTMLImageElement;
         chatBubbleBlue?: HTMLImageElement;
         chatBubbleRed?: HTMLImageElement;
@@ -936,6 +992,7 @@ export const SnowStormGameView: FC = () =>
         load(icefallImg, 'icefall');
         load(snowrockImg, 'snowrock');
         load(roomDragonTopImg, 'mpuDragonTop');
+        load(roomForbiddenImg, 'mpuForbidden');
         load(roomSkullFallsImg, 'mpuSkullFalls');
         load(chatBubbleBlueImg, 'chatBubbleBlue');
         load(chatBubbleRedImg, 'chatBubbleRed');
@@ -2441,7 +2498,7 @@ export const SnowStormGameView: FC = () =>
 
                         if (t === 3)
                         {
-                            const useBerry = (x + y) % 5 === 0;
+                            const useBerry = mpu?.imageKey === 'mpuForbidden' ? false : (x + y) % 5 === 0;
                             drawables.push({ depth, draw: () => drawPineTree(p.sx, p.sy, sc, useBerry) });
                         }
                         else if (t === 4)
