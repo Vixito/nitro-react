@@ -27,7 +27,7 @@ import room3Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm
 import room4Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_4.png';
 import room5Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_5.png';
 import roomDragonTopImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_dragontop.png';
-import roomSkullFallsImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_skullfalls.jpg';
+import roomSkullFallsImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_skullfalls_hd.png';
 import snstBallpileImg from '../../../assets/images/gamecenter/snowstorm/sprite_snst_ballpile.png';
 import snstBlock1Img from '../../../assets/images/gamecenter/snowstorm/sprite_snst_block1.png';
 import snstDeadTreeSheetImg from '../../../assets/images/gamecenter/snowstorm/sprite_snst_dead_tree_sheet.png';
@@ -347,10 +347,10 @@ const ARENAS: ArenaDef[] = [
             originY: 256,
             tileW: 36,
             tileH: 18,
-            viewX: 30,
-            viewY: 0,
-            viewW: 964,
-            viewH: 760,
+            viewX: -60,
+            viewY: -20,
+            viewW: 1144,
+            viewH: 988,
             bgTop: '#cdeeff',
             bgBottom: '#eaf7ff',
             avatarScale: 0.72
@@ -394,8 +394,8 @@ const ARENAS: ArenaDef[] = [
             imageKey: 'mpuSkullFalls',
             imgW: 1024,
             imgH: 625,
-            originX: 533,
-            originY: 190,
+            originX: 593,
+            originY: 136,
             tileW: 24,
             tileH: 12,
             viewX: 90,
@@ -407,40 +407,46 @@ const ARENAS: ArenaDef[] = [
             avatarScale: 0.56
         },
         blueSpawns: [
-            { x: 7.5, y: 3.5 }, { x: 8.5, y: 3.5 }, { x: 7.5, y: 4.5 }, { x: 9.5, y: 3.5 }, { x: 8.5, y: 4.5 }
+            { x: 12.5, y: 10.5 }, { x: 13.5, y: 10.5 }, { x: 12.5, y: 11.5 }, { x: 13.5, y: 11.5 }, { x: 14.5, y: 11.5 }
         ],
         redSpawns: [
-            { x: 18.5, y: 18.5 }, { x: 17.5, y: 18.5 }, { x: 18.5, y: 17.5 }, { x: 16.5, y: 18.5 }, { x: 17.5, y: 17.5 }
+            { x: 19.5, y: 25.5 }, { x: 20.5, y: 25.5 }, { x: 21.5, y: 25.5 }, { x: 20.5, y: 26.5 }, { x: 21.5, y: 24.5 }
         ],
         grid: parseMap([
-            '..........................',
-            '..........................',
-            '...~~~....................',
-            '...~~~....................',
-            '...~~~....................',
-            '...~~~....................',
-            '...~~~....................',
-            '...~~~~~~.................',
-            '...~~~~~~.................',
-            '....~~~~..................',
-            '...~~~~~~........==.......',
-            '...~~~~~...M.....~~.......',
-            '....~~~~.........~~.......',
-            '....~~~~~........~~.......',
-            '....~~~~.........~~.......',
-            '.....~~~.........~~.......',
-            '.....~~......~~==~~.......',
-            '.....~~......~~==~~.......',
-            '.....~~......~~...........',
-            '.....~~......~~...........',
-            '.M...~~......~~..M........',
-            '.....~~.~~~~~~~...........',
-            '.....~~...................',
-            '...........II....II.......',
-            '...........II....II.......',
-            '..........................',
-            '..........................',
-            '..........................'
+            '######~~~~~..~##############',
+            '#####~~~~~~....#############',
+            '#####~~~~~~.....############',
+            '#####~~~~~~..~...###########',
+            '#####~~~~~~...~...##########',
+            '#####~~~~~~~..~..~##########',
+            '#####~~~~~~.~~~...~#########',
+            '#####~~~~~~...~#..~~########',
+            '#~###~~~~~~........~########',
+            '#~~##~~~~~~...~....~#~######',
+            '#~~##~~~~~~....~~..~##~.####',
+            '~~~##~~~~~~........~~#~..###',
+            '##~~#~~~~~~.~.~....~~~....##',
+            '#####~~~~~~.~~~~...~~..~~..#',
+            '#####~~~~~~..~~#~~.~~~....~#',
+            '#####~~~~~~..##~#..~~~~..~#~',
+            '####~~~~~~~~.#M#...==...~#~.',
+            '###~~~~~~~~~~###...===..~~~.',
+            '####~~~~~~~~.~~....~~~..~~..',
+            '~###~~~~~~~~.~.~...~~~......',
+            '#~###~~~~~~.....~~.~~...~.#.',
+            '######~~~~.........~~~~~~.~~',
+            '######~~~~..~....#.~~.~~~...',
+            '#######~~.....~.==.~~.~~~~~~',
+            '~######~~~....~.==.~~..~~~~#',
+            '#~~####~~#~..~~~#=.....~####',
+            '#~#~###~~#~~.~~~..~~...#####',
+            '#~~#~##~~##..~~~.~~~~~~~M##~',
+            '#######~~~~~~~~~..~~..~~####',
+            '#######~~~~~~~~~...~.~~~~###',
+            '########~~~~~~~~.~~~..~~~###',
+            '##########~###~~.....~..####',
+            '##########~###~~.~~~...#####',
+            '###########~#~~~..~~..######'
         ])
     },
     {
@@ -2229,17 +2235,20 @@ export const SnowStormGameView: FC = () =>
                 const mpuImg = spritesRef.current[mpu.imageKey];
                 if (mpuImg && mpuImg.complete && mpuImg.naturalWidth > 0)
                 {
-                    ctx.imageSmoothingEnabled = false;
+                    ctx.save();
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
                     ctx.drawImage(mpuImg, eng.mpuDrawX, eng.mpuDrawY, mpu.imgW * mpuScale, mpu.imgH * mpuScale);
+                    ctx.restore();
                 }
             }
             else
             {
-                // Classic tile-based arenas: fit grid comfortably inside viewport
+                // Classic tile-based arenas: wide SnowStorm camera distance matching MPU arenas
                 const mapPixelW = gridW * TILE_W;
                 const mapPixelH = gridH * TILE_H;
-                const scale = Math.min((cssW - 110) / mapPixelW, (cssH - 110) / mapPixelH, 1.38);
-                eng.scale = Math.max(0.62, scale);
+                const scale = Math.min((cssW - 260) / mapPixelW, (cssH - 220) / mapPixelH, 0.88);
+                eng.scale = Math.max(0.56, scale);
                 eng.cameraOriginX = cssW / 2;
                 eng.cameraOriginY = (cssH - mapPixelH * eng.scale) / 2 + 24 * eng.scale;
                 sc = eng.scale;
