@@ -44,6 +44,8 @@ import dragonRedImg from '../../../assets/images/gamecenter/snowstorm/sprite_dra
 import dragonSilverImg from '../../../assets/images/gamecenter/snowstorm/sprite_dragon_silver.png';
 import icefallImg from '../../../assets/images/gamecenter/snowstorm/sprite_icefall.png';
 import snowrockImg from '../../../assets/images/gamecenter/snowstorm/sprite_snowrock.png';
+import chatBubbleBlueImg from '../../../assets/images/gamecenter/snowstorm/chat_bubble_blue.png';
+import chatBubbleRedImg from '../../../assets/images/gamecenter/snowstorm/chat_bubble_red.png';
 import posesGridImg from '../../../assets/images/gamecenter/snowstorm/Snowstorm_poses_grid.png';
 import hudBtnLeaveImg from '../../../assets/images/gamecenter/snowstorm/hud_btn_leave.png';
 import hudBtnReloadImg from '../../../assets/images/gamecenter/snowstorm/hud_btn_reload.png';
@@ -347,13 +349,13 @@ const ARENAS: ArenaDef[] = [
             originY: 256,
             tileW: 36,
             tileH: 18,
-            viewX: -60,
-            viewY: -20,
-            viewW: 1144,
-            viewH: 988,
-            bgTop: '#cdeeff',
-            bgBottom: '#eaf7ff',
-            avatarScale: 0.72
+            viewX: 30,
+            viewY: 10,
+            viewW: 880,
+            viewH: 680,
+            bgTop: '#188fff',
+            bgBottom: '#8ad5ff',
+            avatarScale: 0.78
         },
         blueSpawns: [
             { x: 2.5, y: 3.5 }, { x: 3.5, y: 3.5 }, { x: 2.5, y: 4.5 }, { x: 4.5, y: 3.5 }, { x: 3.5, y: 4.5 }
@@ -398,13 +400,13 @@ const ARENAS: ArenaDef[] = [
             originY: 136,
             tileW: 24,
             tileH: 12,
-            viewX: 90,
-            viewY: 45,
-            viewW: 844,
-            viewH: 525,
+            viewX: 115,
+            viewY: 60,
+            viewW: 794,
+            viewH: 495,
             bgTop: '#dff4ff',
             bgBottom: '#f5fbff',
-            avatarScale: 0.56
+            avatarScale: 0.62
         },
         blueSpawns: [
             { x: 12.5, y: 10.5 }, { x: 13.5, y: 10.5 }, { x: 12.5, y: 11.5 }, { x: 13.5, y: 11.5 }, { x: 14.5, y: 11.5 }
@@ -847,6 +849,8 @@ export const SnowStormGameView: FC = () =>
         snowrock?: HTMLImageElement;
         mpuDragonTop?: HTMLImageElement;
         mpuSkullFalls?: HTMLImageElement;
+        chatBubbleBlue?: HTMLImageElement;
+        chatBubbleRed?: HTMLImageElement;
     }>({});
 
     // Cached real Habbo heads rendered in ALL 8 isometric directions (0..7)
@@ -927,6 +931,8 @@ export const SnowStormGameView: FC = () =>
         load(snowrockImg, 'snowrock');
         load(roomDragonTopImg, 'mpuDragonTop');
         load(roomSkullFallsImg, 'mpuSkullFalls');
+        load(chatBubbleBlueImg, 'chatBubbleBlue');
+        load(chatBubbleRedImg, 'chatBubbleRed');
     }, []);
 
     // Pre-render authentic Shockwave SMALL (sh_) Habbo heads in ALL 8 directions (0..7)
@@ -2232,6 +2238,76 @@ export const SnowStormGameView: FC = () =>
                 ctx.fillStyle = bgGrad;
                 ctx.fillRect(0, 0, cssW, cssH);
 
+                // Authentic Habbo Dragon Top alpine sky: bright winter blue, flat pixel cloud bands & snowy mountain range
+                if (mpu.imageKey === 'mpuDragonTop')
+                {
+                    ctx.save();
+                    // Horizontal layered Habbo sky cloud bands
+                    const bands: Array<[ number, number, number, number, string ]> = [
+                        [ 0, cssH * 0.14, cssW, cssH * 0.055, 'rgba(122, 206, 255, 0.42)' ],
+                        [ cssW * 0.04, cssH * 0.17, cssW * 0.36, cssH * 0.022, 'rgba(155, 222, 255, 0.58)' ],
+                        [ cssW * 0.52, cssH * 0.12, cssW * 0.42, cssH * 0.024, 'rgba(155, 222, 255, 0.55)' ],
+                        [ 0, cssH * 0.24, cssW, cssH * 0.08, 'rgba(164, 224, 255, 0.48)' ],
+                        [ cssW * 0.12, cssH * 0.28, cssW * 0.28, cssH * 0.018, 'rgba(205, 240, 255, 0.65)' ],
+                        [ cssW * 0.66, cssH * 0.26, cssW * 0.30, cssH * 0.02, 'rgba(205, 240, 255, 0.62)' ]
+                    ];
+                    for (const [ bx, by, bw, bh, col ] of bands)
+                    {
+                        ctx.fillStyle = col;
+                        ctx.beginPath();
+                        ctx.roundRect(bx, by, bw, bh, bh / 2);
+                        ctx.fill();
+                    }
+
+                    // Crisp Habbo alpine snowy mountain peaks behind the floating Dragon Top island
+                    const drawPeak = (cx: number, peakY: number, halfW: number, baseY: number) =>
+                    {
+                        // Lit left snow face (pure white)
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.moveTo(cx, peakY);
+                        ctx.lineTo(cx - halfW, baseY);
+                        ctx.lineTo(cx + halfW * 0.08, baseY);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // Shaded right ice-blue face
+                        ctx.fillStyle = '#9fd7fa';
+                        ctx.beginPath();
+                        ctx.moveTo(cx, peakY);
+                        ctx.lineTo(cx + halfW * 0.08, baseY);
+                        ctx.lineTo(cx + halfW, baseY);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // Crisp pale ridge outline
+                        ctx.strokeStyle = '#6fbbe8';
+                        ctx.lineWidth = 1.2;
+                        ctx.beginPath();
+                        ctx.moveTo(cx - halfW, baseY);
+                        ctx.lineTo(cx, peakY);
+                        ctx.lineTo(cx + halfW, baseY);
+                        ctx.stroke();
+                    };
+
+                    const horizonY = cssH * 0.88;
+                    drawPeak(cssW * 0.02, cssH * 0.22, cssW * 0.13, horizonY);
+                    drawPeak(cssW * 0.13, cssH * 0.25, cssW * 0.11, horizonY);
+                    drawPeak(cssW * 0.24, cssH * 0.32, cssW * 0.10, horizonY);
+                    drawPeak(cssW * 0.80, cssH * 0.28, cssW * 0.11, horizonY);
+                    drawPeak(cssW * 0.92, cssH * 0.21, cssW * 0.13, horizonY);
+                    drawPeak(cssW * 1.02, cssH * 0.26, cssW * 0.12, horizonY);
+
+                    // Lower misty cloud deck beneath peaks
+                    const mistGrad = ctx.createLinearGradient(0, cssH * 0.62, 0, cssH);
+                    mistGrad.addColorStop(0, 'rgba(182, 232, 255, 0)');
+                    mistGrad.addColorStop(0.55, 'rgba(204, 238, 255, 0.72)');
+                    mistGrad.addColorStop(1, '#dcf3ff');
+                    ctx.fillStyle = mistGrad;
+                    ctx.fillRect(0, cssH * 0.62, cssW, cssH * 0.38);
+                    ctx.restore();
+                }
+
                 const mpuImg = spritesRef.current[mpu.imageKey];
                 if (mpuImg && mpuImg.complete && mpuImg.naturalWidth > 0)
                 {
@@ -2244,11 +2320,11 @@ export const SnowStormGameView: FC = () =>
             }
             else
             {
-                // Classic tile-based arenas: wide SnowStorm camera distance matching MPU arenas
+                // Classic tile-based arenas: balanced SnowStorm camera distance
                 const mapPixelW = gridW * TILE_W;
                 const mapPixelH = gridH * TILE_H;
-                const scale = Math.min((cssW - 260) / mapPixelW, (cssH - 220) / mapPixelH, 0.88);
-                eng.scale = Math.max(0.56, scale);
+                const scale = Math.min((cssW - 150) / mapPixelW, (cssH - 140) / mapPixelH, 1.10);
+                eng.scale = Math.max(0.66, scale);
                 eng.cameraOriginX = cssW / 2;
                 eng.cameraOriginY = (cssH - mapPixelH * eng.scale) / 2 + 24 * eng.scale;
                 sc = eng.scale;
@@ -2567,16 +2643,6 @@ export const SnowStormGameView: FC = () =>
                         ctx.ellipse(p.sx, p.sy + 2 * sc, (f.koTimer > 0 ? 22 : 13) * sc, (f.koTimer > 0 ? 9 : 6) * sc, 0, 0, Math.PI * 2);
                         ctx.fill();
 
-                        // Team / Player highlight ring on ground
-                        if (f.isHuman)
-                        {
-                            ctx.strokeStyle = '#ffd52e';
-                            ctx.lineWidth = 2.4;
-                            ctx.beginPath();
-                            ctx.ellipse(p.sx, p.sy + 2 * sc, 16 * sc, 8 * sc, 0, 0, Math.PI * 2);
-                            ctx.stroke();
-                        }
-
                         // Smooth grounded Habbo 8-direction parka + Shockwave heads (ZERO vertical hopping!)
                         const poses = spritesRef.current.poses;
                         const isMoving = Math.hypot(f.vx, f.vy) > 0.18;
@@ -2781,7 +2847,7 @@ export const SnowStormGameView: FC = () =>
                 ctx.restore();
             }
 
-            // 7. Authentic Habbo team-colored speech bubbles with mini head icon (Snowstorm_fight.png)
+            // 7. Official Habbo SnowStorm 3-slice team speech bubbles with knit beanie & chevron notch
             for (const ch of eng.chats)
             {
                 const speaker = eng.fighters.find(f => f.id === ch.fighterId);
@@ -2794,35 +2860,51 @@ export const SnowStormGameView: FC = () =>
                 const nameW = ctx.measureText(namePart).width;
                 ctx.font = '12px Ubuntu, Verdana, sans-serif';
                 const msgW = ctx.measureText(msgPart).width;
-                const headPad = 30;
-                const bw = headPad + nameW + msgW + 14;
-                const bh = 26;
-                const bx = Math.max(70, Math.min(cssW - bw - 16, pos.sx - bw / 2));
-                const by = Math.max(58, pos.sy - 96 * sc);
+                const textTotalW = Math.max(24, Math.ceil(nameW + msgW));
 
-                ctx.fillStyle = ch.team === 'blue' ? '#cde9fc' : '#f7b8b6';
-                ctx.strokeStyle = '#1b2c38';
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.roundRect(bx, by, bw, bh, 7);
-                ctx.fill();
-                ctx.stroke();
+                const bubSpr = ch.team === 'blue' ? spritesRef.current.chatBubbleBlue : spritesRef.current.chatBubbleRed;
+                const leftCapW = 34;
+                const rightCapW = 10;
+                const bh = 35;
+                const midW = textTotalW + 8;
+                const bw = leftCapW + midW + rightCapW;
+                const bx = Math.round(Math.max(66, Math.min(cssW - bw - 14, pos.sx - bw / 2)));
+                const by = Math.round(Math.max(48, pos.sy - 104 * sc));
 
-                // Crisp full-size tightly-trimmed avatar head inside left side of speech bubble
+                ctx.imageSmoothingEnabled = false;
+                if (bubSpr && bubSpr.complete && bubSpr.naturalWidth >= 53)
+                {
+                    // 3-slice official pixel-art SnowStorm beanie bubble (53x35)
+                    ctx.drawImage(bubSpr, 0, 0, leftCapW, bh, bx, by, leftCapW, bh);
+                    ctx.drawImage(bubSpr, 35, 0, 6, bh, bx + leftCapW, by, midW, bh);
+                    ctx.drawImage(bubSpr, 43, 0, rightCapW, bh, bx + leftCapW + midW, by, rightCapW, bh);
+                }
+                else
+                {
+                    ctx.fillStyle = ch.team === 'blue' ? '#6cc5ff' : '#f7a6a6';
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.roundRect(bx, by + 9, bw, 24, 6);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+
+                // Crisp avatar head inside the dark left compartment (under the knit beanie)
                 const chHead = headCacheRef.current.get(ch.figure)?.[2];
                 if (chHead && chHead.complete && chHead.naturalWidth > 0)
                 {
-                    const mh = 23;
+                    const mh = 20;
                     const mw = (chHead.naturalWidth / chHead.naturalHeight) * mh;
-                    ctx.drawImage(chHead, bx + 4, by + (bh - mh) / 2 - 1, mw, mh);
+                    ctx.drawImage(chHead, bx + 11, by + 11, mw, mh);
                 }
 
-                ctx.fillStyle = '#142029';
+                ctx.fillStyle = '#0b1620';
                 ctx.textAlign = 'left';
                 ctx.font = 'bold 12px Ubuntu, Verdana, sans-serif';
-                ctx.fillText(namePart, bx + headPad, by + 17);
+                ctx.fillText(namePart, bx + leftCapW + 3, by + 25);
                 ctx.font = '12px Ubuntu, Verdana, sans-serif';
-                ctx.fillText(msgPart, bx + headPad + nameW, by + 17);
+                ctx.fillText(msgPart, bx + leftCapW + 3 + nameW, by + 25);
                 ctx.restore();
             }
 
