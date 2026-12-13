@@ -184,19 +184,34 @@ export const HabboHeadImg: FC<{
     figure: string;
     direction?: number;
     size?: number;
+    fixedScale?: number;
     shockwaveSmall?: boolean;
     className?: string;
     style?: CSSProperties;
-}> = ({ figure, direction = 2, size = 36, shockwaveSmall = false, className, style }) =>
+}> = ({ figure, direction = 2, size = 36, fixedScale, shockwaveSmall = false, className, style }) =>
 {
     const info = useCroppedHabboHead(figure, direction, shockwaveSmall);
     if (!info) return null;
 
-    // For pixelated Shockwave SMALL heads, snap to exact integer pixel scaling (1x or 2x) so zero pixel rows/columns deform!
-    const maxDim = Math.max(1, info.w, info.h);
-    const intScale = Math.max(1, Math.round(size / maxDim));
-    const renderW = shockwaveSmall ? (info.w * intScale) : size;
-    const renderH = shockwaveSmall ? (info.h * intScale) : size;
+    let renderW: number;
+    let renderH: number;
+    if (typeof fixedScale === 'number' && fixedScale > 0)
+    {
+        renderW = Math.round(info.w * fixedScale);
+        renderH = Math.round(info.h * fixedScale);
+    }
+    else if (shockwaveSmall)
+    {
+        const maxDim = Math.max(1, info.w, info.h);
+        const intScale = Math.max(1, Math.round(size / maxDim));
+        renderW = info.w * intScale;
+        renderH = info.h * intScale;
+    }
+    else
+    {
+        renderW = size;
+        renderH = size;
+    }
 
     return (
         <img
@@ -208,7 +223,7 @@ export const HabboHeadImg: FC<{
                 height: `${ renderH }px`,
                 maxWidth: 'none',
                 maxHeight: 'none',
-                objectFit: shockwaveSmall ? 'fill' : 'contain',
+                objectFit: (typeof fixedScale === 'number' || shockwaveSmall) ? 'fill' : 'contain',
                 imageRendering: 'pixelated',
                 display: 'block',
                 ...style

@@ -3173,7 +3173,7 @@ export const SnowStormGameView: FC = () =>
                             { matchmakingSlots.map((player, idx) => (
                                 <div key={ idx } className={ `ss-mm-slot ${ player?.isHuman ? 'is-me' : '' }` } title={ player?.name || 'Buscando jugador...' }>
                                     { player ? (
-                                        <HabboHeadImg figure={ player.figure } direction={ 2 } size={ 48 } shockwaveSmall={ true } />
+                                        <HabboHeadImg figure={ player.figure } direction={ 2 } fixedScale={ 1 } shockwaveSmall={ false } />
                                     ) : (
                                         <div className="ss-mm-spinner" aria-label="Esperando jugador">
                                             <span /><span /><span /><span /><span /><span /><span /><span />
