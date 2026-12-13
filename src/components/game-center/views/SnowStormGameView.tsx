@@ -23,6 +23,8 @@ import room3Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm
 import room4Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_4.png';
 import room5Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_5.png';
 import roomDragonTopImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_dragontop.png';
+import roomForbiddenForestImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_forbiddenforest.png';
+import roomSkullFallsImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_skullfalls.jpg';
 import snstBallpileImg from '../../../assets/images/gamecenter/snowstorm/sprite_snst_ballpile.png';
 import snstDeadTreeSheetImg from '../../../assets/images/gamecenter/snowstorm/sprite_snst_dead_tree_sheet.png';
 import posesGridImg from '../../../assets/images/gamecenter/snowstorm/Snowstorm_poses_grid.png';
@@ -45,13 +47,14 @@ import './SnowStormGameView.scss';
 type Stage = 'matchmaking' | 'lobby' | 'playing' | 'results';
 type Team = 'blue' | 'red';
 type ArenaTheme = 'arctic' | 'forest' | 'dragontop' | 'classic';
-type TileType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
+type TileType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
 // 0 = snow walkable, 1 = ice water (impassable), 2 = wooden bridge (walkable),
 // 3 = snow pine tree (solid), 4 = snow cube bunker h=1 (solid, low cover - lob flies over),
 // 5 = wooden fence (solid, low cover - lob flies over), 6 = Snowball Machine,
 // 7 = stacked snow bunker h=2 ('B'), 8 = Snow Duck statue ('D'),
 // 9 = dead winter pine ('X', snst_tree1_d), 10 = walkable ice rink floor ('S', Dragon Top),
-// 11 = stone column ('P', Dragon Top), 12 = Blue Dragon Arch ('A'), 13 = Red Dragon Arch ('R')
+// 11 = stone column ('P', Dragon Top), 12 = Blue Dragon Arch ('A'), 13 = Red Dragon Arch ('R'),
+// 14 = Frozen Ice Skull Waterfall ('K', Skull Falls Assault)
 
 interface ArenaDef
 {
@@ -262,12 +265,13 @@ function parseMap(rows: string[]): TileType[][]
 {
     const mapChar: Record<string, TileType> = {
         '.': 0, '~': 1, '=': 2, 'T': 3, 'I': 4, 'F': 5, 'M': 6, 'B': 7, 'D': 8,
-        'X': 9, 'S': 10, 'P': 11, 'A': 12, 'R': 13
+        'X': 9, 'S': 10, 'P': 11, 'A': 12, 'R': 13, 'K': 14
     };
     return rows.map(r => r.split('').map(ch => mapChar[ch] ?? 0));
 }
 
-// Authentic Habbo SnowStorm arenas including Arctic Island, Forbidden Forest, and Dragon Top
+// Authentic Habbo SnowStorm arenas (8 official maps: Arctic Island, Forbidden Forest, Dragon Top,
+// Skull Falls Assault, Algid River, Glacial Fort, Frosty Forest, Polar Labyrinth)
 const ARENAS: ArenaDef[] = [
     {
         id: 1,
@@ -297,7 +301,7 @@ const ARENAS: ArenaDef[] = [
         id: 2,
         name: 'Forbidden Forest',
         theme: 'forest',
-        preview: room4Img,
+        preview: roomForbiddenForestImg,
         grid: parseMap([
             '...TTTTTTTTTT...',
             '..T..T....T..T..',
@@ -343,8 +347,32 @@ const ARENAS: ArenaDef[] = [
     },
     {
         id: 4,
-        name: 'Isla de la Máquina',
-        theme: 'classic',
+        name: 'Skull Falls Assault',
+        theme: 'arctic',
+        preview: roomSkullFallsImg,
+        grid: parseMap([
+            '......T...T.....',
+            '....T.....~~....',
+            '.........~~~.T..',
+            '..T.....~~......',
+            '.FF....~K~..T...',
+            '......~~~...T...',
+            '....~~~...M...T.',
+            '...~~..........X',
+            '...~....~=~=~..T',
+            '..M~...~~...~~..',
+            '....~~~.....~T..',
+            '...~~.BB..II..T.',
+            '..~~..B.M..I....',
+            '.~~...BB..II..T.',
+            '....T......T....',
+            '................'
+        ])
+    },
+    {
+        id: 5,
+        name: 'Algid River',
+        theme: 'arctic',
         preview: room1Img,
         grid: parseMap([
             '......T...T.....',
@@ -366,8 +394,8 @@ const ARENAS: ArenaDef[] = [
         ])
     },
     {
-        id: 5,
-        name: 'Arena del Pato',
+        id: 6,
+        name: 'Glacial Fort',
         theme: 'classic',
         preview: room3Img,
         grid: parseMap([
@@ -390,8 +418,32 @@ const ARENAS: ArenaDef[] = [
         ])
     },
     {
-        id: 6,
-        name: 'Laberinto de Nieve',
+        id: 7,
+        name: 'Frosty Forest',
+        theme: 'classic',
+        preview: room4Img,
+        grid: parseMap([
+            '...T..T..T..T...',
+            'T..............T',
+            '...T...T...T....',
+            '.............T..',
+            '.T....T.........',
+            '..........T.....',
+            '....T.........T.',
+            '.......T........',
+            '.T..............',
+            '..........T.....',
+            '....T........T..',
+            '.......T........',
+            '.T..............',
+            '...T......T.....',
+            'T.....T........T',
+            '................'
+        ])
+    },
+    {
+        id: 8,
+        name: 'Polar Labyrinth',
         theme: 'classic',
         preview: room5Img,
         grid: parseMap([
@@ -462,16 +514,23 @@ function blocksDirectShot(grid: TileType[][], gx: number, gy: number): boolean
     return fx >= 0.18 && fx <= 0.82 && fy >= 0.18 && fy <= 0.82;
 }
 
-function findMachineTile(grid: TileType[][]): { x: number; y: number } | null
+function findMachineTiles(grid: TileType[][]): Array<{ x: number; y: number }>
 {
+    const list: Array<{ x: number; y: number }> = [];
     for (let y = 0; y < GRID_SIZE; y++)
     {
         for (let x = 0; x < GRID_SIZE; x++)
         {
-            if (grid[y][x] === 6) return { x: x + 0.5, y: y + 0.5 };
+            if (grid[y][x] === 6) list.push({ x: x + 0.5, y: y + 0.5 });
         }
     }
-    return null;
+    return list;
+}
+
+function findMachineTile(grid: TileType[][]): { x: number; y: number } | null
+{
+    const list = findMachineTiles(grid);
+    return list.length > 0 ? list[0] : null;
 }
 
 class SnowStormAudio
@@ -893,19 +952,25 @@ export const SnowStormGameView: FC = () =>
             ...rosterRed.map((b, i) => makeFighter(b, redSpawns[i] || redSpawns[0]))
         ];
 
-        const machine = findMachineTile(arena.grid);
+        const machines = findMachineTiles(arena.grid);
+        const machine = machines[0] || null;
         const piles: SnowPile[] = [];
-        if (machine)
+        if (machines.length > 0)
         {
             const offsets = [ [ 1, 0 ], [ -1, 0 ], [ 0, 1 ], [ 0, -1 ] ];
-            for (const [ ox, oy ] of offsets)
+            for (const m of machines)
             {
-                const px = Math.floor(machine.x) + ox;
-                const py = Math.floor(machine.y) + oy;
-                if (isTileWalkable(arena.grid, px, py))
+                let addedForM = 0;
+                for (const [ ox, oy ] of offsets)
                 {
-                    piles.push({ x: px + 0.5, y: py + 0.5, balls: 3 });
-                    if (piles.length >= 2) break;
+                    const px = Math.floor(m.x) + ox;
+                    const py = Math.floor(m.y) + oy;
+                    if (isTileWalkable(arena.grid, px, py) && !piles.some(p => Math.hypot(p.x - (px + 0.5), p.y - (py + 0.5)) < 0.8))
+                    {
+                        piles.push({ x: px + 0.5, y: py + 0.5, balls: 3 });
+                        addedForM++;
+                        if (addedForM >= (machines.length > 1 ? 1 : 2)) break;
+                    }
                 }
             }
         }
@@ -1568,22 +1633,24 @@ export const SnowStormGameView: FC = () =>
             }
 
             const grid = eng.arena.grid;
-            const machine = findMachineTile(grid);
+            const machines = findMachineTiles(grid);
+            const machine = machines[0] || null;
 
-            // Spawn snow piles around Snowball Machine (or across open snow tiles on machine-less arenas)
+            // Spawn snow piles around Snowball Machine(s) (or across open snow tiles on machine-less arenas)
             eng.pileTimer -= dt;
             if (eng.pileTimer <= 0)
             {
-                if (machine && eng.piles.length < 4)
+                if (machines.length > 0 && eng.piles.length < Math.max(4, machines.length * 2))
                 {
                     eng.pileTimer = 5.5;
+                    const pickMachine = machines[Math.floor(Math.random() * machines.length)];
                     const candidates = [
                         [ 1, 0 ], [ -1, 0 ], [ 0, 1 ], [ 0, -1 ], [ 1, 1 ], [ -1, -1 ], [ 1, -1 ], [ -1, 1 ]
                     ];
                     for (const [ ox, oy ] of candidates)
                     {
-                        const px = Math.floor(machine.x) + ox + 0.5;
-                        const py = Math.floor(machine.y) + oy + 0.5;
+                        const px = Math.floor(pickMachine.x) + ox + 0.5;
+                        const py = Math.floor(pickMachine.y) + oy + 0.5;
                         if (isTileWalkable(grid, px, py) && !eng.piles.some(p => Math.hypot(p.x - px, p.y - py) < 0.6))
                         {
                             eng.piles.push({ x: px, y: py, balls: 3 });
@@ -1656,7 +1723,7 @@ export const SnowStormGameView: FC = () =>
                         if (f.isHuman) audioRef.current.playReload();
                         eng.popups.push({ x: f.x, y: f.y, text: `❄ +${ take } Bolas`, color: '#1b82c9', life: 1.0, maxLife: 1.0 });
                     }
-                    else if (machine && Math.hypot(machine.x - f.x, machine.y - f.y) < 1.35)
+                    else if (machines.some(m => Math.hypot(m.x - f.x, m.y - f.y) < 1.35))
                     {
                         f.snowballs = 5;
                         f.reloading = false;
@@ -2277,12 +2344,12 @@ export const SnowStormGameView: FC = () =>
                     const hw = (TILE_W / 2) * sc;
                     const hh = (TILE_H / 2) * sc;
 
-                    if (t === 1)
+                    if (t === 1 || t === 14)
                     {
-                        // Sunken frozen icy river/moat with authentic icy bank walls (Room_snowstorm_1 & 2)
+                        // Sunken frozen icy river/moat with authentic icy bank walls
                         const drop = 9 * sc;
-                        const nwLand = x === 0 || (grid[y][x - 1] !== 1);
-                        const neLand = y === 0 || (grid[y - 1][x] !== 1);
+                        const nwLand = x === 0 || (grid[y][x - 1] !== 1 && grid[y][x - 1] !== 14);
+                        const neLand = y === 0 || (grid[y - 1][x] !== 1 && grid[y - 1][x] !== 14);
 
                         // Water diamond slightly sunken
                         ctx.beginPath();
@@ -2608,6 +2675,49 @@ export const SnowStormGameView: FC = () =>
                                 ctx.beginPath();
                                 ctx.arc(p.sx + (isBlueArch ? 3 : -3) * sc, p.sy - 75 * sc, 4 * sc, 0, Math.PI * 2);
                                 ctx.fill();
+                                ctx.restore();
+                            }
+                        });
+                    }
+                    else if (t === 14)
+                    {
+                        // Carved Frozen Ice Skull Waterfall centerpiece (Skull Falls Assault!)
+                        drawables.push({
+                            depth: depth - 0.15,
+                            draw: () =>
+                            {
+                                ctx.save();
+                                ctx.fillStyle = '#c8eefc';
+                                ctx.strokeStyle = '#5c93ac';
+                                ctx.lineWidth = 1.6;
+                                ctx.beginPath();
+                                ctx.ellipse(p.sx, p.sy - 2 * sc, 28 * sc, 16 * sc, -0.18, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.stroke();
+
+                                ctx.fillStyle = '#5f9eb9';
+                                ctx.strokeStyle = '#3d6e85';
+                                ctx.lineWidth = 1.2;
+                                ctx.beginPath();
+                                ctx.ellipse(p.sx - 9 * sc, p.sy - 5 * sc, 6.5 * sc, 4.2 * sc, -0.25, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.stroke();
+
+                                ctx.beginPath();
+                                ctx.ellipse(p.sx + 7 * sc, p.sy - 1 * sc, 6.5 * sc, 4.2 * sc, -0.25, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.stroke();
+
+                                ctx.beginPath();
+                                ctx.ellipse(p.sx - 2 * sc, p.sy + 3 * sc, 3.4 * sc, 2.2 * sc, 0, 0, Math.PI * 2);
+                                ctx.fill();
+
+                                ctx.fillStyle = '#e5f7ff';
+                                for (let k = -2; k <= 1; k++)
+                                {
+                                    ctx.fillRect(p.sx + (k * 5.2 - 1) * sc, p.sy + 7 * sc, 3.8 * sc, 4.5 * sc);
+                                    ctx.strokeRect(p.sx + (k * 5.2 - 1) * sc, p.sy + 7 * sc, 3.8 * sc, 4.5 * sc);
+                                }
                                 ctx.restore();
                             }
                         });
