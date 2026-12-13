@@ -30,6 +30,7 @@ import roomDragonTopImg from '../../../assets/images/gamecenter/snowstorm/Room_s
 import roomSkullFallsImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_skullfalls_hd.png';
 import snstBallpileImg from '../../../assets/images/gamecenter/snowstorm/sprite_snst_ballpile.png';
 import snstBlock1Img from '../../../assets/images/gamecenter/snowstorm/sprite_snst_block1.png';
+import snstIceblockImg from '../../../assets/images/gamecenter/snowstorm/sprite_snst_iceblock.png';
 import snstDeadTreeSheetImg from '../../../assets/images/gamecenter/snowstorm/sprite_snst_dead_tree_sheet.png';
 import snstFenceImg from '../../../assets/images/gamecenter/snowstorm/sprite_snst_fence_0.png';
 import snstTree1Img from '../../../assets/images/gamecenter/snowstorm/sprite_snst_tree1.png';
@@ -91,6 +92,8 @@ interface MpuConfig
     bgTop: string;
     bgBottom: string;
     avatarScale: number;
+    drawObstacles?: boolean;
+    coverScreen?: boolean;
 }
 
 interface ArenaDef
@@ -343,48 +346,49 @@ const ARENAS: ArenaDef[] = [
         preview: roomDragonTopImg,
         mpu: {
             imageKey: 'mpuDragonTop',
-            imgW: 1024,
-            imgH: 948,
-            originX: 487,
-            originY: 256,
-            tileW: 36,
-            tileH: 18,
-            viewX: 60,
-            viewY: 45,
-            viewW: 800,
-            viewH: 620,
-            bgTop: '#188fff',
-            bgBottom: '#8ad5ff',
-            avatarScale: 36 / 54
+            imgW: 1800,
+            imgH: 1100,
+            originX: 892.8,
+            originY: 282.7,
+            tileW: 57.6,
+            tileH: 28.8,
+            viewX: 110,
+            viewY: 48,
+            viewW: 1580,
+            viewH: 910,
+            bgTop: '#278fff',
+            bgBottom: '#ffffff',
+            avatarScale: 57.6 / 54,
+            drawObstacles: true,
+            coverScreen: true
         },
         blueSpawns: [
-            { x: 2.5, y: 3.5 }, { x: 3.5, y: 3.5 }, { x: 2.5, y: 4.5 }, { x: 4.5, y: 3.5 }, { x: 3.5, y: 4.5 }
+            { x: 1.5, y: 5.5 }, { x: 1.5, y: 6.5 }, { x: 1.5, y: 7.5 }, { x: 1.5, y: 8.5 }, { x: 1.5, y: 9.5 }
         ],
         redSpawns: [
-            { x: 12.5, y: 16.5 }, { x: 11.5, y: 16.5 }, { x: 12.5, y: 15.5 }, { x: 10.5, y: 16.5 }, { x: 11.5, y: 15.5 }
+            { x: 16.5, y: 6.5 }, { x: 16.5, y: 7.5 }, { x: 16.5, y: 8.5 }, { x: 16.5, y: 9.5 }, { x: 16.5, y: 10.5 }
         ],
         grid: parseMap([
-            '########SSSS####',
-            'SSSSSSSSS#######',
-            'SSSSSSSSSSSSSSS#',
-            'SSSSSSSSSSSSSSS#',
-            'SSSSSSSSSSSSSSS#',
-            'SSSSSSSSSSSSSSS#',
-            'SSSSSSSSSSSSSSS#',
-            'SSSSSSSSISSSSSS#',
-            'SSSSSSSSISSSSSS#',
-            'SSSSSSSSIISSSSS#',
-            'SSSSSSSSSSSSSSS#',
-            'SSSSSSSSIISSSSS#',
-            'SSSSSSSSISSSSSS#',
-            'SSSSSSSSISSSSSS#',
-            'SSSSSSSSSSSSSSS#',
-            'SSSSSSSSSSSSSSS#',
-            'SSSSSSSSSSSSSSS#',
-            'SSSSSSSSSSSSSSS#',
-            'SSSSSSSSSSSSSSS#',
-            'SSSSSSSSSS##SSS#',
-            'SSSSSSSSSS######'
+            '####........########',
+            '###..........#######',
+            '##............######',
+            '#..............#####',
+            '...I............####',
+            '...............I.###',
+            '...I..............##',
+            '.........I.....I...#',
+            '...I................',
+            '.......I.I.I...I....',
+            '...I................',
+            '#........I.....I....',
+            '##.I...............#',
+            '###............I..##',
+            '####..............##',
+            '#####............###',
+            '######...........###',
+            '#######.........####',
+            '#########......#####',
+            '##########...#######'
         ])
     },
     {
@@ -834,6 +838,7 @@ export const SnowStormGameView: FC = () =>
         ballpile?: HTMLImageElement;
         deadTreeSheet?: HTMLImageElement;
         snstBlock1?: HTMLImageElement;
+        snstIceblock?: HTMLImageElement;
         snstFence?: HTMLImageElement;
         snstTree1?: HTMLImageElement;
         bridge0?: HTMLImageElement;
@@ -916,6 +921,7 @@ export const SnowStormGameView: FC = () =>
         load(snstBallpileImg, 'ballpile');
         load(snstDeadTreeSheetImg, 'deadTreeSheet');
         load(snstBlock1Img, 'snstBlock1');
+        load(snstIceblockImg, 'snstIceblock');
         load(snstFenceImg, 'snstFence');
         load(snstTree1Img, 'snstTree1');
         load(bridge0Img, 'bridge0');
@@ -2225,10 +2231,19 @@ export const SnowStormGameView: FC = () =>
             {
                 // Unified camera distance across ALL maps: target ~48px isometric tile width on desktop
                 const maxTileW = 48;
-                const mpuScale = Math.min(cssW / mpu.viewW, cssH / mpu.viewH, maxTileW / mpu.tileW);
+                const baseScale = Math.min(cssW / mpu.viewW, cssH / mpu.viewH, maxTileW / mpu.tileW);
+                const coverScale = mpu.coverScreen ? Math.max(cssW / mpu.imgW, cssH / mpu.imgH) : 0;
+                const mpuScale = Math.max(baseScale, coverScale);
                 eng.mpuScale = mpuScale;
-                eng.mpuDrawX = Math.round((cssW - mpu.viewW * mpuScale) / 2 - mpu.viewX * mpuScale);
-                eng.mpuDrawY = Math.round((cssH - mpu.viewH * mpuScale) / 2 - mpu.viewY * mpuScale);
+                let drawX = Math.round((cssW - mpu.viewW * mpuScale) / 2 - mpu.viewX * mpuScale);
+                let drawY = Math.round((cssH - mpu.viewH * mpuScale) / 2 - mpu.viewY * mpuScale);
+                if (mpu.coverScreen)
+                {
+                    drawX = Math.min(0, Math.max(Math.round(cssW - mpu.imgW * mpuScale), drawX));
+                    drawY = Math.min(0, Math.max(Math.round(cssH - mpu.imgH * mpuScale), drawY));
+                }
+                eng.mpuDrawX = drawX;
+                eng.mpuDrawY = drawY;
                 sc = mpuScale * (mpu.tileW / TILE_W);
                 eng.scale = sc;
 
@@ -2238,76 +2253,6 @@ export const SnowStormGameView: FC = () =>
                 bgGrad.addColorStop(1, mpu.bgBottom);
                 ctx.fillStyle = bgGrad;
                 ctx.fillRect(0, 0, cssW, cssH);
-
-                // Authentic Habbo Dragon Top alpine sky: bright winter blue, flat pixel cloud bands & snowy mountain range
-                if (mpu.imageKey === 'mpuDragonTop')
-                {
-                    ctx.save();
-                    // Horizontal layered Habbo sky cloud bands
-                    const bands: Array<[ number, number, number, number, string ]> = [
-                        [ 0, cssH * 0.14, cssW, cssH * 0.055, 'rgba(122, 206, 255, 0.42)' ],
-                        [ cssW * 0.04, cssH * 0.17, cssW * 0.36, cssH * 0.022, 'rgba(155, 222, 255, 0.58)' ],
-                        [ cssW * 0.52, cssH * 0.12, cssW * 0.42, cssH * 0.024, 'rgba(155, 222, 255, 0.55)' ],
-                        [ 0, cssH * 0.24, cssW, cssH * 0.08, 'rgba(164, 224, 255, 0.48)' ],
-                        [ cssW * 0.12, cssH * 0.28, cssW * 0.28, cssH * 0.018, 'rgba(205, 240, 255, 0.65)' ],
-                        [ cssW * 0.66, cssH * 0.26, cssW * 0.30, cssH * 0.02, 'rgba(205, 240, 255, 0.62)' ]
-                    ];
-                    for (const [ bx, by, bw, bh, col ] of bands)
-                    {
-                        ctx.fillStyle = col;
-                        ctx.beginPath();
-                        ctx.roundRect(bx, by, bw, bh, bh / 2);
-                        ctx.fill();
-                    }
-
-                    // Crisp Habbo alpine snowy mountain peaks behind the floating Dragon Top island
-                    const drawPeak = (cx: number, peakY: number, halfW: number, baseY: number) =>
-                    {
-                        // Lit left snow face (pure white)
-                        ctx.fillStyle = '#ffffff';
-                        ctx.beginPath();
-                        ctx.moveTo(cx, peakY);
-                        ctx.lineTo(cx - halfW, baseY);
-                        ctx.lineTo(cx + halfW * 0.08, baseY);
-                        ctx.closePath();
-                        ctx.fill();
-
-                        // Shaded right ice-blue face
-                        ctx.fillStyle = '#9fd7fa';
-                        ctx.beginPath();
-                        ctx.moveTo(cx, peakY);
-                        ctx.lineTo(cx + halfW * 0.08, baseY);
-                        ctx.lineTo(cx + halfW, baseY);
-                        ctx.closePath();
-                        ctx.fill();
-
-                        // Crisp pale ridge outline
-                        ctx.strokeStyle = '#6fbbe8';
-                        ctx.lineWidth = 1.2;
-                        ctx.beginPath();
-                        ctx.moveTo(cx - halfW, baseY);
-                        ctx.lineTo(cx, peakY);
-                        ctx.lineTo(cx + halfW, baseY);
-                        ctx.stroke();
-                    };
-
-                    const horizonY = cssH * 0.88;
-                    drawPeak(cssW * 0.02, cssH * 0.22, cssW * 0.13, horizonY);
-                    drawPeak(cssW * 0.13, cssH * 0.25, cssW * 0.11, horizonY);
-                    drawPeak(cssW * 0.24, cssH * 0.32, cssW * 0.10, horizonY);
-                    drawPeak(cssW * 0.80, cssH * 0.28, cssW * 0.11, horizonY);
-                    drawPeak(cssW * 0.92, cssH * 0.21, cssW * 0.13, horizonY);
-                    drawPeak(cssW * 1.02, cssH * 0.26, cssW * 0.12, horizonY);
-
-                    // Lower misty cloud deck beneath peaks
-                    const mistGrad = ctx.createLinearGradient(0, cssH * 0.62, 0, cssH);
-                    mistGrad.addColorStop(0, 'rgba(182, 232, 255, 0)');
-                    mistGrad.addColorStop(0.55, 'rgba(204, 238, 255, 0.72)');
-                    mistGrad.addColorStop(1, '#dcf3ff');
-                    ctx.fillStyle = mistGrad;
-                    ctx.fillRect(0, cssH * 0.62, cssW, cssH * 0.38);
-                    ctx.restore();
-                }
 
                 const mpuImg = spritesRef.current[mpu.imageKey];
                 if (mpuImg && mpuImg.complete && mpuImg.naturalWidth > 0)
@@ -2482,8 +2427,8 @@ export const SnowStormGameView: FC = () =>
             // 3. Depth-sorted draw queue (obstacles on classic maps + snow piles + fighters)
             const drawables: Array<{ depth: number; draw: () => void }> = [];
 
-            // Static obstacles & Snowball Machine (skipped on MPU maps since they are baked directly into the official MPU image)
-            if (!mpu)
+            // Static obstacles & Snowball Machine (drawn on classic maps and official backdrop arenas with dynamic furni like Dragon Top)
+            if (!mpu || mpu.drawObstacles)
             {
                 for (let y = 0; y < gridH; y++)
                 {
@@ -2505,12 +2450,16 @@ export const SnowStormGameView: FC = () =>
                                 depth,
                                 draw: () =>
                                 {
-                                    const blk = spritesRef.current.snstBlock1 || spritesRef.current.iceCube;
+                                    const useCrystal = mpu?.imageKey === 'mpuDragonTop' && spritesRef.current.snstIceblock;
+                                    const blk = useCrystal
+                                        ? spritesRef.current.snstIceblock
+                                        : (spritesRef.current.snstBlock1 || spritesRef.current.iceCube);
                                     if (blk && blk.complete && blk.naturalWidth > 0)
                                     {
-                                        const w = 54 * sc;
+                                        const w = (useCrystal ? 34 : 54) * sc;
                                         const h = (blk.naturalHeight / blk.naturalWidth) * w;
-                                        ctx.drawImage(blk, p.sx - w / 2, p.sy - h + 13 * sc, w, h);
+                                        ctx.imageSmoothingEnabled = false;
+                                        ctx.drawImage(blk, p.sx - w / 2, p.sy - h + (useCrystal ? 10 : 13) * sc, w, h);
                                     }
                                 }
                             });
