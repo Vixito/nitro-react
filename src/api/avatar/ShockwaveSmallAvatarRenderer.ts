@@ -717,6 +717,17 @@ function lookupV9BaseSprite(action: string, partType: string, partId: string, di
     return null;
 }
 
+function lookupV9SitFallback(partType: string, dir: number): string | null
+{
+    const s = atlasData.s;
+    for(const pid of [ '001', '002', '200', '201' ])
+    {
+        const key = `sh_sit_${ partType }_${ pid }_${ dir }_0`;
+        if(s[key]) return key;
+    }
+    return null;
+}
+
 function lookupV9ExactPartSprite(action: string, partType: string, partId: number, dir: number, frame: number): string | null
 {
     const s = atlasData.s;
@@ -857,10 +868,9 @@ export function renderShockwaveSmallDataUrl(figure: string, opts: V9SmallRenderO
 
     const rawDir = normalizeDir(opts.direction ?? 2);
     const rawHeadDir = normalizeDir(opts.headDirection ?? rawDir);
-    // Habbo sitting (sit) only defines body/leg/shoe geometry for even directions (0, 2, 4, 6).
-    // Snapping odd body directions prevents bare seated legs from colliding with standing pants/shoes!
-    const SIT_DIR_SNAP: Record<number, number> = { 0: 0, 1: 2, 2: 2, 3: 2, 4: 4, 5: 4, 6: 6, 7: 6 };
-    const effDir = posture === 'sit' ? (SIT_DIR_SNAP[rawDir] ?? 2) : rawDir;
+    // Keep body and head aligned across ALL 8 directions (0..7); missing sit lg/sh frames for odd dirs
+    // fall back to the matching direction's seated v9 leg/shoe sprite tinted in the outfit color.
+    const effDir = rawDir;
     const bodyMap = mirrorDir(effDir);
     const headMap = mirrorDir(rawHeadDir);
     const frame = posture === 'wlk' ? (Math.floor(opts.frame ?? 0) % 4) : 0;
@@ -925,20 +935,7 @@ export function renderShockwaveSmallDataUrl(figure: string, opts: V9SmallRenderO
 
             const meta = lookupDynamicSmallSprite(lib, action, lookupType, p.partId, dirMap.d, frm)
                 || (lookupType !== p.partType ? lookupDynamicSmallSprite(lib, action, p.partType, p.partId, dirMap.d, frm) : null);
-            if(!meta)
-            {
-                // When sitting, never leave bare legs/feet exposed if a custom lg/sh lacks sit frames
-                if(action === 'sit' && (p.partType === 'lg' || p.partType === 'sh') && atlasImage)
-                {
-                    const sitFallback = lookupV9BaseSprite('sit', p.partType, '001', dirMap.d, 0);
-                    if(sitFallback)
-                    {
-                        drawV9Base(sitFallback, p.colorable ? p.colorHex : null, dirMap.flipped, extraY);
-                        drawn++;
-                    }
-                }
-                continue;
-            }
+            if(!meta) continue;
 
             const [ sx, sy, sw, sh, regX, regY ] = meta;
             const tint = p.colorable ? p.colorHex : null;
@@ -958,6 +955,27 @@ export function renderShockwaveSmallDataUrl(figure: string, opts: V9SmallRenderO
             ctx.restore();
             drawn++;
         }
+
+        // If sitting and the outfit's exact lg/sh ID has no seated sprite for this direction (e.g. dirs 1, 3, 5, 7),
+        // draw the authentic v9 seated leg/shoe sprite for this exact direction tinted in the outfit's color.
+        if(drawn === 0 && action === 'sit' && atlasImage)
+        {
+            for(const pt of partTypes)
+            {
+                if(pt !== 'lg' && pt !== 'sh') continue;
+                if(hiddenLayers.has(pt)) continue;
+                const matching = resolvedParts.filter(rp => rp.partType === pt);
+                if(!matching.length) continue;
+
+                const sitFallback = lookupV9SitFallback(pt, dirMap.d);
+                if(!sitFallback) continue;
+
+                const coloredPart = matching.find(rp => rp.colorable && rp.colorHex) || matching[0];
+                drawV9Base(sitFallback, coloredPart.colorHex || null, dirMap.flipped, extraY);
+                drawn++;
+            }
+        }
+
         return drawn;
     };
 

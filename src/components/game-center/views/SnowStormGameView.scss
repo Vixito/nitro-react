@@ -1164,21 +1164,14 @@
    AUTHENTIC HABBO SNOWSTORM MATCHMAKING POPUP
    Exact 410px snowstorm_lobby.png chrome (identical to "¿Alcanzar o ser alcanzado?")
    ================================================================ */
-.snowstorm-game-root.is-matchmaking-transparent {
-    background: transparent !important;
-    pointer-events: none;
-}
-
-.ss-matchmaking-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 10010;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: transparent;
-    pointer-events: none;
-    padding: 12px;
+.ss-mm-drag-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(100% - 34px);
+    height: 28px;
+    cursor: move;
+    z-index: 5;
 }
 
 .ss-matchmaking-win {
@@ -1192,6 +1185,11 @@
     display: flex;
     flex-direction: column;
     font-family: 'Ubuntu2012', 'Ubuntu', Tahoma, sans-serif;
+    user-select: none;
+
+    img {
+        object-fit: contain !important;
+    }
 }
 
 .ss-mm-top-slice {
