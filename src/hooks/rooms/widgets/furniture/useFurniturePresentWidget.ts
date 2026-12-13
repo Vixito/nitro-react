@@ -193,7 +193,10 @@ const useFurniturePresentWidgetState = () =>
         setPlacedInRoom(event.placedInRoom);
     });
 
-    useRoomEngineEvent<RoomEngineTriggerWidgetEvent>(RoomEngineTriggerWidgetEvent.REQUEST_PRESENT, event =>
+    useRoomEngineEvent<RoomEngineTriggerWidgetEvent>([
+        RoomEngineTriggerWidgetEvent.REQUEST_PRESENT,
+        RoomEngineTriggerWidgetEvent.REQUEST_ECOTRONBOX
+    ], event =>
     {
         const roomObject = GetRoomEngine().getRoomObject(event.roomId, event.objectId, event.category);
 
@@ -201,12 +204,15 @@ const useFurniturePresentWidgetState = () =>
 
         onClose();
 
+        const rawText = (roomObject.model.getValue<string>(RoomObjectVariable.FURNITURE_DATA) || '');
+        const isEcotronBox = (event.type === RoomEngineTriggerWidgetEvent.REQUEST_ECOTRONBOX);
+
         setObjectId(event.objectId);
         setClassId(-1);
-        setText((roomObject.model.getValue<string>(RoomObjectVariable.FURNITURE_DATA) || ''));
+        setText(isEcotronBox ? (rawText ? `Caja Misteriosa Ecotrón (${ rawText })` : 'Caja Misteriosa Ecotrón') : rawText);
         setIsOwnerOfFurniture(IsOwnerOfFurniture(roomObject));
-        setSenderName((roomObject.model.getValue<string>(RoomObjectVariable.FURNITURE_PURCHASER_NAME) || null));
-        setSenderFigure((roomObject.model.getValue<string>(RoomObjectVariable.FURNITURE_PURCHASER_FIGURE) || null));
+        setSenderName(isEcotronBox ? 'Ecotrón' : (roomObject.model.getValue<string>(RoomObjectVariable.FURNITURE_PURCHASER_NAME) || null));
+        setSenderFigure(isEcotronBox ? null : (roomObject.model.getValue<string>(RoomObjectVariable.FURNITURE_PURCHASER_FIGURE) || null));
     });
 
     useFurniRemovedEvent((objectId !== -1), event =>

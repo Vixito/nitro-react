@@ -178,9 +178,9 @@ export const CatalogLayoutEcotronMachineView: FC<CatalogLayoutProps> = () =>
 
             { result && (
                 <div className="ecotron-result-banner">
-                    <img src={ getIconUrl(result.prize.spriteId ?? result.prize.baseId, result.prize.itemType) } alt="" className="ecotron-result-ico" style={ { imageRendering: 'pixelated' } } />
+                    <img src={ getIconUrl(4692, 's') } alt="" className="ecotron-result-ico" style={ { imageRendering: 'pixelated' } } />
                     <div className="ecotron-result-txt">
-                        <b>¡Premio { result.tier.label }!</b> Ganaste <u>{ result.prize.publicName }</u>. ¡Revisa tu inventario!
+                        <b>¡Caja Misteriosa Ecotrón recibida!</b> Colócala en tu sala y ábrela para descubrir tu premio ({ result.tier.label }).
                     </div>
                 </div>
             ) }
