@@ -29,6 +29,7 @@ import room5Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm
 import roomArcticImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_arctic.png';
 import roomDragonTopImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_dragontop.png';
 import roomForbiddenImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_forbidden.png';
+import roomRiverbankImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_riverbank_hd.png';
 import roomSkullFallsImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_skullfalls_hd.png';
 import snstBallpileImg from '../../../assets/images/gamecenter/snowstorm/sprite_snst_ballpile.png';
 import snstBlock1Img from '../../../assets/images/gamecenter/snowstorm/sprite_snst_block1.png';
@@ -80,7 +81,7 @@ type TileType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 |
 
 interface MpuConfig
 {
-    imageKey: 'mpuArctic' | 'mpuDragonTop' | 'mpuForbidden' | 'mpuSkullFalls';
+    imageKey: 'mpuArctic' | 'mpuDragonTop' | 'mpuForbidden' | 'mpuSkullFalls' | 'mpuRiverbank';
     imgW: number;
     imgH: number;
     originX: number;
@@ -96,6 +97,7 @@ interface MpuConfig
     avatarScale: number;
     drawObstacles?: boolean;
     coverScreen?: boolean;
+    anchorTop?: boolean;
 }
 
 interface ArenaDef
@@ -432,14 +434,15 @@ const ARENAS: ArenaDef[] = [
             tileW: 64,
             tileH: 32,
             viewX: 110,
-            viewY: 65,
+            viewY: 0,
             viewW: 1580,
             viewH: 890,
             bgTop: '#050810',
             bgBottom: '#000000',
             avatarScale: 64 / 54,
             drawObstacles: true,
-            coverScreen: true
+            coverScreen: true,
+            anchorTop: true
         },
         blueSpawns: [
             { x: 6.5, y: 4.5 }, { x: 7.5, y: 4.5 }, { x: 6.5, y: 5.5 }, { x: 7.5, y: 5.5 }, { x: 8.5, y: 4.5 }
@@ -541,6 +544,73 @@ const ARENAS: ArenaDef[] = [
             '#########...################',
             '#########..#################',
             '#########.##################'
+        ])
+    },
+    {
+        id: 9,
+        name: 'Asedio en la Orilla',
+        theme: 'arctic',
+        preview: roomRiverbankImg,
+        mpu: {
+            imageKey: 'mpuRiverbank',
+            imgW: 2880,
+            imgH: 1413,
+            originX: 1106.5,
+            originY: -71,
+            tileW: 96,
+            tileH: 48,
+            viewX: 80,
+            viewY: 40,
+            viewW: 2600,
+            viewH: 1340,
+            bgTop: '#dff4ff',
+            bgBottom: '#ffffff',
+            avatarScale: 96 / 54,
+            coverScreen: true
+        },
+        blueSpawns: [
+            { x: 14.5, y: 13.5 }, { x: 15.5, y: 13.5 }, { x: 14.5, y: 14.5 }, { x: 15.5, y: 14.5 }, { x: 16.5, y: 13.5 }
+        ],
+        redSpawns: [
+            { x: 26.5, y: 14.5 }, { x: 27.5, y: 14.5 }, { x: 26.5, y: 15.5 }, { x: 27.5, y: 15.5 }, { x: 28.5, y: 14.5 }
+        ],
+        grid: parseMap([
+            '###############.#####.###################',
+            '###.###########..####..##################',
+            '###.###########...###...#################',
+            '###.###########...###.....###############',
+            '.......####.###...###.....###############',
+            '.###........###...###......##############',
+            '.###...####.###...###..###..#############',
+            '.###....###..##...###..##################',
+            '.##########..##...###..######.###########',
+            '############......###..######..##########',
+            '############......###...##.#....#########',
+            '..................###...##.......########',
+            '.......####.......###.............#######',
+            '........###.......###..............######',
+            '.......####.......###................####',
+            '...########.......===................####',
+            '##.##########.....===.................###',
+            '##.##########.....===........###.......##',
+            '.......####.......===........#####......#',
+            '..................===........######......',
+            '.......####.......===........######.....#',
+            '........###.......###.........##.#.....##',
+            '#...#######.......###.........##......###',
+            '############......###................####',
+            '############......###...............#####',
+            '###########.......###..............######',
+            '###########.###...###..###........#######',
+            '###########.###...###..#####.....########',
+            '###########.###...###..######...#########',
+            '###########.###...###..######..##########',
+            '###############.#.###...##.#..###########',
+            '###############..####...##...############',
+            '#####################.......#############',
+            '#####################......##############',
+            '#######################...###############',
+            '########################.################'
         ])
     },
     {
@@ -944,6 +1014,7 @@ export const SnowStormGameView: FC = () =>
         mpuDragonTop?: HTMLImageElement;
         mpuForbidden?: HTMLImageElement;
         mpuSkullFalls?: HTMLImageElement;
+        mpuRiverbank?: HTMLImageElement;
         chatBubbleBlue?: HTMLImageElement;
         chatBubbleRed?: HTMLImageElement;
     }>({});
@@ -1029,6 +1100,7 @@ export const SnowStormGameView: FC = () =>
         load(roomDragonTopImg, 'mpuDragonTop');
         load(roomForbiddenImg, 'mpuForbidden');
         load(roomSkullFallsImg, 'mpuSkullFalls');
+        load(roomRiverbankImg, 'mpuRiverbank');
         load(chatBubbleBlueImg, 'chatBubbleBlue');
         load(chatBubbleRedImg, 'chatBubbleRed');
     }, []);
@@ -2332,7 +2404,7 @@ export const SnowStormGameView: FC = () =>
                 if (mpu.coverScreen)
                 {
                     drawX = Math.min(0, Math.max(Math.round(cssW - mpu.imgW * mpuScale), drawX));
-                    drawY = Math.min(0, Math.max(Math.round(cssH - mpu.imgH * mpuScale), drawY));
+                    drawY = mpu.anchorTop ? 0 : Math.min(0, Math.max(Math.round(cssH - mpu.imgH * mpuScale), drawY));
                 }
                 eng.mpuDrawX = drawX;
                 eng.mpuDrawY = drawY;
