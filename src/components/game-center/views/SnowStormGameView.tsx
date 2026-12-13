@@ -26,6 +26,7 @@ import room2Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm
 import room3Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_3.png';
 import room4Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_4.png';
 import room5Img from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_5.png';
+import roomArcticImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_arctic.png';
 import roomDragonTopImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_dragontop.png';
 import roomForbiddenImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_forbidden.png';
 import roomSkullFallsImg from '../../../assets/images/gamecenter/snowstorm/Room_snowstorm_skullfalls_hd.png';
@@ -79,7 +80,7 @@ type TileType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 |
 
 interface MpuConfig
 {
-    imageKey: 'mpuDragonTop' | 'mpuForbidden' | 'mpuSkullFalls';
+    imageKey: 'mpuArctic' | 'mpuDragonTop' | 'mpuForbidden' | 'mpuSkullFalls';
     imgW: number;
     imgH: number;
     originX: number;
@@ -320,24 +321,49 @@ const ARENAS: ArenaDef[] = [
         id: 1,
         name: 'Isla Ártica',
         theme: 'arctic',
-        preview: room2Img,
+        preview: roomArcticImg,
+        mpu: {
+            imageKey: 'mpuArctic',
+            imgW: 1800,
+            imgH: 1100,
+            originX: 888.3,
+            originY: 341.2,
+            tileW: 57.6,
+            tileH: 28.8,
+            viewX: 260,
+            viewY: 140,
+            viewW: 1280,
+            viewH: 740,
+            bgTop: '#dff4ff',
+            bgBottom: '#ffffff',
+            avatarScale: 57.6 / 54,
+            drawObstacles: true,
+            coverScreen: true
+        },
+        blueSpawns: [
+            { x: 2.5, y: 1.5 }, { x: 3.5, y: 1.5 }, { x: 4.5, y: 1.5 }, { x: 5.5, y: 1.5 }, { x: 6.5, y: 1.5 }
+        ],
+        redSpawns: [
+            { x: 13.5, y: 11.5 }, { x: 12.5, y: 12.5 }, { x: 13.5, y: 12.5 }, { x: 11.5, y: 12.5 }, { x: 12.5, y: 11.5 }
+        ],
         grid: parseMap([
-            '....T.....T.....',
-            '.B...T....T...T.',
-            '.BBBB..FFFF.....',
-            '.B..........T...',
-            '.....T........F.',
-            '.....~~==~~...F.',
-            '.T...~....~...F.',
-            '.....=..M.=.....',
-            '.....=....=.....',
-            '.....~....~.BBB.',
-            '.IF..~~==~~.B...',
-            '.IF..T......B.T.',
-            '.IF.........B...',
-            '.IF.....BBBB....',
-            '..T...........T.',
-            '................'
+            '#..T........######',
+            '.............#####',
+            '..FFFFF.......####',
+            '..T..........T.###',
+            'BB..............##',
+            '.....~~=~~~~...BB#',
+            '.....~~...~~...B..',
+            '.....~~.M.==...B..',
+            'T....==...~~......',
+            '.....~~~~=~~......',
+            '.....~~~~=~~......',
+            '#.................',
+            '##.T..............',
+            '###...............',
+            '####...FT.....BBI#',
+            '#####..F........##',
+            '######.F.......###'
         ])
     },
     {
@@ -907,6 +933,7 @@ export const SnowStormGameView: FC = () =>
         dragonSilver?: HTMLImageElement;
         icefall?: HTMLImageElement;
         snowrock?: HTMLImageElement;
+        mpuArctic?: HTMLImageElement;
         mpuDragonTop?: HTMLImageElement;
         mpuForbidden?: HTMLImageElement;
         mpuSkullFalls?: HTMLImageElement;
@@ -991,6 +1018,7 @@ export const SnowStormGameView: FC = () =>
         load(dragonSilverImg, 'dragonSilver');
         load(icefallImg, 'icefall');
         load(snowrockImg, 'snowrock');
+        load(roomArcticImg, 'mpuArctic');
         load(roomDragonTopImg, 'mpuDragonTop');
         load(roomForbiddenImg, 'mpuForbidden');
         load(roomSkullFallsImg, 'mpuSkullFalls');
@@ -2513,7 +2541,7 @@ export const SnowStormGameView: FC = () =>
                                         : (spritesRef.current.snstBlock1 || spritesRef.current.iceCube);
                                     if (blk && blk.complete && blk.naturalWidth > 0)
                                     {
-                                        const w = (useCrystal ? 34 : 54) * sc;
+                                        const w = (useCrystal ? 34 : (mpu?.imageKey === 'mpuArctic' ? 40 : 54)) * sc;
                                         const h = (blk.naturalHeight / blk.naturalWidth) * w;
                                         ctx.imageSmoothingEnabled = false;
                                         ctx.drawImage(blk, p.sx - w / 2, p.sy - h + (useCrystal ? 10 : 13) * sc, w, h);
@@ -2551,10 +2579,12 @@ export const SnowStormGameView: FC = () =>
                                     const blk = spritesRef.current.snstBlock1 || spritesRef.current.iceCube;
                                     if (blk && blk.complete && blk.naturalWidth > 0)
                                     {
-                                        const w = 54 * sc;
+                                        const w = (mpu?.imageKey === 'mpuArctic' ? 40 : 54) * sc;
                                         const h = (blk.naturalHeight / blk.naturalWidth) * w;
+                                        const stackOff = (mpu?.imageKey === 'mpuArctic' ? 7 : 10) * sc;
+                                        ctx.imageSmoothingEnabled = false;
                                         ctx.drawImage(blk, p.sx - w / 2, p.sy - h + 13 * sc, w, h);
-                                        ctx.drawImage(blk, p.sx - w / 2, p.sy - h - 10 * sc, w, h);
+                                        ctx.drawImage(blk, p.sx - w / 2, p.sy - h - stackOff, w, h);
                                     }
                                 }
                             });
