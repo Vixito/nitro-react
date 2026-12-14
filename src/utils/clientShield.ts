@@ -55,7 +55,8 @@ export function initClientShield(): void
         // ignore
     }
 
-    // 3. Block context menu ("Inspeccionar" / "Ver código fuente") outside text inputs
+    // 3. Block browser context menu ("Inspeccionar" / "Ver código fuente") outside text inputs
+    //    without stopping propagation so in-game canvas right-click handlers still fire
     document.addEventListener('contextmenu', (e: MouseEvent) =>
     {
         const target = e.target as HTMLElement | null;
@@ -64,7 +65,6 @@ export function initClientShield(): void
             return;
         }
         e.preventDefault();
-        e.stopPropagation();
     }, true);
 
     // 4. Block DevTools & View-Source keyboard shortcuts (Win/Linux & macOS)

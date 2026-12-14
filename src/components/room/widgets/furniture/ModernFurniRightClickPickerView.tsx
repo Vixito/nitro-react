@@ -184,11 +184,11 @@ export const ModernFurniRightClickPickerView: FC<{}> = () =>
 
             const seen = new Set<string>();
             const hits: PickedFurniItem[] = [];
-            const activeCount = Number(rc._activeSpriteCount || 0);
+            const activeCount = Number(rc._activeSpriteCount ?? rc._spriteCount ?? rc._display?.children?.length ?? 0);
 
             for(let spriteId = activeCount - 1; spriteId >= 0; spriteId--)
             {
-                const extSprite = rc.getExtendedSprite?.(spriteId);
+                const extSprite = rc.getExtendedSprite?.(spriteId) || rc._display?.getChildAt?.(spriteId);
                 if(!extSprite) continue;
 
                 const pt = new NitroPoint(cx - extSprite.x, cy - extSprite.y);
