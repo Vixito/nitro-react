@@ -6519,6 +6519,23 @@ body[data-era="flash2012"] {
         }
     }
 
+    .habbten-infostand-editor {
+        .infostand-row-owned {
+            font-family: 'Volter2012', 'Volter', monospace, sans-serif !important;
+            font-size: 9px !important;
+            font-weight: 700 !important;
+            line-height: 12px !important;
+            -webkit-font-smoothing: none !important;
+            -moz-osx-font-smoothing: unset !important;
+            text-rendering: geometricPrecision !important;
+            color: #1f2d38 !important;
+            background: #dce5ec !important;
+            border: 1px solid #7f97a8 !important;
+            border-radius: 2px !important;
+            padding: 2px 6px !important;
+        }
+    }
+
     .nitro-infostand-container .button-container {
         gap: 4px !important;
 

@@ -383,8 +383,10 @@ export const HabbtenWrappedView: FC<{}> = () =>
 
     return (
         <>
-            <div className="habbten-wrapped-launcher" role="button" tabIndex={ 0 } onClick={ openWrapped }>
-                <div className="wrapped-year-pill">{ data.shortYear }</div>
+            <div className="nitro-notification-bubble habbten-wrapped-launcher" role="button" tabIndex={ 0 } onClick={ openWrapped }>
+                <div className="bubble-image-container wrapped-year-box">
+                    <span className="wrapped-year-num">{ data.shortYear }</span>
+                </div>
                 <div className="wrapped-launcher-copy">
                     <div className="wrapped-launcher-title">Tu Habbten Wrapped { data.year }</div>
                     <div className="wrapped-launcher-sub">

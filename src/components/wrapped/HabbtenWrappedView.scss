@@ -1,41 +1,46 @@
 .habbten-wrapped-launcher {
     position: relative;
-    pointer-events: auto;
+    pointer-events: auto !important;
     align-self: flex-end;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     width: 100%;
     max-width: 245px;
-    padding: 7px 10px 7px 8px;
-    border-radius: 6px;
-    background: rgba(24, 24, 22, 0.92);
-    border: 1px solid #000000;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 4px 12px rgba(0, 0, 0, 0.42);
-    color: #ffffff;
-    font-family: inherit;
+    padding: 6px 10px 6px 7px;
     cursor: pointer;
     user-select: none;
-    transition: transform 140ms ease, background-color 140ms ease;
+    animation: none !important;
+    background-color: rgba(28, 28, 32, 0.94);
+    border: 1px solid #5b5a57;
+    border-radius: 5px;
+    color: #ffffff;
 
     &:hover {
-        background: rgba(36, 36, 33, 0.96);
-        transform: translateY(-1px);
+        filter: brightness(1.08);
     }
 
-    .wrapped-year-pill {
-        width: 34px;
-        height: 34px;
-        border-radius: 5px;
-        background: linear-gradient(135deg, #27372a 0%, #19241b 100%);
-        border: 1px solid rgba(197, 248, 62, 0.4);
-        color: #c5f83e;
-        font-size: 15px;
-        font-weight: 800;
+    .wrapped-year-box {
+        width: 36px !important;
+        height: 36px !important;
+        min-width: 36px !important;
+        margin-right: 0 !important;
+        border-radius: 3px;
+        background: #1b221d;
+        border: 1px solid #3c4d3f;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
+    }
+
+    .wrapped-year-num {
+        color: #c5f83e !important;
+        font-size: 16px !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+        text-shadow: 0 1px 0 #000000 !important;
     }
 
     .wrapped-launcher-copy {
@@ -48,57 +53,93 @@
     .wrapped-launcher-title {
         font-size: 12px;
         font-weight: 700;
-        color: #f4f6fb;
+        color: #f3f2ee;
     }
 
     .wrapped-launcher-sub {
-        font-size: 11px;
-        color: #b4bccd;
+        font-size: 10.5px;
+        font-weight: 400 !important;
+        color: #b4bccd !important;
         margin-top: 1px;
     }
 }
 
 body[data-era="flash2012"] .habbten-wrapped-launcher {
-    background: #2b2926;
-    border: 1px solid #000000;
-    box-shadow: inset 0 0 0 1px #4c4944, 0 3px 10px rgba(0, 0, 0, 0.45);
-    font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
+    max-width: 240px !important;
+    padding: 6px 9px 6px 7px !important;
+
+    .wrapped-year-box {
+        background: #1f1e1b !important;
+        border: 1px solid #000000 !important;
+        box-shadow: inset 0 0 0 1px #44403b !important;
+        border-radius: 3px !important;
+    }
+
+    .wrapped-year-num {
+        font-family: 'Volter2012', 'Volter', monospace !important;
+        font-size: 10px !important;
+        font-weight: 700 !important;
+        color: #c5f83e !important;
+        -webkit-font-smoothing: none !important;
+        text-rendering: geometricPrecision !important;
+    }
 
     .wrapped-launcher-title {
-        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
-        font-size: 11.5px;
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        color: #f3f2ee !important;
     }
 
     .wrapped-launcher-sub {
-        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
-        font-size: 10.5px;
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+        font-size: 10px !important;
+        font-weight: 400 !important;
+        color: #c0bdb6 !important;
     }
 }
 
 body[data-era="shockwave2006"] .habbten-wrapped-launcher {
-    background: #3d3b38;
-    border: 1px solid #000000;
-    border-radius: 4px;
-    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45), inset 0 0 0 1px #63605b;
-    font-family: 'Volter (Goldfish)', 'Volter', monospace;
+    min-width: 220px !important;
+    max-width: 260px !important;
+    padding: 6px 9px 6px 7px !important;
+    align-items: center !important;
 
-    .wrapped-year-pill {
-        font-family: 'Volter (Goldfish)', 'Volter', monospace;
-        font-size: 11px;
-        -webkit-font-smoothing: none;
+    .wrapped-year-box {
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
+        background: #5b90a4 !important;
+        border: 1px solid #000000 !important;
+        border-radius: 2px !important;
+        box-shadow: inset 0 1px 0 #8cc0d4 !important;
+    }
+
+    .wrapped-year-num {
+        font-family: 'Volter (Goldfish)', 'Volter', monospace !important;
+        font-size: 9px !important;
+        font-weight: 700 !important;
+        color: #ffffff !important;
+        text-shadow: 0 1px 0 #1f4859 !important;
+        -webkit-font-smoothing: none !important;
     }
 
     .wrapped-launcher-title {
-        font-family: 'Volter (Goldfish)', 'Volter', monospace;
-        font-size: 9px;
-        font-weight: 700;
-        -webkit-font-smoothing: none;
+        font-family: 'Volter (Goldfish)', 'Volter', monospace !important;
+        font-size: 9px !important;
+        font-weight: 700 !important;
+        color: #000000 !important;
+        text-shadow: none !important;
+        -webkit-font-smoothing: none !important;
     }
 
     .wrapped-launcher-sub {
-        font-family: 'Volter (Goldfish)', 'Volter', monospace;
-        font-size: 9px;
-        -webkit-font-smoothing: none;
+        font-family: 'Volter (Goldfish)', 'Volter', monospace !important;
+        font-size: 9px !important;
+        font-weight: 400 !important;
+        color: #444444 !important;
+        text-shadow: none !important;
+        -webkit-font-smoothing: none !important;
     }
 }
 
