@@ -36,6 +36,7 @@ export const ModernFurniRightClickPickerView: FC<{}> = () =>
         roomId: number;
         objectId: number;
         category: number;
+        viz: any;
         savedFilters: Array<{ sprite: any; filters: any }>;
     } | null>(null);
     const cyanFilterRef = useRef<AdjustmentFilter | null>(null);
@@ -52,13 +53,23 @@ export const ModernFurniRightClickPickerView: FC<{}> = () =>
                 if(entry.sprite)
                 {
                     entry.sprite.filters = entry.filters;
-                    entry.sprite.updateCounter = (entry.sprite.updateCounter || 0) + 1;
                 }
             }
             catch
             {
                 // Ignore disposed sprites
             }
+        }
+        try
+        {
+            if(active.viz)
+            {
+                active.viz.updateSpriteCounter = (active.viz.updateSpriteCounter || 0) + 1;
+            }
+        }
+        catch
+        {
+            // Ignore disposed visualization
         }
         highlightedRef.current = null;
     }, []);
@@ -84,7 +95,6 @@ export const ModernFurniRightClickPickerView: FC<{}> = () =>
 
             if(!cyanFilterRef.current)
             {
-                // Luminous cyan-mint Habbo Modern highlight matching official client selection glow
                 cyanFilterRef.current = new AdjustmentFilter({
                     red: 0.42,
                     green: 1.52,
@@ -101,17 +111,17 @@ export const ModernFurniRightClickPickerView: FC<{}> = () =>
             for(let i = 0; i < viz.spriteCount; i++)
             {
                 const sp: any = viz.getSprite(i);
-                if(!sp || !sp.visible) continue;
+                if(!sp) continue;
                 // Skip shadow layers so only the furni body glows cyan
                 if(sp.tag === 'sd' || (typeof sp.libraryAssetName === 'string' && sp.libraryAssetName.includes('_sd_'))) continue;
 
-                const prev = Array.isArray(sp.filters) ? [ ...sp.filters ] : (sp.filters || []);
+                const prev = Array.isArray(sp.filters) ? [ ...sp.filters ] : (sp.filters ? [ ...sp.filters ] : []);
                 savedFilters.push({ sprite: sp, filters: prev });
                 sp.filters = [ ...prev, filter ];
-                sp.updateCounter = (sp.updateCounter || 0) + 1;
             }
 
-            highlightedRef.current = { roomId, objectId, category, savedFilters };
+            (viz as any).updateSpriteCounter = ((viz as any).updateSpriteCounter || 0) + 1;
+            highlightedRef.current = { roomId, objectId, category, viz, savedFilters };
         }
         catch
         {
@@ -282,8 +292,6 @@ export const ModernFurniRightClickPickerView: FC<{}> = () =>
 
     if(!menu || !isModernClassic) return null;
 
-    const hoveredItem = menu.items[hoveredIndex] || menu.items[0];
-
     return (
         <div
             ref={ menuRef }
@@ -307,11 +315,6 @@ export const ModernFurniRightClickPickerView: FC<{}> = () =>
                     </button>
                 )) }
             </div>
-            { hoveredItem && (
-                <div className="modern-furni-rc-tooltip">
-                    { hoveredItem.name }
-                </div>
-            ) }
         </div>
     );
 };
