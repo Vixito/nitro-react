@@ -5190,6 +5190,12 @@ body[data-era="shockwave2006"] {
         .layout-notification-alert {
             animation: habboOriginsBubbleSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both !important;
         }
+
+        .nitro-notification-bubble.is-bubble-exiting {
+            animation: notificationBubbleExitUp 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+            pointer-events: none !important;
+            overflow: hidden !important;
+        }
     }
 
     @keyframes habboOriginsBubbleSlideUp {
@@ -5208,6 +5214,12 @@ body[data-era="shockwave2006"] {
 
     .nitro-notification-bubble {
         animation: habboOriginsBubbleSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+
+        &.is-bubble-exiting {
+            animation: notificationBubbleExitUp 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+            pointer-events: none !important;
+            overflow: hidden !important;
+        }
         position: relative !important;
         background-color: #ffffff !important;
         border: 1px solid #000000 !important;

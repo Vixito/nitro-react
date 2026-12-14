@@ -399,7 +399,6 @@ export const HabbtenWrappedView: FC<{}> = () =>
                         { data.isPreview ? 'Vista previa Staff' : (hasViewed ? '¡Ya está aquí! Vuelve a verlo' : '¡Ya está aquí! Pulsa para verlo') }
                     </div>
                 </div>
-                <div className="wrapped-bubble-dot" />
             </div>
             { modalPortal }
         </>

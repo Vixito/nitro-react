@@ -6669,19 +6669,21 @@ body[data-era="flash2012"] {
             font-size: 13px !important;
         }
 
-        .content-area > div:first-child .text,
+        .content-area > div:first-child > div:first-child > div:first-child,
         .infostand-name,
+        .infostand-user-header .infostand-name,
         .infostand-score,
         .fw-bold,
         b,
         strong {
-            font-weight: 700 !important;
-        }
-
-        .infostand-user-header .infostand-name {
+            font-family: 'Volter Bold', 'Volter2012', 'Goldfish', monospace, sans-serif !important;
             font-size: 9px !important;
             font-weight: 700 !important;
             line-height: 13px !important;
+            -webkit-font-smoothing: none !important;
+            -moz-osx-font-smoothing: none !important;
+            font-smooth: never !important;
+            text-rendering: geometricPrecision !important;
         }
 
         .infostand-user-header + hr {
@@ -6918,14 +6920,14 @@ body[data-era="flash2012"] {
             }
         }
 
-        // Bloques oscuros hundidos secundarios (sin pisar .motto-row gris 2012)
+        // Bloques de motto de bot y secundarios (estilo plano gris #656565 con borde negro 2012)
         .bg-light-dark:not(:has(.pet-stats)) {
-            background-color: #1c1b18 !important;
-            border: 1px solid #4a4740 !important;
-            border-radius: 3px !important;
-            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.65) !important;
-            padding: 2px 6px !important;
-            min-height: 22px !important;
+            background-color: #656565 !important;
+            border: 1px solid #000000 !important;
+            border-radius: 5px !important;
+            box-shadow: none !important;
+            padding: 3px 6px !important;
+            min-height: 24px !important;
         }
 
         // Barras de progreso de mascotas (Felicidad, Experiencia, Energía) auténticas 2012
@@ -6975,12 +6977,16 @@ body[data-era="flash2012"] {
                 pointer-events: none !important;
 
                 * {
-                    font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-                    font-size: 10px !important;
+                    font-family: 'Volter Bold', 'Volter2012', 'Goldfish', monospace, sans-serif !important;
+                    font-size: 9px !important;
                     font-weight: 700 !important;
                     color: #ffffff !important;
                     text-shadow: 1px 1px 0 #000000, -1px -1px 0 #000000, 1px -1px 0 #000000, -1px 1px 0 #000000 !important;
-                    line-height: 15px !important;
+                    line-height: 13px !important;
+                    -webkit-font-smoothing: none !important;
+                    -moz-osx-font-smoothing: none !important;
+                    font-smooth: never !important;
+                    text-rendering: geometricPrecision !important;
                 }
             }
         }
@@ -6992,13 +6998,18 @@ body[data-era="flash2012"] {
             background: transparent !important;
             border: none !important;
             box-shadow: none !important;
-            color: #f3f2ee !important;
-            -webkit-text-fill-color: #f3f2ee !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
             caret-color: #ffffff !important;
-            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-            font-size: 11px !important;
-            line-height: 1.25 !important;
+            font-family: 'Volter2012', 'Volter', 'Goldfish', monospace, sans-serif !important;
+            font-size: 9px !important;
+            font-weight: 400 !important;
+            line-height: 13px !important;
             outline: none !important;
+            -webkit-font-smoothing: none !important;
+            -moz-osx-font-smoothing: none !important;
+            font-smooth: never !important;
+            text-rendering: geometricPrecision !important;
         }
 
         .motto-input {

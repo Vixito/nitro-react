@@ -1,6 +1,5 @@
-import { FC, useEffect, useMemo, useState } from 'react';
+import { FC, MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Flex, FlexProps } from '..';
-import { TransitionAnimation, TransitionAnimationTypes } from '../transitions';
 
 export interface LayoutNotificationBubbleViewProps extends FlexProps
 {
@@ -9,25 +8,49 @@ export interface LayoutNotificationBubbleViewProps extends FlexProps
     onClose: () => void;
 }
 
+const EXIT_ANIMATION_MS = 380;
+
 export const LayoutNotificationBubbleView: FC<LayoutNotificationBubbleViewProps> = props =>
 {
-    const { fadesOut = true, timeoutMs = 8000, onClose = null, overflow = 'hidden', classNames = [], ...rest } = props;
-    const [ isVisible, setIsVisible ] = useState(false);
+    const { fadesOut = true, timeoutMs = 8000, onClose = null, onClick = null, overflow = 'hidden', classNames = [], ...rest } = props;
+    const [ isExiting, setIsExiting ] = useState(false);
+    const closingRef = useRef(false);
+    const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const triggerClose = useCallback(() =>
+    {
+        if(closingRef.current) return;
+        closingRef.current = true;
+        setIsExiting(true);
+
+        exitTimerRef.current = setTimeout(() =>
+        {
+            if(onClose) onClose();
+        }, EXIT_ANIMATION_MS);
+    }, [ onClose ]);
+
+    const handleClick = useCallback((event: MouseEvent<HTMLDivElement>) =>
+    {
+        if(onClick) onClick(event);
+        triggerClose();
+    }, [ onClick, triggerClose ]);
 
     const getClassNames = useMemo(() =>
     {
         const newClassNames: string[] = [ 'nitro-notification-bubble', 'rounded' ];
 
+        if(isExiting) newClassNames.push('is-bubble-exiting');
         if(classNames.length) newClassNames.push(...classNames);
 
         return newClassNames;
-    }, [ classNames ]);
+    }, [ classNames, isExiting ]);
 
     useEffect(() =>
     {
-        setIsVisible(true);
-
-        return () => setIsVisible(false);
+        return () =>
+        {
+            if(exitTimerRef.current) clearTimeout(exitTimerRef.current);
+        };
     }, []);
 
     useEffect(() =>
@@ -36,17 +59,13 @@ export const LayoutNotificationBubbleView: FC<LayoutNotificationBubbleViewProps>
 
         const timeout = setTimeout(() =>
         {
-            setIsVisible(false);
-
-            setTimeout(() => onClose(), 300);
+            triggerClose();
         }, timeoutMs);
 
         return () => clearTimeout(timeout);
-    }, [ fadesOut, timeoutMs, onClose ]);
+    }, [ fadesOut, timeoutMs, triggerClose ]);
 
     return (
-        <TransitionAnimation type={ TransitionAnimationTypes.FADE_IN } inProp={ isVisible } timeout={ 300 }>
-            <Flex overflow={ overflow } classNames={ getClassNames } onClick={ onClose } { ...rest } />
-        </TransitionAnimation>
+        <Flex overflow={ overflow } classNames={ getClassNames } onClick={ handleClick } { ...rest } />
     );
 }
