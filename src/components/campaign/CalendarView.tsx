@@ -10,9 +10,7 @@ import calMysteryImg from '../../assets/images/campaign/cal_mystery_circle.png';
 import calBgChristmasImg from '../../assets/images/campaign/cal_bg_christmas.png';
 import calStarburstImg from '../../assets/images/campaign/cal_starburst.png';
 import calOpenedBoxImg from '../../assets/images/campaign/cal_opened_box.png';
-import calLockedBadgeImg from '../../assets/images/campaign/cal_locked_badge.png';
-import calArrowLeftImg from '../../assets/images/campaign/cal_arrow_left.png';
-import calArrowRightImg from '../../assets/images/campaign/cal_arrow_right.png';
+import roomLockedIcon from '../../assets/images/navigator/icons/room_locked.png';
 
 export interface AdventCalendarDay
 {
@@ -128,7 +126,9 @@ export const CalendarView: FC<CalendarViewProps> = props =>
         return (
             <div className={ `advent-col-badge is-${ dayObj.state }` }>
                 <img src={ calMysteryImg } alt="Regalo cerrado" className="advent-mystery-img" />
-                <img src={ calLockedBadgeImg } alt="Bloqueado" className="advent-lock-overlay" />
+                <span className="advent-doorbell-lock">
+                    <img src={ roomLockedIcon } alt="Bloqueado" />
+                </span>
             </div>
         );
     };
@@ -216,7 +216,12 @@ export const CalendarView: FC<CalendarViewProps> = props =>
                         title="Días anteriores"
                         aria-label="Anterior"
                     >
-                        <img src={ calArrowLeftImg } alt="Anterior" />
+                        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                            <path d="M16.5 6.5L7.5 16L16.5 25.5" stroke="#111111" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M24.5 6.5L15.5 16L24.5 25.5" stroke="#111111" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M16.5 6.5L7.5 16L16.5 25.5" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M24.5 6.5L15.5 16L24.5 25.5" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
                     </button>
 
                     <div className="advent-panels-grid">
@@ -246,7 +251,12 @@ export const CalendarView: FC<CalendarViewProps> = props =>
                         title="Días siguientes"
                         aria-label="Siguiente"
                     >
-                        <img src={ calArrowRightImg } alt="Siguiente" />
+                        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                            <path d="M15.5 6.5L24.5 16L15.5 25.5" stroke="#111111" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M7.5 6.5L16.5 16L7.5 25.5" stroke="#111111" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M15.5 6.5L24.5 16L15.5 25.5" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M7.5 6.5L16.5 16L7.5 25.5" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
                     </button>
                 </div>
             </NitroCardContentView>

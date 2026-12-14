@@ -71,6 +71,32 @@
             flex-direction: column !important;
             overflow: hidden !important;
         }
+
+        .commands-rank-tabs {
+            .commands-rank-pill {
+                padding: 3px 10px;
+                border-radius: 12px;
+                border: 1px solid #cbd5e1;
+                background: #f1f5f9;
+                color: #1e293b;
+                font-size: 12px;
+                font-weight: 500;
+                cursor: pointer;
+                transition: background-color 100ms ease, border-color 100ms ease;
+
+                &:hover {
+                    background: #e2e8f0;
+                    border-color: #94a3b8;
+                }
+
+                &.is-active {
+                    background: #2563eb;
+                    border-color: #1d4ed8;
+                    color: #ffffff;
+                    font-weight: 700;
+                }
+            }
+        }
     }
 
     .notification-frank {

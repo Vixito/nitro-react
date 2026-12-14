@@ -7,6 +7,7 @@ import { NotificationCenterView } from '../notification-center/NotificationCente
 import { PurseView } from '../purse/PurseView';
 import { MysteryBoxExtensionView } from '../room/widgets/mysterybox/MysteryBoxExtensionView';
 import { RoomPromotesWidgetView } from '../room/widgets/room-promotes/RoomPromotesWidgetView';
+import { HabbtenWrappedView } from '../wrapped/HabbtenWrappedView';
 
 export const RightSideView: FC<{}> = props =>
 {
@@ -18,6 +19,7 @@ export const RightSideView: FC<{}> = props =>
                 <PurseView />
                 <GroupRoomInformationView />
                 <MysteryBoxExtensionView />
+                <HabbtenWrappedView />
                 <OfferView/>
                 <RoomPromotesWidgetView />
                 <NotificationCenterView />

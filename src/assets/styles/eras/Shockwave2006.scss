@@ -2719,10 +2719,70 @@ body[data-era="shockwave2006"] {
 
 
     // =========================================================================
+    // 4.4B CALENDARIO DE ADVIENTO / PREMIOS SHOCKWAVE 2006
+    // =========================================================================
+    .nitro-campaign-calendar {
+        width: 780px !important;
+        max-width: 96vw !important;
+        border-radius: 6px !important;
+        border: 1px solid #000000 !important;
+        box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45) !important;
+        background: #5b90a4 !important;
+        overflow: hidden !important;
+
+        .nitro-card-header {
+            height: 24px !important;
+            min-height: 24px !important;
+            background: #5b90a4 !important;
+            border-bottom: 1px solid #000000 !important;
+            padding: 0 6px !important;
+
+            .nitro-card-header-text {
+                font-family: 'Volter (Goldfish)', 'Volter', monospace !important;
+                font-size: 9px !important;
+                font-weight: 700 !important;
+                color: #ffffff !important;
+                -webkit-font-smoothing: none !important;
+            }
+        }
+
+        .content-area,
+        .nitro-card-content,
+        .advent-calendar-content {
+            padding: 0 !important;
+            margin: 0 !important;
+            background: #ffffff !important;
+            border: none !important;
+        }
+
+        .advent-top-banner {
+            padding: 10px 14px !important;
+
+            .advent-top-day {
+                font-family: 'Volter (Goldfish)', 'Volter', monospace !important;
+                font-size: 11px !important;
+                -webkit-font-smoothing: none !important;
+            }
+
+            .advent-top-sub,
+            .advent-top-counter {
+                font-family: 'Volter (Goldfish)', 'Volter', monospace !important;
+                font-size: 9px !important;
+                -webkit-font-smoothing: none !important;
+            }
+        }
+
+        .advent-panel-day-tag {
+            font-family: 'Volter (Goldfish)', 'Volter', monospace !important;
+            font-size: 9px !important;
+            -webkit-font-smoothing: none !important;
+        }
+    }
+
+    // =========================================================================
     // 4.4 AYUDA / SOPORTE (CFH & GUÍAS) SHOCKWAVE 2006
     // =========================================================================
     .nitro-help,
-    .nitro-campaign-calendar,
     .nitro-cfh-sanction-status,
     .nitro-guide-tool,
     .nitro-change-username {

@@ -4155,10 +4155,10 @@ body[data-era="flash2012"] {
                 display: inline-flex !important;
                 align-items: center !important;
                 justify-content: center !important;
-                background: linear-gradient(180deg, #f3f3f3 0%, #dcdcdc 100%) !important;
+                background: #e6e6e6 !important;
                 border: 1px solid #000000 !important;
-                border-radius: 4px !important;
-                box-shadow: inset 0 1px 0 #ffffff, 0 1px 0 rgba(0, 0, 0, 0.25) !important;
+                border-radius: 3px !important;
+                box-shadow: inset 0 0 0 1px #ffffff !important;
                 color: #000000 !important;
 
                 .fa-icon,
@@ -4168,22 +4168,22 @@ body[data-era="flash2012"] {
                 }
 
                 &:hover {
-                    background: linear-gradient(180deg, #ffffff 0%, #e6e6e6 100%) !important;
+                    background: #f4f4f4 !important;
                 }
 
                 &:active {
-                    background: linear-gradient(180deg, #d4d4d4 0%, #e5e5e5 100%) !important;
+                    background: #d6d6d6 !important;
                 }
             }
         }
 
-        .content-area .btn,
-        .nitro-card-content .btn {
-            background: linear-gradient(180deg, #f4f4f4 0%, #dcdcdc 100%) !important;
+        .content-area .btn:not(.btn-danger),
+        .nitro-card-content .btn:not(.btn-danger) {
+            background: #e6e6e6 !important;
             background-color: #e6e6e6 !important;
             border: 1px solid #000000 !important;
-            border-radius: 4px !important;
-            box-shadow: inset 0 1px 0 #ffffff, 0 1px 0 rgba(0, 0, 0, 0.28) !important;
+            border-radius: 3px !important;
+            box-shadow: inset 0 0 0 1px #ffffff !important;
             color: #000000 !important;
             font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
             font-size: 12px !important;
@@ -4191,16 +4191,39 @@ body[data-era="flash2012"] {
             text-shadow: none !important;
 
             &:hover:not(:disabled) {
-                background: linear-gradient(180deg, #ffffff 0%, #e7e7e7 100%) !important;
+                background: #f5f5f5 !important;
                 color: #000000 !important;
             }
 
             &:active:not(:disabled) {
-                background: linear-gradient(180deg, #d5d5d5 0%, #e4e4e4 100%) !important;
+                background: #d6d6d6 !important;
             }
 
             &:disabled {
                 opacity: 0.5 !important;
+            }
+        }
+
+        .content-area .btn.btn-danger,
+        .nitro-card-content .btn.btn-danger {
+            background: #cf2e2e !important;
+            background-color: #cf2e2e !important;
+            border: 1px solid #000000 !important;
+            border-radius: 3px !important;
+            box-shadow: inset 0 0 0 1px #ef7070 !important;
+            color: #ffffff !important;
+            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35) !important;
+
+            &:hover:not(:disabled) {
+                background: #e03b3b !important;
+                color: #ffffff !important;
+            }
+
+            &:active:not(:disabled) {
+                background: #b12222 !important;
             }
         }
 
@@ -6321,8 +6344,36 @@ body[data-era="flash2012"] {
     // =========================================================================
     // 8. INFOSTANDS EN SALA Y SCROLLBARS 2012
     // =========================================================================
+    .commands-alert .commands-rank-tabs {
+        .commands-rank-pill {
+            background: #e6eef3 !important;
+            border: 1px solid #7d9eb2 !important;
+            border-radius: 12px !important;
+            box-shadow: none !important;
+            color: #1c3a4d !important;
+            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+            font-size: 11px !important;
+            font-weight: 500 !important;
+            padding: 2px 9px !important;
+            line-height: 1.35 !important;
+            text-shadow: none !important;
+            cursor: pointer !important;
+
+            &:hover {
+                background: #d4e4ee !important;
+                border-color: #457b9d !important;
+            }
+
+            &.is-active {
+                background: #367897 !important;
+                border-color: #1e4d63 !important;
+                color: #ffffff !important;
+                font-weight: 700 !important;
+            }
+        }
+    }
+
     .nitro-context-menu:not(.name-only) {
-        position: relative !important;
         padding: 0 !important;
         min-width: 134px !important;
         background-color: #23211e !important;
@@ -6418,6 +6469,45 @@ body[data-era="flash2012"] {
 
             &:hover {
                 background-color: #5a5650 !important;
+            }
+        }
+    }
+
+    .nitro-infostand-container .button-container {
+        gap: 4px !important;
+
+        .btn,
+        button {
+            border-style: solid !important;
+            border-width: 3px !important;
+            border-color: transparent !important;
+            border-image-source: url('@/assets/images/eras/flash2012/skins/btn_infostand_dark.png') !important;
+            border-image-slice: 3 fill !important;
+            border-image-width: 3px !important;
+            border-image-repeat: stretch !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+            padding: 2px 7px !important;
+            min-height: 20px !important;
+            font-family: 'Volter2012', 'Volter', monospace, sans-serif !important;
+            font-size: 9px !important;
+            font-weight: 400 !important;
+            line-height: 12px !important;
+            color: #ffffff !important;
+            text-shadow: none !important;
+            -webkit-font-smoothing: none !important;
+            -moz-osx-font-smoothing: unset !important;
+            text-rendering: geometricPrecision !important;
+            image-rendering: pixelated !important;
+
+            &:hover:not(:disabled) {
+                filter: brightness(1.18) !important;
+            }
+
+            &:active:not(:disabled) {
+                filter: brightness(0.88) !important;
             }
         }
     }

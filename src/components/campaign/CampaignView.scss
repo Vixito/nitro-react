@@ -169,14 +169,27 @@
         filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
     }
 
-    .advent-lock-overlay {
+    .advent-doorbell-lock {
         position: absolute;
-        right: 4px;
-        bottom: 4px;
+        right: 3px;
+        bottom: 3px;
         width: 28px;
         height: 28px;
-        object-fit: contain;
-        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+        border-radius: 50%;
+        background: rgba(20, 24, 34, 0.88);
+        border: 1.5px solid #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+
+        img {
+            width: 15px;
+            height: 17px;
+            object-fit: contain;
+            image-rendering: pixelated;
+            display: block;
+        }
     }
 
     .advent-starburst-img {
@@ -189,11 +202,13 @@
     }
 
     .advent-opened-box-img {
-        position: relative;
+        position: absolute;
         z-index: 2;
-        width: 72px;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -44%);
+        width: 76px;
         height: auto;
-        margin-top: 10px;
         object-fit: contain;
         image-rendering: pixelated;
     }
@@ -201,20 +216,20 @@
     .advent-unlocked-prize {
         position: absolute;
         z-index: 3;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -62%);
+        inset: 0;
         display: flex;
         align-items: center;
         justify-content: center;
+        padding-bottom: 10px;
     }
 
     .advent-pixel-icon {
-        max-width: 34px;
-        max-height: 34px;
+        max-width: 36px;
+        max-height: 36px;
         object-fit: contain;
         image-rendering: pixelated;
         display: block;
+        margin: 0 auto;
     }
 
     .advent-edge-arrow {
@@ -231,14 +246,13 @@
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
         transition: transform 100ms ease, opacity 100ms ease;
 
-        img {
-            width: 24px;
-            height: 24px;
-            object-fit: contain;
-            image-rendering: pixelated;
+        svg {
+            display: block;
+            width: 28px;
+            height: 28px;
         }
 
         &.is-left {

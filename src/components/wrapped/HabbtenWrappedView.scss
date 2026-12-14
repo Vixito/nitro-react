@@ -1,36 +1,36 @@
 .habbten-wrapped-launcher {
-    position: fixed;
-    top: 122px;
-    right: 12px;
-    z-index: 410;
+    position: relative;
+    pointer-events: auto;
+    align-self: flex-end;
     display: flex;
     align-items: center;
     gap: 10px;
-    min-width: 196px;
-    padding: 7px 26px 7px 8px;
-    border-radius: 7px;
-    background: rgba(20, 22, 34, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    width: 100%;
+    max-width: 245px;
+    padding: 7px 10px 7px 8px;
+    border-radius: 6px;
+    background: rgba(24, 24, 22, 0.92);
+    border: 1px solid #000000;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 4px 12px rgba(0, 0, 0, 0.42);
     color: #ffffff;
-    font-family: 'Ubuntu', Verdana, sans-serif;
+    font-family: inherit;
     cursor: pointer;
     user-select: none;
-    transition: transform 120ms ease, background-color 120ms ease;
+    transition: transform 140ms ease, background-color 140ms ease;
 
     &:hover {
-        background: rgba(30, 33, 52, 0.96);
+        background: rgba(36, 36, 33, 0.96);
         transform: translateY(-1px);
     }
 
     .wrapped-year-pill {
         width: 34px;
         height: 34px;
-        border-radius: 6px;
+        border-radius: 5px;
         background: linear-gradient(135deg, #27372a 0%, #19241b 100%);
-        border: 1px solid rgba(197, 248, 62, 0.35);
+        border: 1px solid rgba(197, 248, 62, 0.4);
         color: #c5f83e;
-        font-size: 16px;
+        font-size: 15px;
         font-weight: 800;
         display: flex;
         align-items: center;
@@ -41,7 +41,8 @@
     .wrapped-launcher-copy {
         display: flex;
         flex-direction: column;
-        line-height: 1.2;
+        line-height: 1.25;
+        min-width: 0;
     }
 
     .wrapped-launcher-title {
@@ -51,30 +52,53 @@
     }
 
     .wrapped-launcher-sub {
-        font-size: 10.5px;
-        color: #9ba5bc;
-        margin-top: 2px;
+        font-size: 11px;
+        color: #b4bccd;
+        margin-top: 1px;
+    }
+}
+
+body[data-era="flash2012"] .habbten-wrapped-launcher {
+    background: #2b2926;
+    border: 1px solid #000000;
+    box-shadow: inset 0 0 0 1px #4c4944, 0 3px 10px rgba(0, 0, 0, 0.45);
+    font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
+
+    .wrapped-launcher-title {
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
+        font-size: 11.5px;
     }
 
-    .wrapped-launcher-dismiss {
-        position: absolute;
-        top: 5px;
-        right: 6px;
-        width: 16px;
-        height: 16px;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.5);
-        font-size: 10px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
+    .wrapped-launcher-sub {
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
+        font-size: 10.5px;
+    }
+}
 
-        &:hover {
-            color: #ffffff;
-        }
+body[data-era="shockwave2006"] .habbten-wrapped-launcher {
+    background: #3d3b38;
+    border: 1px solid #000000;
+    border-radius: 4px;
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45), inset 0 0 0 1px #63605b;
+    font-family: 'Volter (Goldfish)', 'Volter', monospace;
+
+    .wrapped-year-pill {
+        font-family: 'Volter (Goldfish)', 'Volter', monospace;
+        font-size: 11px;
+        -webkit-font-smoothing: none;
+    }
+
+    .wrapped-launcher-title {
+        font-family: 'Volter (Goldfish)', 'Volter', monospace;
+        font-size: 9px;
+        font-weight: 700;
+        -webkit-font-smoothing: none;
+    }
+
+    .wrapped-launcher-sub {
+        font-family: 'Volter (Goldfish)', 'Volter', monospace;
+        font-size: 9px;
+        -webkit-font-smoothing: none;
     }
 }
 
@@ -88,6 +112,7 @@
     align-items: center;
     justify-content: center;
     padding: 16px;
+    animation: wrappedBackdropIn 220ms ease-out;
 }
 
 .habbten-wrapped-story {
@@ -100,11 +125,12 @@
     overflow: hidden;
     box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
     color: #ffffff;
-    font-family: 'Ubuntu', 'Segoe UI', sans-serif;
+    font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
     user-select: none;
     cursor: pointer;
     display: flex;
     flex-direction: column;
+    transition: background 420ms cubic-bezier(0.22, 1, 0.36, 1), background-color 420ms cubic-bezier(0.22, 1, 0.36, 1);
 
     &.is-paused .wrapped-progress-fill.is-active {
         animation-play-state: paused;
@@ -114,6 +140,7 @@
         position: absolute;
         pointer-events: none;
         z-index: 1;
+        transition: background-color 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .shape-top-right {
@@ -122,6 +149,7 @@
         top: -54px;
         right: -46px;
         border-radius: 50%;
+        animation: wrappedBlobFloatA 7s ease-in-out infinite alternate;
     }
 
     .shape-mid-right {
@@ -130,6 +158,7 @@
         right: 26px;
         bottom: 132px;
         border-radius: 50%;
+        animation: wrappedBlobFloatB 5.5s ease-in-out infinite alternate;
     }
 
     .shape-bottom-left {
@@ -139,46 +168,51 @@
         bottom: -24px;
         border-radius: 26px;
         transform: rotate(16deg);
+        animation: wrappedBlobFloatC 8s ease-in-out infinite alternate;
     }
 
-    // Slide color palettes (including exact violet + lime from reference)
     &.theme-violet-lime {
         background: #782cf6;
         .wrapped-decor-shape { background: #c5f83e; }
     }
 
     &.theme-cobalt {
-        background: linear-gradient(160deg, #2563eb 0%, #1d4ed8 100%);
+        background: #2254e6;
         .wrapped-decor-shape { background: #38bdf8; }
     }
 
     &.theme-emerald-cyan {
-        background: linear-gradient(160deg, #059669 0%, #047857 100%);
+        background: #04825c;
         .wrapped-decor-shape { background: #fde047; }
     }
 
+    &.theme-pink-lime {
+        background: #e11d74;
+        .wrapped-decor-shape { background: #c5f83e; }
+    }
+
     &.theme-magenta-amber {
-        background: linear-gradient(160deg, #db2777 0%, #be185d 100%);
+        background: #b81d78;
         .wrapped-decor-shape { background: #fbbf24; }
     }
 
     &.theme-coral-gold {
-        background: linear-gradient(160deg, #ea580c 0%, #c2410c 100%);
+        background: #dd4e0c;
         .wrapped-decor-shape { background: #bef264; }
     }
 
     &.theme-indigo-mint {
-        background: linear-gradient(160deg, #3730a3 0%, #1e1b4b 100%);
+        background: #2f2894;
         .wrapped-decor-shape { background: #34d399; }
     }
 
     &.theme-obsidian-gold {
-        background: linear-gradient(160deg, #18181b 0%, #09090b 100%);
+        background: #141418;
         .wrapped-decor-shape { background: #facc15; }
     }
 
     &.theme-summary {
-        background: linear-gradient(155deg, #5b21b6 0%, #1e1b4b 100%);
+        background: #4d1d9f;
         .wrapped-decor-shape { background: #c5f83e; opacity: 0.9; }
     }
 
@@ -245,16 +279,23 @@
         flex-direction: column;
         justify-content: center;
         padding: 28px 26px 34px 26px;
-        animation: wrappedFadeSlide 220ms ease-out;
+
+        &.is-enter-next {
+            animation: wrappedSlideInNext 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        &.is-enter-prev {
+            animation: wrappedSlideInPrev 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
     }
 
     .wrapped-avatar-stage {
-        width: 96px;
         height: 112px;
         margin-bottom: 10px;
         display: flex;
         align-items: flex-end;
         justify-content: flex-start;
+        gap: 6px;
         filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.35));
     }
 
@@ -276,7 +317,7 @@
         margin-bottom: 10px;
 
         &.is-name {
-            font-size: 36px;
+            font-size: 34px;
             word-break: break-word;
         }
     }
@@ -292,12 +333,12 @@
     .wrapped-caption {
         font-size: 13.5px;
         line-height: 1.45;
-        color: rgba(255, 255, 255, 0.9);
-        max-width: 265px;
+        color: rgba(255, 255, 255, 0.92);
+        max-width: 268px;
     }
 
     .wrapped-summary-grid {
-        margin-top: 18px;
+        margin-top: 16px;
         display: grid;
         grid-template-columns: repeat(2, 1fr);
         gap: 8px;
@@ -308,21 +349,25 @@
         background: rgba(255, 255, 255, 0.14);
         border: 1px solid rgba(255, 255, 255, 0.2);
         border-radius: 10px;
-        padding: 10px 12px;
+        padding: 9px 12px;
         display: flex;
         flex-direction: column;
 
+        &.is-wide {
+            grid-column: 1 / -1;
+        }
+
         strong {
-            font-size: 20px;
+            font-size: 18px;
             font-weight: 800;
             color: #ffffff;
-            line-height: 1.1;
+            line-height: 1.15;
         }
 
         span {
             font-size: 11px;
-            color: rgba(255, 255, 255, 0.82);
-            margin-top: 3px;
+            color: rgba(255, 255, 255, 0.84);
+            margin-top: 2px;
         }
     }
 
@@ -330,7 +375,7 @@
         grid-column: 1 / -1;
         display: flex;
         gap: 8px;
-        margin-top: 6px;
+        margin-top: 4px;
     }
 
     .wrapped-action-btn {
@@ -364,18 +409,49 @@
     }
 }
 
+@keyframes wrappedBackdropIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
 @keyframes wrappedStoryProgress {
     from { width: 0%; }
     to { width: 100%; }
 }
 
-@keyframes wrappedFadeSlide {
+@keyframes wrappedSlideInNext {
     from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translate3d(38px, 0, 0) scale(0.97);
     }
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: translate3d(0, 0, 0) scale(1);
     }
+}
+
+@keyframes wrappedSlideInPrev {
+    from {
+        opacity: 0;
+        transform: translate3d(-38px, 0, 0) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes wrappedBlobFloatA {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(-10px, 12px) scale(1.06); }
+}
+
+@keyframes wrappedBlobFloatB {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(-8px, -10px) scale(1.12); }
+}
+
+@keyframes wrappedBlobFloatC {
+    from { transform: rotate(16deg) translate(0, 0); }
+    to { transform: rotate(22deg) translate(10px, -8px); }
 }

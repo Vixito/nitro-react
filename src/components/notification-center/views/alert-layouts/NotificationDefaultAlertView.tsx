@@ -180,12 +180,11 @@ export const NotificationDefaultAlertView: FC<NotificationDefaultAlertViewProps>
                                 ) }
                             </Flex>
                             { availableCategories.length > 1 && (
-                                <div className="d-flex flex-wrap gap-1" style={{ maxHeight: '75px', overflowY: 'auto' }}>
+                                <div className="d-flex flex-wrap gap-1 commands-rank-tabs" style={{ maxHeight: '75px', overflowY: 'auto' }}>
                                     <button 
                                         type="button"
                                         onClick={ () => handleCategoryClick('ALL') } 
-                                        className={`btn btn-sm px-2 py-1 rounded text-nowrap ${ activeCategory === 'ALL' ? 'btn-primary' : 'btn-outline-secondary' }`}
-                                        style={{ fontSize: '12.5px', fontWeight: activeCategory === 'ALL' ? 'bold' : 'normal' }}
+                                        className={ `commands-rank-pill text-nowrap ${ activeCategory === 'ALL' ? 'is-active' : '' }` }
                                     >
                                         Todas ({ availableCategories.length })
                                     </button>
@@ -194,8 +193,7 @@ export const NotificationDefaultAlertView: FC<NotificationDefaultAlertViewProps>
                                             key={ idx } 
                                             type="button"
                                             onClick={ () => handleCategoryClick(cat) } 
-                                            className={`btn btn-sm px-2 py-1 rounded text-nowrap ${ activeCategory === cat ? 'btn-primary' : 'btn-outline-secondary' }`}
-                                            style={{ fontSize: '12.5px', fontWeight: activeCategory === cat ? 'bold' : 'normal' }}
+                                            className={ `commands-rank-pill text-nowrap ${ activeCategory === cat ? 'is-active' : '' }` }
                                         >
                                             { cat }
                                         </button>

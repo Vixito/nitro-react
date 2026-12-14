@@ -1,7 +1,16 @@
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { FaRedo, FaTimes } from 'react-icons/fa';
 import { LayoutAvatarImageView } from '../../common';
 import './HabbtenWrappedView.scss';
+
+interface WrappedTopFriend
+{
+    username: string;
+    look: string;
+    messagesCount: number;
+    source: 'console' | 'friends';
+}
 
 interface WrappedStats
 {
@@ -19,6 +28,7 @@ interface WrappedStats
     furniOwned: number;
     achievementScore: number;
     archetype: string;
+    topFriend: WrappedTopFriend | null;
 }
 
 interface WrappedResponse
@@ -45,8 +55,8 @@ interface StorySlide
     metric?: string;
     subtitle: string;
     caption: string;
-    extra?: string;
-    showAvatar?: boolean;
+    avatarLook?: string;
+    secondAvatarLook?: string;
     isSummary?: boolean;
 }
 
@@ -56,9 +66,9 @@ export const HabbtenWrappedView: FC<{}> = () =>
 {
     const [ data, setData ] = useState<WrappedResponse | null>(null);
     const [ isOpen, setIsOpen ] = useState<boolean>(false);
-    const [ isBadgeHidden, setIsBadgeHidden ] = useState<boolean>(false);
     const [ hasViewed, setHasViewed ] = useState<boolean>(false);
     const [ slideIndex, setSlideIndex ] = useState<number>(0);
+    const [ slideDir, setSlideDir ] = useState<'next' | 'prev'>('next');
     const [ isPaused, setIsPaused ] = useState<boolean>(false);
     const [ progressKey, setProgressKey ] = useState<number>(0);
     const timerRef = useRef<number | null>(null);
@@ -85,15 +95,15 @@ export const HabbtenWrappedView: FC<{}> = () =>
         if(!data || !data.stats || !data.user) return [];
         const s = data.stats;
         const yr = data.year;
-        return [
+        const list: StorySlide[] = [
             {
                 id: 'intro',
                 themeClass: 'theme-cobalt',
                 kicker: `HABBTEN WRAPPED ${ yr }`,
                 metric: data.user.username,
                 subtitle: 'Tu año en el hotel, en historias.',
-                caption: 'Toca la pantalla para recorrer tus mejores momentos y logros de este año.',
-                showAvatar: true
+                caption: 'Toca a la derecha o izquierda para recorrer tus mejores momentos del año.',
+                avatarLook: data.user.look
             },
             {
                 id: 'badges',
@@ -110,7 +120,28 @@ export const HabbtenWrappedView: FC<{}> = () =>
                 metric: `${ s.onlineHours.toLocaleString('es-ES') } h`,
                 subtitle: 'horas conectadas',
                 caption: `Tu racha máxima fue de ${ s.maxStreak } ${ s.maxStreak === 1 ? 'día seguido' : 'días seguidos' }.`
-            },
+            }
+        ];
+
+        if(s.topFriend)
+        {
+            list.push({
+                id: 'best-friend',
+                themeClass: 'theme-pink-lime',
+                kicker: 'MEJOR CONEXIÓN EN CONSOLA',
+                metric: s.topFriend.username,
+                subtitle: s.topFriend.messagesCount > 0
+                    ? `${ s.topFriend.messagesCount.toLocaleString('es-ES') } mensajes juntos`
+                    : 'Tu amistad destacada del año',
+                caption: s.topFriend.messagesCount > 0
+                    ? `Fue la persona con la que más hablaste por consola durante ${ yr }.`
+                    : `Siempre presentes en tu lista de amigos durante ${ yr }.`,
+                avatarLook: data.user.look,
+                secondAvatarLook: s.topFriend.look
+            });
+        }
+
+        list.push(
             {
                 id: 'social',
                 themeClass: 'theme-magenta-amber',
@@ -153,15 +184,18 @@ export const HabbtenWrappedView: FC<{}> = () =>
                 kicker: `TU RESUMEN ${ yr }`,
                 subtitle: s.archetype,
                 caption: `¡Gracias por formar parte de Habbten durante ${ yr }!`,
-                showAvatar: true,
+                avatarLook: data.user.look,
                 isSummary: true
             }
-        ];
+        );
+
+        return list;
     }, [ data ]);
 
     const openWrapped = useCallback(() =>
     {
         if(!data) return;
+        setSlideDir('next');
         setSlideIndex(0);
         setProgressKey(k => k + 1);
         setIsOpen(true);
@@ -171,6 +205,7 @@ export const HabbtenWrappedView: FC<{}> = () =>
 
     const goNext = useCallback(() =>
     {
+        setSlideDir('next');
         setSlideIndex(prev =>
         {
             if(prev + 1 >= slides.length)
@@ -185,6 +220,7 @@ export const HabbtenWrappedView: FC<{}> = () =>
 
     const goPrev = useCallback(() =>
     {
+        setSlideDir('prev');
         setSlideIndex(prev =>
         {
             const next = Math.max(0, prev - 1);
@@ -202,6 +238,7 @@ export const HabbtenWrappedView: FC<{}> = () =>
         {
             if(slideIndex + 1 < slides.length)
             {
+                setSlideDir('next');
                 setSlideIndex(s => s + 1);
                 setProgressKey(k => k + 1);
             }
@@ -229,128 +266,133 @@ export const HabbtenWrappedView: FC<{}> = () =>
     if(!data || !data.canView || !data.stats) return null;
 
     const currentSlide = slides[slideIndex] || slides[0];
+    const modalPortal = (isOpen && currentSlide && typeof document !== 'undefined')
+        ? createPortal(
+            <div className="habbten-wrapped-backdrop" onClick={ () => setIsOpen(false) }>
+                <div
+                    className={ `habbten-wrapped-story ${ currentSlide.themeClass } ${ isPaused ? 'is-paused' : '' }` }
+                    onClick={ e =>
+                    {
+                        e.stopPropagation();
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const relX = (e.clientX - rect.left) / rect.width;
+                        if(relX < 0.32) goPrev();
+                        else goNext();
+                    } }
+                    onMouseDown={ () => setIsPaused(true) }
+                    onMouseUp={ () => setIsPaused(false) }
+                    onMouseLeave={ () => setIsPaused(false) }
+                >
+                    <div className="wrapped-decor-shape shape-top-right" />
+                    <div className="wrapped-decor-shape shape-mid-right" />
+                    <div className="wrapped-decor-shape shape-bottom-left" />
 
-    return (
-        <>
-            { !isBadgeHidden && !isOpen && (
-                <div className="habbten-wrapped-launcher" role="button" tabIndex={ 0 } onClick={ openWrapped }>
-                    <div className="wrapped-year-pill">{ data.shortYear }</div>
-                    <div className="wrapped-launcher-copy">
-                        <div className="wrapped-launcher-title">Tu Habbten Wrapped { data.year }</div>
-                        <div className="wrapped-launcher-sub">
-                            { data.isPreview ? 'Vista previa Staff' : (hasViewed ? 'Vuelve a verlo' : 'Descúbrelo ahora') }
-                        </div>
+                    <div className="wrapped-progress-bars">
+                        { slides.map((sl, idx) => (
+                            <div key={ sl.id } className="wrapped-progress-track">
+                                <div
+                                    key={ idx === slideIndex ? `${ sl.id }-${ progressKey }` : sl.id }
+                                    className={ `wrapped-progress-fill ${ idx < slideIndex ? 'is-done' : '' } ${ idx === slideIndex ? 'is-active' : '' }` }
+                                    style={ idx === slideIndex ? { animationDuration: `${ STORY_DURATION_MS }ms` } : undefined }
+                                />
+                            </div>
+                        )) }
                     </div>
+
                     <button
                         type="button"
-                        className="wrapped-launcher-dismiss"
-                        title="Ocultar por ahora"
-                        onClick={ e => { e.stopPropagation(); setIsBadgeHidden(true); } }
+                        className="wrapped-close-btn"
+                        aria-label="Cerrar"
+                        onClick={ e => { e.stopPropagation(); setIsOpen(false); } }
                     >
                         <FaTimes />
                     </button>
-                </div>
-            ) }
 
-            { isOpen && currentSlide && (
-                <div className="habbten-wrapped-backdrop" onClick={ () => setIsOpen(false) }>
                     <div
-                        className={ `habbten-wrapped-story ${ currentSlide.themeClass } ${ isPaused ? 'is-paused' : '' }` }
-                        onClick={ e =>
-                        {
-                            e.stopPropagation();
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            const relX = (e.clientX - rect.left) / rect.width;
-                            if(relX < 0.32) goPrev();
-                            else goNext();
-                        } }
-                        onMouseDown={ () => setIsPaused(true) }
-                        onMouseUp={ () => setIsPaused(false) }
-                        onMouseLeave={ () => setIsPaused(false) }
+                        key={ `${ currentSlide.id }-${ slideIndex }` }
+                        className={ `wrapped-story-body is-enter-${ slideDir }` }
                     >
-                        <div className="wrapped-decor-shape shape-top-right" />
-                        <div className="wrapped-decor-shape shape-mid-right" />
-                        <div className="wrapped-decor-shape shape-bottom-left" />
+                        { currentSlide.avatarLook && (
+                            <div className="wrapped-avatar-stage">
+                                <LayoutAvatarImageView figure={ currentSlide.avatarLook } direction={ 2 } />
+                                { currentSlide.secondAvatarLook && (
+                                    <LayoutAvatarImageView figure={ currentSlide.secondAvatarLook } direction={ 4 } />
+                                ) }
+                            </div>
+                        ) }
 
-                        <div className="wrapped-progress-bars">
-                            { slides.map((sl, idx) => (
-                                <div key={ sl.id } className="wrapped-progress-track">
-                                    <div
-                                        key={ idx === slideIndex ? `${ sl.id }-${ progressKey }` : sl.id }
-                                        className={ `wrapped-progress-fill ${ idx < slideIndex ? 'is-done' : '' } ${ idx === slideIndex ? 'is-active' : '' }` }
-                                        style={ idx === slideIndex ? { animationDuration: `${ STORY_DURATION_MS }ms` } : undefined }
-                                    />
+                        <div className="wrapped-kicker">{ currentSlide.kicker }</div>
+
+                        { currentSlide.metric && (
+                            <div className={ `wrapped-metric ${ (currentSlide.id === 'intro' || currentSlide.id === 'best-friend') ? 'is-name' : '' }` }>
+                                { currentSlide.metric }
+                            </div>
+                        ) }
+
+                        <div className="wrapped-subtitle">{ currentSlide.subtitle }</div>
+                        <div className="wrapped-caption">{ currentSlide.caption }</div>
+
+                        { currentSlide.isSummary && (
+                            <div className="wrapped-summary-grid" onClick={ e => e.stopPropagation() }>
+                                <div className="wrapped-summary-cell">
+                                    <strong>{ data.stats.badgesCount.toLocaleString('es-ES') }</strong>
+                                    <span>Placas</span>
                                 </div>
-                            )) }
-                        </div>
-
-                        <button
-                            type="button"
-                            className="wrapped-close-btn"
-                            aria-label="Cerrar"
-                            onClick={ e => { e.stopPropagation(); setIsOpen(false); } }
-                        >
-                            <FaTimes />
-                        </button>
-
-                        <div className="wrapped-story-body">
-                            { currentSlide.showAvatar && data.user?.look && (
-                                <div className="wrapped-avatar-stage">
-                                    <LayoutAvatarImageView figure={ data.user.look } direction={ 2 } />
+                                <div className="wrapped-summary-cell">
+                                    <strong>{ data.stats.onlineHours.toLocaleString('es-ES') } h</strong>
+                                    <span>Conectado</span>
                                 </div>
-                            ) }
-
-                            <div className="wrapped-kicker">{ currentSlide.kicker }</div>
-
-                            { currentSlide.metric && (
-                                <div className={ `wrapped-metric ${ currentSlide.id === 'intro' ? 'is-name' : '' }` }>
-                                    { currentSlide.metric }
+                                <div className="wrapped-summary-cell">
+                                    <strong>{ data.stats.messagesThisYear.toLocaleString('es-ES') }</strong>
+                                    <span>Mensajes</span>
                                 </div>
-                            ) }
-
-                            <div className="wrapped-subtitle">{ currentSlide.subtitle }</div>
-                            <div className="wrapped-caption">{ currentSlide.caption }</div>
-
-                            { currentSlide.isSummary && (
-                                <div className="wrapped-summary-grid" onClick={ e => e.stopPropagation() }>
-                                    <div className="wrapped-summary-cell">
-                                        <strong>{ data.stats.badgesCount.toLocaleString('es-ES') }</strong>
-                                        <span>Placas</span>
-                                    </div>
-                                    <div className="wrapped-summary-cell">
-                                        <strong>{ data.stats.onlineHours.toLocaleString('es-ES') } h</strong>
-                                        <span>Conectado</span>
-                                    </div>
-                                    <div className="wrapped-summary-cell">
-                                        <strong>{ data.stats.messagesThisYear.toLocaleString('es-ES') }</strong>
-                                        <span>Mensajes</span>
-                                    </div>
-                                    <div className="wrapped-summary-cell">
-                                        <strong>{ data.stats.achievementScore.toLocaleString('es-ES') }</strong>
-                                        <span>Logros</span>
-                                    </div>
-                                    <div className="wrapped-summary-actions">
-                                        <button
-                                            type="button"
-                                            className="wrapped-action-btn"
-                                            onClick={ () => { setSlideIndex(0); setProgressKey(k => k + 1); } }
-                                        >
-                                            <FaRedo /> Ver de nuevo
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="wrapped-action-btn is-primary"
-                                            onClick={ () => setIsOpen(false) }
-                                        >
-                                            Cerrar
-                                        </button>
-                                    </div>
+                                <div className="wrapped-summary-cell">
+                                    <strong>{ data.stats.achievementScore.toLocaleString('es-ES') }</strong>
+                                    <span>Logros</span>
                                 </div>
-                            ) }
-                        </div>
+                                { data.stats.topFriend && (
+                                    <div className="wrapped-summary-cell is-wide">
+                                        <strong>{ data.stats.topFriend.username }</strong>
+                                        <span>Mejor conexión en consola</span>
+                                    </div>
+                                ) }
+                                <div className="wrapped-summary-actions">
+                                    <button
+                                        type="button"
+                                        className="wrapped-action-btn"
+                                        onClick={ () => { setSlideDir('prev'); setSlideIndex(0); setProgressKey(k => k + 1); } }
+                                    >
+                                        <FaRedo /> Ver de nuevo
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="wrapped-action-btn is-primary"
+                                        onClick={ () => setIsOpen(false) }
+                                    >
+                                        Cerrar
+                                    </button>
+                                </div>
+                            </div>
+                        ) }
                     </div>
                 </div>
-            ) }
+            </div>,
+            document.body
+        )
+        : null;
+
+    return (
+        <>
+            <div className="habbten-wrapped-launcher" role="button" tabIndex={ 0 } onClick={ openWrapped }>
+                <div className="wrapped-year-pill">{ data.shortYear }</div>
+                <div className="wrapped-launcher-copy">
+                    <div className="wrapped-launcher-title">Tu Habbten Wrapped { data.year }</div>
+                    <div className="wrapped-launcher-sub">
+                        { data.isPreview ? 'Vista previa Staff' : (hasViewed ? 'Vuelve a verlo' : 'Descúbrelo ahora') }
+                    </div>
+                </div>
+            </div>
+            { modalPortal }
         </>
     );
 };
