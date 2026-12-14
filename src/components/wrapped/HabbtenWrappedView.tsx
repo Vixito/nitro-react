@@ -383,16 +383,23 @@ export const HabbtenWrappedView: FC<{}> = () =>
 
     return (
         <>
-            <div className="nitro-notification-bubble habbten-wrapped-launcher" role="button" tabIndex={ 0 } onClick={ openWrapped }>
-                <div className="bubble-image-container wrapped-year-box">
-                    <span className="wrapped-year-num">{ data.shortYear }</span>
+            <div
+                className="wrapped-bubble cursor-pointer"
+                role="button"
+                tabIndex={ 0 }
+                onClick={ openWrapped }
+                onKeyDown={ e => { if(e.key === 'Enter' || e.key === ' ') openWrapped(); } }
+            >
+                <div className="wrapped-bubble-icon">
+                    <span>{ data.shortYear }</span>
                 </div>
-                <div className="wrapped-launcher-copy">
-                    <div className="wrapped-launcher-title">Tu Habbten Wrapped { data.year }</div>
-                    <div className="wrapped-launcher-sub">
-                        { data.isPreview ? 'Vista previa Staff' : (hasViewed ? 'Vuelve a verlo' : 'Descúbrelo ahora') }
+                <div className="wrapped-bubble-copy">
+                    <div className="wrapped-bubble-title">Tu Habbten Wrapped { data.year }</div>
+                    <div className="wrapped-bubble-sub">
+                        { data.isPreview ? 'Vista previa Staff' : (hasViewed ? '¡Ya está aquí! Vuelve a verlo' : '¡Ya está aquí! Pulsa para verlo') }
                     </div>
                 </div>
+                <div className="wrapped-bubble-dot" />
             </div>
             { modalPortal }
         </>

@@ -2722,19 +2722,20 @@ body[data-era="shockwave2006"] {
     // 4.4B CALENDARIO DE ADVIENTO / PREMIOS SHOCKWAVE 2006
     // =========================================================================
     .nitro-campaign-calendar {
-        width: 780px !important;
-        max-width: 96vw !important;
+        width: 940px !important;
+        max-width: calc(100vw - 44px) !important;
         border-radius: 6px !important;
         border: 1px solid #000000 !important;
         box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45) !important;
         background: #5b90a4 !important;
-        overflow: hidden !important;
+        overflow: visible !important;
 
         .nitro-card-header {
             height: 24px !important;
             min-height: 24px !important;
             background: #5b90a4 !important;
             border-bottom: 1px solid #000000 !important;
+            border-radius: 5px 5px 0 0 !important;
             padding: 0 6px !important;
 
             .nitro-card-header-text {
@@ -2753,14 +2754,21 @@ body[data-era="shockwave2006"] {
             margin: 0 !important;
             background: #ffffff !important;
             border: none !important;
+            border-radius: 0 0 5px 5px !important;
+            overflow: visible !important;
+        }
+
+        .advent-panels-stage {
+            overflow: visible !important;
         }
 
         .advent-top-banner {
-            padding: 10px 14px !important;
+            padding: 12px 16px !important;
 
             .advent-top-day {
                 font-family: 'Volter (Goldfish)', 'Volter', monospace !important;
-                font-size: 11px !important;
+                font-size: 18px !important;
+                font-weight: 700 !important;
                 -webkit-font-smoothing: none !important;
             }
 
@@ -2775,14 +2783,16 @@ body[data-era="shockwave2006"] {
         .advent-panel-day-tag {
             font-family: 'Volter (Goldfish)', 'Volter', monospace !important;
             font-size: 9px !important;
+            font-weight: 700 !important;
             -webkit-font-smoothing: none !important;
         }
 
         .advent-panel-col {
+            height: 375px !important;
             border: 0 !important;
             border-radius: 0 !important;
             box-shadow: none !important;
-            background-color: #1a2117 !important;
+            background-color: #161412 !important;
             background-size: cover !important;
             background-position: center !important;
 

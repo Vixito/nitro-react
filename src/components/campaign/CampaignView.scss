@@ -1,7 +1,8 @@
 .nitro-campaign-calendar {
-    width: 820px;
-    max-width: calc(100vw - 24px);
+    width: 980px;
+    max-width: calc(100vw - 48px);
     height: auto;
+    overflow: visible !important;
 
     .advent-calendar-content {
         display: flex;
@@ -9,30 +10,30 @@
         gap: 0;
         padding: 0 !important;
         background: #ffffff;
-        overflow: hidden;
+        overflow: visible !important;
     }
 
     .advent-top-banner {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        padding: 12px 18px;
-        background: #14192a;
-        border-bottom: 3px solid #ffffff;
+        gap: 14px;
+        padding: 14px 20px;
+        background: #101424;
+        border-bottom: 4px solid #ffffff;
         color: #ffffff;
     }
 
     .advent-top-left {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 14px;
         min-width: 0;
     }
 
     .advent-top-icon {
-        width: 38px;
-        height: 41px;
+        width: 44px;
+        height: 48px;
         object-fit: contain;
         image-rendering: pixelated;
         flex-shrink: 0;
@@ -45,15 +46,18 @@
     }
 
     .advent-top-day {
-        font-size: 16px;
-        font-weight: 700;
+        font-family: 'Ubuntu Condensed', 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+        font-size: 22px;
+        font-weight: 400;
         color: #77aad9;
-        line-height: 1.2;
+        line-height: 1.12;
+        letter-spacing: 0.01em;
     }
 
     .advent-top-sub {
-        font-size: 11.5px;
-        color: #a6b3c7;
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
+        font-size: 12px;
+        color: #b5c3d6;
         margin-top: 2px;
         line-height: 1.25;
     }
@@ -70,8 +74,9 @@
         border-radius: 4px;
         background: rgba(255, 255, 255, 0.08);
         border: 1px solid rgba(255, 255, 255, 0.16);
-        font-size: 11.5px;
-        font-weight: 700;
+        font-family: 'Ubuntu Condensed', 'Ubuntu2012', 'Ubuntu', sans-serif;
+        font-size: 13px;
+        font-weight: 400;
         color: #d7e6f5;
     }
 
@@ -80,6 +85,7 @@
         width: 100%;
         background: #ffffff;
         padding: 4px;
+        overflow: visible !important;
     }
 
     .advent-panels-grid {
@@ -91,10 +97,10 @@
 
     .advent-panel-col {
         position: relative;
-        height: 310px;
+        height: 390px;
         padding: 0;
         border: 0;
-        background-color: #1a2117;
+        background-color: #161412;
         background-size: cover;
         background-position: center;
         cursor: pointer;
@@ -108,12 +114,18 @@
             content: '';
             position: absolute;
             inset: 0;
-            background: linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.08) 50%, rgba(0, 0, 0, 0.45) 100%);
+            background: rgba(0, 0, 0, 0.36);
             pointer-events: none;
+            transition: background 140ms ease;
         }
 
         &:hover {
-            filter: brightness(1.08);
+            filter: brightness(1.1);
+        }
+
+        &.is-unlocked::before,
+        &.is-selected::before {
+            background: rgba(0, 0, 0, 0.06);
         }
 
         &.is-selected {
@@ -121,27 +133,25 @@
         }
 
         &.is-expired {
-            filter: grayscale(0.55) brightness(0.72);
-        }
-
-        &.is-future {
-            filter: brightness(0.84);
+            filter: grayscale(0.45) brightness(0.72);
         }
     }
 
     .advent-panel-day-tag {
         position: absolute;
-        top: 8px;
+        top: 10px;
         left: 50%;
         transform: translateX(-50%);
         z-index: 3;
-        padding: 2px 8px;
+        padding: 2px 10px;
         border-radius: 10px;
-        background: rgba(12, 16, 28, 0.78);
+        background: rgba(10, 14, 24, 0.78);
         border: 1px solid rgba(255, 255, 255, 0.24);
         color: #ffffff;
-        font-size: 10.5px;
-        font-weight: 700;
+        font-family: 'Ubuntu Condensed', 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+        font-size: 13px;
+        font-weight: 400;
+        letter-spacing: 0.02em;
         white-space: nowrap;
         pointer-events: none;
     }
@@ -149,47 +159,24 @@
     .advent-col-badge {
         position: relative;
         z-index: 2;
-        width: 104px;
-        height: 104px;
+        width: 124px;
+        height: 124px;
         display: flex;
         align-items: center;
         justify-content: center;
         pointer-events: none;
 
         &.is-opened {
-            width: 126px;
-            height: 126px;
+            width: 152px;
+            height: 152px;
         }
     }
 
     .advent-mystery-img {
-        width: 96px;
-        height: 96px;
+        width: 118px;
+        height: 118px;
         object-fit: contain;
-        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
-    }
-
-    .advent-doorbell-lock {
-        position: absolute;
-        right: 3px;
-        bottom: 3px;
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        background: rgba(20, 24, 34, 0.88);
-        border: 1.5px solid #ffffff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
-
-        img {
-            width: 15px;
-            height: 17px;
-            object-fit: contain;
-            image-rendering: pixelated;
-            display: block;
-        }
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
     }
 
     .advent-starburst-img {
@@ -198,7 +185,7 @@
         width: 100%;
         height: 100%;
         object-fit: contain;
-        filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.4));
+        filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
     }
 
     .advent-opened-box-img {
@@ -207,7 +194,7 @@
         top: 50%;
         left: 50%;
         transform: translate(-50%, -44%);
-        width: 76px;
+        width: 92px;
         height: auto;
         object-fit: contain;
         image-rendering: pixelated;
@@ -220,12 +207,12 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding-bottom: 10px;
+        padding-bottom: 12px;
     }
 
     .advent-pixel-icon {
-        max-width: 36px;
-        max-height: 36px;
+        max-width: 44px;
+        max-height: 44px;
         object-fit: contain;
         image-rendering: pixelated;
         display: block;
@@ -236,9 +223,9 @@
         position: absolute;
         top: 50%;
         transform: translateY(-50%);
-        z-index: 6;
-        width: 34px;
-        height: 40px;
+        z-index: 12;
+        width: 42px;
+        height: 46px;
         padding: 0;
         border: 0;
         background: transparent;
@@ -246,21 +233,21 @@
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
-        transition: transform 100ms ease, opacity 100ms ease;
+        filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.7));
+        transition: transform 110ms ease, opacity 110ms ease;
 
         svg {
             display: block;
-            width: 28px;
-            height: 28px;
+            width: 38px;
+            height: 38px;
         }
 
         &.is-left {
-            left: 8px;
+            left: -14px;
         }
 
         &.is-right {
-            right: 8px;
+            right: -14px;
         }
 
         &:hover:not(.is-disabled) {

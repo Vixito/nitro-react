@@ -7,10 +7,9 @@ import iconBonusBagImg from '../../assets/images/eras/flash2012/streak/icon_bonu
 import iconDiamondHabboImg from '../../assets/images/eras/flash2012/streak/icon_diamond_habbo.png';
 import calIconImg from '../../assets/images/campaign/cal_icon_2012.png';
 import calMysteryImg from '../../assets/images/campaign/cal_mystery_circle.png';
-import calBgChristmasImg from '../../assets/images/campaign/cal_bg_christmas.png';
+import calBgPartyImg from '../../assets/images/campaign/cal_bg_party.png';
 import calStarburstImg from '../../assets/images/campaign/cal_starburst.png';
 import calOpenedBoxImg from '../../assets/images/campaign/cal_opened_box.png';
-import roomLockedIcon from '../../assets/images/navigator/icons/room_locked.png';
 
 export interface AdventCalendarDay
 {
@@ -126,9 +125,6 @@ export const CalendarView: FC<CalendarViewProps> = props =>
         return (
             <div className={ `advent-col-badge is-${ dayObj.state }` }>
                 <img src={ calMysteryImg } alt="Regalo cerrado" className="advent-mystery-img" />
-                <span className="advent-doorbell-lock">
-                    <img src={ roomLockedIcon } alt="Bloqueado" />
-                </span>
             </div>
         );
     };
@@ -178,9 +174,9 @@ export const CalendarView: FC<CalendarViewProps> = props =>
     const isOpening = openingDay === selected.day;
 
     return (
-        <NitroCardView uniqueKey="campaign-calendar" className="nitro-campaign-calendar no-resize" theme="primary-slim">
+        <NitroCardView uniqueKey="campaign-calendar" className="nitro-campaign-calendar no-resize" theme="primary-slim" overflow="visible">
             <NitroCardHeaderView headerText={ title || 'Calendario de Premios' } onCloseClick={ onClose } />
-            <NitroCardContentView className="advent-calendar-content">
+            <NitroCardContentView overflow="visible" className="advent-calendar-content">
                 <div className="advent-top-banner">
                     <div className="advent-top-left">
                         <img src={ calIconImg } alt="" className="advent-top-icon" />
@@ -216,11 +212,13 @@ export const CalendarView: FC<CalendarViewProps> = props =>
                         title="Días anteriores"
                         aria-label="Anterior"
                     >
-                        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                            <path d="M16.5 6.5L7.5 16L16.5 25.5" stroke="#111111" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-                            <path d="M24.5 6.5L15.5 16L24.5 25.5" stroke="#111111" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-                            <path d="M16.5 6.5L7.5 16L16.5 25.5" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-                            <path d="M24.5 6.5L15.5 16L24.5 25.5" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+                        <svg width="38" height="38" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                            <path d="M18.5 6.5L8 18L18.5 29.5" stroke="#000000" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M27.5 6.5L17 18L27.5 29.5" stroke="#000000" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M18.5 6.5L8 18L18.5 29.5" stroke="#d4d4d4" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M27.5 6.5L17 18L27.5 29.5" stroke="#d4d4d4" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M18.5 6.5L8 18" stroke="#ffffff" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M27.5 6.5L17 18" stroke="#ffffff" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                     </div>
 
@@ -234,7 +232,7 @@ export const CalendarView: FC<CalendarViewProps> = props =>
                                     role="button"
                                     tabIndex={ 0 }
                                     className={ `advent-panel-col is-${ dayObj.state } ${ isActive ? 'is-selected' : '' }` }
-                                    style={{ backgroundImage: `url(${ calBgChristmasImg })` }}
+                                    style={{ backgroundImage: `url(${ calBgPartyImg })` }}
                                     onClick={ () => handleSelectCard(dayObj) }
                                 >
                                     <span className="advent-panel-day-tag">Día { dayObj.day }</span>
@@ -252,11 +250,13 @@ export const CalendarView: FC<CalendarViewProps> = props =>
                         title="Días siguientes"
                         aria-label="Siguiente"
                     >
-                        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                            <path d="M15.5 6.5L24.5 16L15.5 25.5" stroke="#111111" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-                            <path d="M7.5 6.5L16.5 16L7.5 25.5" stroke="#111111" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-                            <path d="M15.5 6.5L24.5 16L15.5 25.5" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-                            <path d="M7.5 6.5L16.5 16L7.5 25.5" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+                        <svg width="38" height="38" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                            <path d="M17.5 6.5L28 18L17.5 29.5" stroke="#000000" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M8.5 6.5L19 18L8.5 29.5" stroke="#000000" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M17.5 6.5L28 18L17.5 29.5" stroke="#d4d4d4" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M8.5 6.5L19 18L8.5 29.5" stroke="#d4d4d4" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M17.5 6.5L28 18" stroke="#ffffff" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M8.5 6.5L19 18" stroke="#ffffff" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                     </div>
                 </div>
