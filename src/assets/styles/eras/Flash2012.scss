@@ -6345,29 +6345,35 @@ body[data-era="flash2012"] {
     // 8. INFOSTANDS EN SALA Y SCROLLBARS 2012
     // =========================================================================
     .commands-alert .commands-rank-tabs {
+        border-bottom: 1px solid #1e4d63 !important;
+        padding: 2px 2px 0 2px !important;
+        gap: 2px !important;
+
         .commands-rank-pill {
-            background: #e6eef3 !important;
-            border: 1px solid #7d9eb2 !important;
-            border-radius: 12px !important;
-            box-shadow: none !important;
-            color: #1c3a4d !important;
-            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-            font-size: 11px !important;
-            font-weight: 500 !important;
-            padding: 2px 9px !important;
-            line-height: 1.35 !important;
+            background: #cde0ea !important;
+            border: 1px solid #1e4d63 !important;
+            border-bottom: none !important;
+            border-radius: 4px 4px 0 0 !important;
+            box-shadow: inset 0 0 0 1px #e4f0f6 !important;
+            color: #16262e !important;
+            font-family: 'Volter2012', 'Volter', monospace, sans-serif !important;
+            font-size: 9px !important;
+            font-weight: 400 !important;
+            -webkit-font-smoothing: none !important;
+            padding: 4px 8px !important;
+            line-height: 1.2 !important;
             text-shadow: none !important;
             cursor: pointer !important;
 
             &:hover {
-                background: #d4e4ee !important;
-                border-color: #457b9d !important;
+                background: #e4f0f6 !important;
             }
 
             &.is-active {
-                background: #367897 !important;
+                background: #ffffff !important;
                 border-color: #1e4d63 !important;
-                color: #ffffff !important;
+                box-shadow: none !important;
+                color: #000000 !important;
                 font-weight: 700 !important;
             }
         }
@@ -6379,7 +6385,7 @@ body[data-era="flash2012"] {
         background-color: #23211e !important;
         border: 1px solid #000000 !important;
         border-radius: 7px !important;
-        box-shadow: inset 0 0 0 1px #5c5853, 0 4px 12px rgba(0, 0, 0, 0.55) !important;
+        box-shadow: inset 0 0 0 1px #5c5853 !important;
         color: #ffffff !important;
         font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
         overflow: visible !important;
@@ -6454,6 +6460,35 @@ body[data-era="flash2012"] {
             }
         }
 
+        .menu-list-split-3 {
+            margin: 0 1px !important;
+            gap: 0 !important;
+            width: auto !important;
+
+            .menu-item.list-item {
+                flex: 1 1 0 !important;
+                min-width: 0 !important;
+                margin: 0 !important;
+                padding: 0 2px !important;
+                border-bottom: 1px solid #3c3a36 !important;
+                border-right: 1px solid #3c3a36 !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                overflow: visible !important;
+
+                &:last-child {
+                    border-right: none !important;
+                    border-bottom: 1px solid #3c3a36 !important;
+                }
+
+                .icon {
+                    position: static !important;
+                    margin: 0 auto !important;
+                }
+            }
+        }
+
         .menu-footer {
             background-color: #4a4742 !important;
             height: 22px !important;
@@ -6465,7 +6500,15 @@ body[data-era="flash2012"] {
             align-items: center !important;
             justify-content: center !important;
             color: #ffffff !important;
-            font-size: 12px !important;
+            font-size: 16px !important;
+
+            .fa-icon,
+            svg {
+                width: 15px !important;
+                height: 15px !important;
+                font-size: 16px !important;
+                color: #ffffff !important;
+            }
 
             &:hover {
                 background-color: #5a5650 !important;

@@ -208,11 +208,11 @@ export const CalendarView: FC<CalendarViewProps> = props =>
                 </div>
 
                 <div className="advent-panels-stage">
-                    <button
-                        type="button"
-                        className="advent-edge-arrow is-left"
-                        disabled={ startIndex <= 0 }
-                        onClick={ handlePrev }
+                    <div
+                        role="button"
+                        tabIndex={ startIndex <= 0 ? -1 : 0 }
+                        className={ `advent-edge-arrow is-left ${ startIndex <= 0 ? 'is-disabled' : '' }` }
+                        onClick={ () => startIndex > 0 && handlePrev() }
                         title="Días anteriores"
                         aria-label="Anterior"
                     >
@@ -222,32 +222,33 @@ export const CalendarView: FC<CalendarViewProps> = props =>
                             <path d="M16.5 6.5L7.5 16L16.5 25.5" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
                             <path d="M24.5 6.5L15.5 16L24.5 25.5" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
-                    </button>
+                    </div>
 
                     <div className="advent-panels-grid">
                         { visibleDays.map(dayObj =>
                         {
                             const isActive = dayObj.day === selectedDay;
                             return (
-                                <button
+                                <div
                                     key={ dayObj.day }
-                                    type="button"
+                                    role="button"
+                                    tabIndex={ 0 }
                                     className={ `advent-panel-col is-${ dayObj.state } ${ isActive ? 'is-selected' : '' }` }
                                     style={{ backgroundImage: `url(${ calBgChristmasImg })` }}
                                     onClick={ () => handleSelectCard(dayObj) }
                                 >
                                     <span className="advent-panel-day-tag">Día { dayObj.day }</span>
                                     { renderDayVisual(dayObj) }
-                                </button>
+                                </div>
                             );
                         }) }
                     </div>
 
-                    <button
-                        type="button"
-                        className="advent-edge-arrow is-right"
-                        disabled={ startIndex + VISIBLE_COUNT >= dayList.length }
-                        onClick={ handleNext }
+                    <div
+                        role="button"
+                        tabIndex={ startIndex + VISIBLE_COUNT >= dayList.length ? -1 : 0 }
+                        className={ `advent-edge-arrow is-right ${ startIndex + VISIBLE_COUNT >= dayList.length ? 'is-disabled' : '' }` }
+                        onClick={ () => (startIndex + VISIBLE_COUNT < dayList.length) && handleNext() }
                         title="Días siguientes"
                         aria-label="Siguiente"
                     >
@@ -257,7 +258,7 @@ export const CalendarView: FC<CalendarViewProps> = props =>
                             <path d="M15.5 6.5L24.5 16L15.5 25.5" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
                             <path d="M7.5 6.5L16.5 16L7.5 25.5" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
-                    </button>
+                    </div>
                 </div>
             </NitroCardContentView>
         </NitroCardView>

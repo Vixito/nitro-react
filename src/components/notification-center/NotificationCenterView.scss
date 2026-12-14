@@ -73,26 +73,29 @@
         }
 
         .commands-rank-tabs {
+            border-bottom: 1px solid #b5c1cc;
+            padding: 2px 2px 0 2px;
+            gap: 2px;
+
             .commands-rank-pill {
-                padding: 3px 10px;
-                border-radius: 12px;
-                border: 1px solid #cbd5e1;
-                background: #f1f5f9;
-                color: #1e293b;
-                font-size: 12px;
+                padding: 4px 10px;
+                border-radius: 4px 4px 0 0;
+                border: 1px solid #96a8b8;
+                border-bottom: none;
+                background: #d9e3eb;
+                color: #1c2d3b;
+                font-size: 11.5px;
                 font-weight: 500;
                 cursor: pointer;
-                transition: background-color 100ms ease, border-color 100ms ease;
 
                 &:hover {
-                    background: #e2e8f0;
-                    border-color: #94a3b8;
+                    background: #e7eff5;
                 }
 
                 &.is-active {
-                    background: #2563eb;
-                    border-color: #1d4ed8;
-                    color: #ffffff;
+                    background: #ffffff;
+                    border-color: #185d79;
+                    color: #0e3a4d;
                     font-weight: 700;
                 }
             }

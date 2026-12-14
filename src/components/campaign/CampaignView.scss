@@ -263,13 +263,14 @@
             right: 8px;
         }
 
-        &:hover:not(:disabled) {
+        &:hover:not(.is-disabled) {
             transform: translateY(-50%) scale(1.1);
         }
 
-        &:disabled {
+        &.is-disabled {
             opacity: 0.35;
             cursor: default;
+            pointer-events: none;
         }
     }
 }
