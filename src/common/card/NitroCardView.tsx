@@ -24,7 +24,7 @@ const SKIN_2012_BY_KEY: Record<string, string> = {
     'avatar-editor': 'illumina-dark',
     'user-settings': 'illumina-dark',
     'nitro-discord-settings': 'illumina-dark',
-    'nitro-wired': 'illumina-dark',
+    'nitro-wired': 'illumina-light',
     'wired-creator-tools': 'illumina-light',
     'wired-creator-tools-error': 'illumina-light',
     'floorpan-editor': 'illumina-dark',
@@ -60,9 +60,9 @@ export const NitroCardView: FC<NitroCardViewProps> = props =>
 
         const joined = [ ...(classNames || []), ((rest as any)?.className || '') ].join(' ');
         if(/commands-alert/i.test(joined)) return 'volter-blue';
-        if(/nitro-alert|nitro-help|nitro-guide|nitro-campaign-calendar|user-profile|nitro-friends-messenger/i.test(joined)) return 'illumina-light';
+        if(/nitro-alert|nitro-help|nitro-guide|nitro-campaign-calendar|user-profile|nitro-friends-messenger|nitro-wired/i.test(joined)) return 'illumina-light';
         if(/nitro-friends/i.test(joined)) return 'volter-yellow';
-        if(/nitro-wired|user-settings|nitro-discord-settings|avatar-editor|chat-history|floorplan-editor/i.test(joined)) return 'illumina-dark';
+        if(/user-settings|nitro-discord-settings|avatar-editor|chat-history|floorplan-editor/i.test(joined)) return 'illumina-dark';
         if(/nitro-catalog|nitro-achievements|nitro-battle-pass/i.test(joined)) return 'ubuntu-blue';
         if(/mod-tools|nitro-room-info|nitro-room-link|nitro-room-settings|nitro-room-filter|pet-training|commands-alert/i.test(joined)) return 'volter-blue';
 

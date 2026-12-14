@@ -300,6 +300,21 @@ export const WiredBaseView: FC<PropsWithChildren<WiredBaseViewProps>> = props =>
 
     const hasClipboard = !!((window as any).__WIRED_CLIPBOARD__ || sessionStorage.getItem('wired_clipboard'));
 
+    const rawWiredName = (wiredName || '').trim();
+    const wiredCategoryLabel = (() =>
+    {
+        if(/selector\s+wired/i.test(rawWiredName)) return 'SELECTOR WIRED';
+        if(/(complemento|extra|addon)\s+wired/i.test(rawWiredName)) return 'COMPLEMENTO WIRED';
+        if(/variable\s+wired/i.test(rawWiredName)) return 'VARIABLE WIRED';
+        if(wiredType === 'trigger') return 'CAUSANTE WIRED';
+        if(wiredType === 'action') return 'EFECTO WIRED';
+        if(wiredType === 'condition') return 'CONDICIÓN WIRED';
+        return 'FURNI WIRED';
+    })();
+    const wiredCleanSubtitle = rawWiredName
+        .replace(/^(causante|efecto|condici[oó]n|complemento|extra|selector|variable)\s+wired\s*:\s*/i, '')
+        .trim() || rawWiredName;
+
     return (
         <NitroCardView uniqueKey="nitro-wired" className="nitro-wired" theme="primary-slim" overflow="visible">
             <NitroCardHeaderView headerText={ LocalizeText('wiredfurni.title') } onCloseClick={ onClose }>
@@ -312,8 +327,14 @@ export const WiredBaseView: FC<PropsWithChildren<WiredBaseViewProps>> = props =>
                 >
                     <div className="hamburger-line" />
                     <div className="hamburger-line" />
+                    <div className="hamburger-line" />
                 </div>
             </NitroCardHeaderView>
+
+            <div className="wired-illumina-banner">
+                <div className="wired-illumina-category">{ wiredCategoryLabel }</div>
+                <div className="wired-illumina-name">{ wiredCleanSubtitle }</div>
+            </div>
 
             { toastMessage && (
                 <div className="nitro-wired-toast">
@@ -384,18 +405,18 @@ export const WiredBaseView: FC<PropsWithChildren<WiredBaseViewProps>> = props =>
             ) }
 
             <NitroCardContentView>
-                <Column gap={ 1 }>
-                    <Flex alignItems="center" gap={ 1 }>
+                <Column gap={ 1 } className="wired-default-info">
+                    <Flex alignItems="center" gap={ 1 } className="wired-default-title-row">
                         <i className={ `icon icon-wired-${ wiredType }` } />
                         <Text bold>{ wiredName }</Text>
                     </Flex>
-                    <Text small>{ wiredDescription }</Text>
+                    <Text small className="wired-default-desc">{ wiredDescription }</Text>
                 </Column>
-                { !!children && <hr className="m-0 bg-dark" /> }
+                { !!children && <hr className="m-0 bg-dark wired-divider" /> }
                 { children }
                 { (requiresFurni > WiredFurniType.STUFF_SELECTION_OPTION_NONE) &&
                     <>
-                        <hr className="m-0 bg-dark" />
+                        <hr className="m-0 bg-dark wired-divider" />
                         <WiredFurniSelectorView
                             allowedFurniSources={ allowedFurniSources ?? (wiredType === 'trigger'
                                 ? [ WIRED_FURNI_SOURCE_SELECTED, WIRED_FURNI_SOURCE_SELECTOR ]
@@ -404,7 +425,7 @@ export const WiredBaseView: FC<PropsWithChildren<WiredBaseViewProps>> = props =>
                             furniSourceLabel={ furniSourceLabel }
                         />
                     </> }
-                <Flex alignItems="center" gap={ 1 } className="mt-2">
+                <Flex alignItems="center" gap={ 1 } className="mt-2 wired-footer-buttons">
                     <Button fullWidth variant="success" onClick={ onSave }>{ LocalizeText('wiredfurni.ready') }</Button>
                     <Button fullWidth variant="primary" onClick={ onApplyWithoutClosing }>
                         <FaSave className="me-1" />

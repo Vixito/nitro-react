@@ -2767,6 +2767,410 @@ body[data-era="flash2012"] {
         }
     }
 
+    // Wired Configuration Window (2012) - Official Habbo Illumina Light skin
+    .nitro-card.nitro-wired,
+    .nitro-card.nitro-wired[data-skin-2012="illumina-light"] {
+        width: 284px !important;
+        min-width: 270px !important;
+        max-width: 96vw !important;
+        background: transparent !important;
+        border-style: solid !important;
+        border-width: 6px !important;
+        border-color: transparent !important;
+        border-image-source: url('@/assets/images/eras/illumina/common/card-bg.png') !important;
+        border-image-slice: 6 fill !important;
+        border-image-width: 6px !important;
+        border-image-repeat: stretch !important;
+        border-radius: 6px !important;
+        box-shadow: 0 5px 16px rgba(0, 0, 0, 0.42) !important;
+        padding: 0 !important;
+        color: #1c1c1c !important;
+        font-family: 'Ubuntu2012', 'Ubuntu', Verdana, sans-serif !important;
+        overflow: visible !important;
+
+        .nitro-card-header {
+            position: relative !important;
+            background: linear-gradient(180deg, #e7e7e7 0%, #dcdcdc 100%) !important;
+            border: none !important;
+            box-shadow: none !important;
+            min-height: 28px !important;
+            height: 28px !important;
+            padding: 2px 4px 0 4px !important;
+
+            .shockwave-header-dots {
+                display: none !important;
+            }
+
+            .nitro-card-header-inner {
+                position: relative !important;
+                width: 100% !important;
+                height: 100% !important;
+
+                > .position-absolute {
+                    left: 4px !important;
+                    right: 4px !important;
+                    justify-content: space-between !important;
+                    pointer-events: none !important;
+
+                    > * {
+                        pointer-events: auto !important;
+                    }
+                }
+            }
+
+            .nitro-card-header-text {
+                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                font-size: 12px !important;
+                font-weight: 700 !important;
+                color: #1e1e1e !important;
+                text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+                padding: 0 28px !important;
+            }
+
+            .nitro-card-header-wired-menu {
+                width: 20px !important;
+                height: 20px !important;
+                min-width: 20px !important;
+                max-width: 20px !important;
+                min-height: 20px !important;
+                max-height: 20px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                gap: 2px !important;
+                border-style: solid !important;
+                border-width: 4px !important;
+                border-color: transparent !important;
+                border-image-source: url('@/assets/images/eras/illumina/buttons/primary-bg.png') !important;
+                border-image-slice: 5 fill !important;
+                border-image-width: 4px !important;
+                background: transparent !important;
+                box-shadow: none !important;
+                border-radius: 3px !important;
+
+                .hamburger-line {
+                    width: 9px !important;
+                    height: 1.5px !important;
+                    background-color: #4b4b4b !important;
+                    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+                    border-radius: 0 !important;
+                }
+
+                &:hover {
+                    filter: brightness(1.04) !important;
+                }
+
+                &.active,
+                &:active {
+                    border-image-source: url('@/assets/images/eras/illumina/buttons/primary-active-bg.png') !important;
+                    filter: none !important;
+                    transform: none !important;
+                }
+            }
+
+            .nitro-card-header-close {
+                width: 20px !important;
+                height: 20px !important;
+                min-width: 20px !important;
+                min-height: 20px !important;
+                border: none !important;
+                box-shadow: none !important;
+                background: transparent url('@/assets/images/eras/flash2012/skins/close_illumina_light_sheet.png') center no-repeat !important;
+                image-rendering: pixelated !important;
+
+                svg,
+                .fa-icon {
+                    display: none !important;
+                }
+
+                &:hover {
+                    filter: brightness(0.9) !important;
+                }
+            }
+        }
+
+        .wired-illumina-banner {
+            display: block !important;
+            position: relative !important;
+            padding: 6px 10px 8px 10px !important;
+            background: linear-gradient(180deg, #dcdcdc 0%, #d2d2d2 100%) !important;
+            border-bottom: 1px solid #bcbcbc !important;
+            box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.45) !important;
+            overflow: hidden !important;
+
+            &::after {
+                content: '' !important;
+                position: absolute !important;
+                top: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                width: 58% !important;
+                background-image: url('@/assets/images/wired/wired_banner_pattern.png') !important;
+                background-repeat: no-repeat !important;
+                background-position: right center !important;
+                background-size: cover !important;
+                filter: grayscale(1) invert(1) contrast(0.55) brightness(1.25) !important;
+                opacity: 0.22 !important;
+                pointer-events: none !important;
+            }
+
+            .wired-illumina-category {
+                position: relative !important;
+                z-index: 1 !important;
+                font-size: 11px !important;
+                font-weight: 800 !important;
+                letter-spacing: 0.02em !important;
+                color: #181818 !important;
+                text-transform: uppercase !important;
+                line-height: 1.2 !important;
+            }
+
+            .wired-illumina-name {
+                position: relative !important;
+                z-index: 1 !important;
+                font-size: 12px !important;
+                font-weight: 400 !important;
+                color: #2b2b2b !important;
+                line-height: 1.3 !important;
+                margin-top: 1px !important;
+            }
+        }
+
+        .content-area,
+        .nitro-card-content,
+        .nitro-card-body {
+            background-color: #ebebeb !important;
+            border: none !important;
+            border-radius: 0 0 3px 3px !important;
+            box-shadow: none !important;
+            color: #1c1c1c !important;
+            padding: 8px 10px 10px 10px !important;
+
+            .wired-default-info {
+                .wired-default-title-row {
+                    display: none !important;
+                }
+
+                .wired-default-desc {
+                    color: #464646 !important;
+                    font-size: 11px !important;
+                    line-height: 1.35 !important;
+                }
+            }
+
+            hr,
+            .wired-divider {
+                border: none !important;
+                height: 1px !important;
+                background-color: #c7c7c7 !important;
+                border-bottom: 1px solid #f7f7f7 !important;
+                opacity: 1 !important;
+                margin: 6px 0 !important;
+            }
+
+            .text,
+            span,
+            label,
+            p,
+            div {
+                color: #1c1c1c !important;
+                text-shadow: none !important;
+            }
+
+            .text-muted,
+            .small {
+                color: #444444 !important;
+            }
+
+            input[type="text"],
+            input[type="number"],
+            textarea,
+            select,
+            .form-control,
+            .form-select {
+                background-color: #ffffff !important;
+                background-image: none !important;
+                border-style: solid !important;
+                border-width: 4px !important;
+                border-color: transparent !important;
+                border-image-source: url('@/assets/images/eras/illumina/common/input-bg.png') !important;
+                border-image-slice: 4 fill !important;
+                border-image-width: 4px !important;
+                border-radius: 3px !important;
+                color: #1a1a1a !important;
+                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                font-size: 11px !important;
+                padding: 2px 5px !important;
+                min-height: 24px !important;
+                box-shadow: none !important;
+
+                &:focus {
+                    outline: none !important;
+                    box-shadow: none !important;
+                }
+            }
+
+            input[type="checkbox"],
+            .form-check-input[type="checkbox"] {
+                appearance: none !important;
+                -webkit-appearance: none !important;
+                width: 18px !important;
+                height: 18px !important;
+                min-width: 18px !important;
+                min-height: 18px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                background-color: transparent !important;
+                background-image: url('@/assets/images/eras/illumina/common/input-bg.png') !important;
+                background-repeat: no-repeat !important;
+                background-position: center !important;
+                background-size: 18px 18px !important;
+                image-rendering: pixelated !important;
+                cursor: pointer !important;
+
+                &:checked {
+                    background-image: url('@/assets/images/eras/illumina/common/input-checked-bg.png') !important;
+                }
+            }
+
+            input[type="radio"],
+            .form-check-input[type="radio"] {
+                appearance: none !important;
+                -webkit-appearance: none !important;
+                width: 11px !important;
+                height: 12px !important;
+                min-width: 11px !important;
+                min-height: 12px !important;
+                margin: 0 2px 0 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                background-color: transparent !important;
+                background-image: url('@/assets/images/eras/illumina/spritesheet.png') !important;
+                background-repeat: no-repeat !important;
+                background-position: 0px -267px !important;
+                background-size: auto !important;
+                image-rendering: pixelated !important;
+                cursor: pointer !important;
+
+                &:checked {
+                    background-position: 0px -279px !important;
+                }
+            }
+
+            .btn,
+            button.btn {
+                border-style: solid !important;
+                border-width: 5px !important;
+                border-color: transparent !important;
+                border-image-source: url('@/assets/images/eras/illumina/buttons/primary-bg.png') !important;
+                border-image-slice: 5 fill !important;
+                border-image-width: 5px !important;
+                background: transparent !important;
+                background-color: transparent !important;
+                color: #1c1c1c !important;
+                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                font-size: 11px !important;
+                font-weight: 700 !important;
+                text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+                box-shadow: none !important;
+                min-height: 25px !important;
+                padding: 1px 8px !important;
+                line-height: 1.2 !important;
+
+                svg,
+                .fa-icon,
+                span {
+                    color: #1c1c1c !important;
+                }
+
+                &:hover:not(:disabled) {
+                    filter: brightness(1.04) !important;
+                }
+
+                &:active:not(:disabled) {
+                    border-image-source: url('@/assets/images/eras/illumina/buttons/primary-active-bg.png') !important;
+                    filter: none !important;
+                }
+
+                &:disabled {
+                    opacity: 0.55 !important;
+                }
+            }
+
+            .wired-footer-buttons {
+                margin-top: 8px !important;
+                padding-top: 6px !important;
+                border-top: 1px solid #c7c7c7 !important;
+                box-shadow: inset 0 1px 0 #f7f7f7 !important;
+                gap: 6px !important;
+
+                .btn {
+                    min-height: 26px !important;
+                    font-weight: 700 !important;
+                }
+            }
+
+            .nitro-slider {
+                .track {
+                    background: #d2d2d2 !important;
+                    border: 1px solid #8f8f8f !important;
+                    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18) !important;
+                }
+
+                .thumb {
+                    background: linear-gradient(180deg, #fafafa 0%, #d4d4d4 100%) !important;
+                    border: 1px solid #787878 !important;
+                    color: #1c1c1c !important;
+                    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+                }
+            }
+        }
+
+        .nitro-wired-dropdown {
+            top: 28px !important;
+            left: 4px !important;
+            right: auto !important;
+            background: #f3f3f3 !important;
+            border: 1px solid #8a8a8a !important;
+            border-radius: 4px !important;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 #ffffff !important;
+            color: #1c1c1c !important;
+
+            .nitro-wired-menu-item {
+                color: #1c1c1c !important;
+
+                &:hover:not(.disabled) {
+                    background: #dcdcdc !important;
+                    color: #111111 !important;
+                }
+
+                &.disabled {
+                    color: #8c8c8c !important;
+                }
+
+                .wired-menu-checkbox {
+                    border: 1px solid #7a7a7a !important;
+                    background: #ffffff !important;
+                    color: #1c1c1c !important;
+
+                    &.checked {
+                        border-color: #4f4f4f !important;
+                        background: #ffffff !important;
+                        color: #111111 !important;
+                    }
+                }
+            }
+
+            .nitro-wired-menu-divider {
+                background: #cbcbcb !important;
+            }
+        }
+    }
+
     // Alertas de evento y del hotel con pausa oscura y desenfoque en los alrededores
     .nitro-alert-backdrop {
         position: fixed !important;

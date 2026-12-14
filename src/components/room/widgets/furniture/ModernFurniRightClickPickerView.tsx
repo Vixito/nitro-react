@@ -112,8 +112,11 @@ export const ModernFurniRightClickPickerView: FC<{}> = () =>
             {
                 const sp: any = viz.getSprite(i);
                 if(!sp) continue;
-                // Skip shadow layers so only the furni body glows cyan
-                if(sp.tag === 'sd' || (typeof sp.libraryAssetName === 'string' && sp.libraryAssetName.includes('_sd_'))) continue;
+                // Skip non-normal blend modes (ADD/SCREEN/MULTIPLY light halos render opaque black rectangles under PixiJS filters)
+                if(sp.blendMode && sp.blendMode !== 0) continue;
+                // Skip shadow and mask layers so only solid furni geometry glows cyan
+                const assetName = typeof sp.libraryAssetName === 'string' ? sp.libraryAssetName : '';
+                if(sp.tag === 'sd' || sp.tag === 'mask' || assetName.includes('_sd_') || assetName.includes('_mask_')) continue;
 
                 const prev = Array.isArray(sp.filters) ? [ ...sp.filters ] : (sp.filters ? [ ...sp.filters ] : []);
                 savedFilters.push({ sprite: sp, filters: prev });
