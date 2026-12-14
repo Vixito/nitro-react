@@ -34,12 +34,12 @@ const SKIN_2012_BY_KEY: Record<string, string> = {
     'era-selector': 'illumina-light',
     'help-center': 'illumina-light',
     'guide-tool': 'illumina-light',
-    'campaign-calendar': 'illumina-light',
+    'campaign-calendar': 'ubuntu-blue',
     'navigator': 'ubuntu-blue',
     'navigator-room-creator': 'ubuntu-blue',
     'navigator-help': 'ubuntu-blue',
     'login-streak': 'ubuntu-blue',
-    'inventory': 'volter-blue',
+    'inventory': 'ubuntu-blue',
     'nitro-room-settings': 'volter-blue',
     'nitro-room-info': 'volter-blue',
     'nitro-room-filter': 'volter-blue',
@@ -60,10 +60,10 @@ export const NitroCardView: FC<NitroCardViewProps> = props =>
 
         const joined = [ ...(classNames || []), ((rest as any)?.className || '') ].join(' ');
         if(/commands-alert/i.test(joined)) return 'volter-blue';
-        if(/nitro-alert|nitro-help|nitro-guide|nitro-campaign-calendar|user-profile|nitro-friends-messenger|nitro-wired/i.test(joined)) return 'illumina-light';
+        if(/nitro-alert|nitro-help|nitro-guide|user-profile|nitro-friends-messenger|nitro-wired/i.test(joined)) return 'illumina-light';
         if(/nitro-friends/i.test(joined)) return 'volter-yellow';
         if(/user-settings|nitro-discord-settings|avatar-editor|chat-history|floorplan-editor/i.test(joined)) return 'illumina-dark';
-        if(/nitro-catalog|nitro-achievements|nitro-battle-pass/i.test(joined)) return 'ubuntu-blue';
+        if(/nitro-catalog|nitro-achievements|nitro-battle-pass|nitro-inventory|inventory-flash2012|nitro-campaign-calendar/i.test(joined)) return 'ubuntu-blue';
         if(/mod-tools|nitro-room-info|nitro-room-link|nitro-room-settings|nitro-room-filter|pet-training|commands-alert/i.test(joined)) return 'volter-blue';
 
         return 'volter-blue';

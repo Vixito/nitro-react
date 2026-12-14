@@ -1,15 +1,18 @@
 import { FC, useEffect, useState } from 'react';
 import { GetRoomEngine, GetSessionDataManager } from '../../api';
-import { Base, Button, NitroCardContentView, NitroCardHeaderView, NitroCardView } from '../../common';
+import { Button, NitroCardContentView, NitroCardHeaderView, NitroCardView } from '../../common';
 import creditIconImg from '../../assets/images/eras/flash2012/purse/credit_icon.png';
 import ducketIconImg from '../../assets/images/eras/flash2012/purse/ducket_icon.png';
 import iconBonusBagImg from '../../assets/images/eras/flash2012/streak/icon_bonusbag_habbo.png';
 import iconDiamondHabboImg from '../../assets/images/eras/flash2012/streak/icon_diamond_habbo.png';
-import lockedCircleBg from '../../assets/images/campaign/locked_bg.png';
-import availableGiftImg from '../../assets/images/campaign/available.png';
-import unavailableGiftImg from '../../assets/images/campaign/unavailable.png';
-import openedGiftBoxImg from '../../assets/images/campaign/campaign_opened.png';
-import roomLockedIcon from '../../assets/images/navigator/icons/room_locked.png';
+import calIconImg from '../../assets/images/campaign/cal_icon_2012.png';
+import calMysteryImg from '../../assets/images/campaign/cal_mystery_circle.png';
+import calBgChristmasImg from '../../assets/images/campaign/cal_bg_christmas.png';
+import calStarburstImg from '../../assets/images/campaign/cal_starburst.png';
+import calOpenedBoxImg from '../../assets/images/campaign/cal_opened_box.png';
+import calLockedBadgeImg from '../../assets/images/campaign/cal_locked_badge.png';
+import calArrowLeftImg from '../../assets/images/campaign/cal_arrow_left.png';
+import calArrowRightImg from '../../assets/images/campaign/cal_arrow_right.png';
 
 export interface AdventCalendarDay
 {
@@ -34,11 +37,11 @@ interface CalendarViewProps
     onOpenDay(day: number): void;
 }
 
-const VISIBLE_COUNT = 5;
+const VISIBLE_COUNT = 6;
 
 export const CalendarView: FC<CalendarViewProps> = props =>
 {
-    const { onClose, title, subtitle, currentDay, totalDays, days, openingDay, statusMessage, onOpenDay } = props;
+    const { onClose, title, currentDay, totalDays, days, openingDay, statusMessage, onOpenDay } = props;
     const initialDay = currentDay >= 1 ? Math.min(totalDays, currentDay) : 1;
     const [ selectedDay, setSelectedDay ] = useState<number>(initialDay);
     const [ startIndex, setStartIndex ] = useState<number>(Math.max(0, Math.min(totalDays - VISIBLE_COUNT, initialDay - 2)));
@@ -78,7 +81,7 @@ export const CalendarView: FC<CalendarViewProps> = props =>
         }
         catch
         {
-            // Fallback to static hof_furni icon path
+            // Fallback to static icon URL
         }
         const safeCode = itemName.replace('*', '_');
         return `/game/swf/dcr/hof_furni/icons/${ encodeURIComponent(safeCode) }_icon.png`;
@@ -105,34 +108,27 @@ export const CalendarView: FC<CalendarViewProps> = props =>
         if(dayObj.state === 'unlocked')
         {
             return (
-                <div className="advent-sprite-stage is-opened">
-                    <img src={ openedGiftBoxImg } alt="" className="advent-opened-box-img" />
+                <div className="advent-col-badge is-opened">
+                    <img src={ calStarburstImg } alt="" className="advent-starburst-img" />
+                    <img src={ calOpenedBoxImg } alt="" className="advent-opened-box-img" />
                     <div className="advent-unlocked-prize">{ renderClaimedRewardIcon(dayObj) }</div>
                 </div>
             );
         }
+
         if(dayObj.state === 'available')
         {
             return (
-                <div className="advent-sprite-stage">
-                    <img src={ availableGiftImg } alt="Regalo disponible" className="advent-gift-img" />
+                <div className="advent-col-badge is-available">
+                    <img src={ calMysteryImg } alt="Regalo disponible" className="advent-mystery-img" />
                 </div>
             );
         }
-        if(dayObj.state === 'expired')
-        {
-            return (
-                <div className="advent-sprite-stage">
-                    <img src={ unavailableGiftImg } alt="Regalo expirado" className="advent-gift-img" />
-                </div>
-            );
-        }
+
         return (
-            <div className="advent-sprite-stage">
-                <div className="advent-lock-badge">
-                    <img src={ lockedCircleBg } alt="" className="advent-lock-bg-img" />
-                    <img src={ roomLockedIcon } alt="Cerrado" className="advent-room-lock-icon" />
-                </div>
+            <div className={ `advent-col-badge is-${ dayObj.state }` }>
+                <img src={ calMysteryImg } alt="Regalo cerrado" className="advent-mystery-img" />
+                <img src={ calLockedBadgeImg } alt="Bloqueado" className="advent-lock-overlay" />
             </div>
         );
     };
@@ -143,25 +139,14 @@ export const CalendarView: FC<CalendarViewProps> = props =>
         {
             case 'unlocked':
                 return dayObj.rewardLabel
-                    ? `Ya has abierto este regalo. Premio obtenido: ${ dayObj.rewardLabel }`
-                    : 'Ya has abierto este regalo navideño.';
+                    ? `¡Ya has abierto este regalo! Premio: ${ dayObj.rewardLabel }`
+                    : '¡Ya has abierto este regalo!';
             case 'available':
-                return 'Tienes un regalo listo. Haz clic en "Abrir regalo" para descubrir qué hay dentro.';
+                return '¡Tienes un regalo disponible! Haz clic para abrirlo.';
             case 'expired':
-                return 'Llegaste tarde. Este regalo ya expiró y no se puede abrir.';
+                return 'Este regalo ya expiró y no se puede abrir.';
             default:
-                return `Paciencia: todavía no puedes abrir este regalo. Disponible el ${ dayObj.day } de diciembre de 2026.`;
-        }
-    };
-
-    const getStateBadge = (state: AdventCalendarDay['state']) =>
-    {
-        switch(state)
-        {
-            case 'unlocked': return 'Abierto';
-            case 'available': return 'Disponible';
-            case 'expired': return 'Expirado';
-            default: return 'Próximamente';
+                return `Disponible el ${ dayObj.day } de diciembre.`;
         }
     };
 
@@ -181,8 +166,9 @@ export const CalendarView: FC<CalendarViewProps> = props =>
 
     const handleSelectCard = (dayObj: AdventCalendarDay) =>
     {
-        if(selectedDay === dayObj.day && dayObj.state === 'available')
+        if(dayObj.state === 'available')
         {
+            setSelectedDay(dayObj.day);
             onOpenDay(dayObj.day);
             return;
         }
@@ -193,60 +179,47 @@ export const CalendarView: FC<CalendarViewProps> = props =>
 
     return (
         <NitroCardView uniqueKey="campaign-calendar" className="nitro-campaign-calendar no-resize" theme="primary-slim">
-            <NitroCardHeaderView headerText={ title } onCloseClick={ onClose } />
-            <NitroCardContentView className="advent-calendar-content text-black">
-                <div className="advent-header-box">
-                    <div className="advent-header-icon">
-                        <img src={ availableGiftImg } alt="" className="advent-mini-gift-img" />
-                    </div>
-                    <div className="advent-header-copy">
-                        <div className="advent-header-title">Navidad 2026 en Habbten</div>
-                        <div className="advent-header-sub">{ subtitle }</div>
-                    </div>
-                    <div className="advent-header-counter">
-                        <strong>{ dayList.filter(d => d.claimed).length } / { dayList.length }</strong>
-                        <span>abiertos</span>
-                    </div>
-                </div>
-
-                <div className="advent-info-box">
-                    <div className="advent-info-text">
-                        <div className="advent-info-day">
-                            <span>Día { selected.day } de diciembre</span>
-                            <span className={ `advent-badge is-${ selected.state }` }>
-                                { getStateBadge(selected.state) }
-                            </span>
+            <NitroCardHeaderView headerText={ title || 'Calendario de Premios' } onCloseClick={ onClose } />
+            <NitroCardContentView className="advent-calendar-content">
+                <div className="advent-top-banner">
+                    <div className="advent-top-left">
+                        <img src={ calIconImg } alt="" className="advent-top-icon" />
+                        <div className="advent-top-copy">
+                            <div className="advent-top-day">Día { selected.day }</div>
+                            <div className="advent-top-sub">{ statusMessage || getStateText(selected) }</div>
                         </div>
-                        <div className="advent-info-desc">{ getStateText(selected) }</div>
-                        { statusMessage && <div className="advent-feedback">{ statusMessage }</div> }
                     </div>
-                    { selected.state === 'available' && (
-                        <div className="advent-info-actions">
+                    <div className="advent-top-right">
+                        { selected.state === 'available' && (
                             <Button
-                                variant="success"
+                                variant="secondary"
                                 size="sm"
+                                className="advent-open-btn"
                                 disabled={ isOpening }
                                 onClick={ () => !isOpening && onOpenDay(selected.day) }
                             >
                                 { isOpening ? 'Abriendo...' : 'Abrir regalo' }
                             </Button>
+                        ) }
+                        <div className="advent-top-counter">
+                            { dayList.filter(d => d.claimed).length } / { dayList.length }
                         </div>
-                    ) }
+                    </div>
                 </div>
 
-                <div className="advent-carousel-row">
+                <div className="advent-panels-stage">
                     <button
                         type="button"
-                        className="advent-arrow-btn"
+                        className="advent-edge-arrow is-left"
                         disabled={ startIndex <= 0 }
                         onClick={ handlePrev }
                         title="Días anteriores"
                         aria-label="Anterior"
                     >
-                        <Base className="campaign-spritesheet prev" />
+                        <img src={ calArrowLeftImg } alt="Anterior" />
                     </button>
 
-                    <div className="advent-days-grid">
+                    <div className="advent-panels-grid">
                         { visibleDays.map(dayObj =>
                         {
                             const isActive = dayObj.day === selectedDay;
@@ -254,14 +227,12 @@ export const CalendarView: FC<CalendarViewProps> = props =>
                                 <button
                                     key={ dayObj.day }
                                     type="button"
-                                    className={ `advent-day-card is-${ dayObj.state } ${ isActive ? 'is-selected' : '' }` }
+                                    className={ `advent-panel-col is-${ dayObj.state } ${ isActive ? 'is-selected' : '' }` }
+                                    style={{ backgroundImage: `url(${ calBgChristmasImg })` }}
                                     onClick={ () => handleSelectCard(dayObj) }
                                 >
-                                    <span className="advent-day-num">Día { dayObj.day }</span>
+                                    <span className="advent-panel-day-tag">Día { dayObj.day }</span>
                                     { renderDayVisual(dayObj) }
-                                    <span className="advent-day-status">
-                                        { dayObj.claimed ? 'Abierto' : (dayObj.state === 'available' ? 'Abrir' : (dayObj.state === 'expired' ? 'Expirado' : 'Cerrado')) }
-                                    </span>
                                 </button>
                             );
                         }) }
@@ -269,38 +240,14 @@ export const CalendarView: FC<CalendarViewProps> = props =>
 
                     <button
                         type="button"
-                        className="advent-arrow-btn"
+                        className="advent-edge-arrow is-right"
                         disabled={ startIndex + VISIBLE_COUNT >= dayList.length }
                         onClick={ handleNext }
                         title="Días siguientes"
                         aria-label="Siguiente"
                     >
-                        <Base className="campaign-spritesheet next" />
+                        <img src={ calArrowRightImg } alt="Siguiente" />
                     </button>
-                </div>
-
-                <div className="advent-footer-bar">
-                    <span className="advent-footer-range">
-                        Mostrando días { startIndex + 1 } a { Math.min(dayList.length, startIndex + VISIBLE_COUNT) } de { dayList.length }
-                    </span>
-                    <div className="advent-footer-nav">
-                        <Button
-                            variant="secondary"
-                            size="sm"
-                            disabled={ startIndex <= 0 }
-                            onClick={ () => startIndex > 0 && setStartIndex(Math.max(0, startIndex - VISIBLE_COUNT)) }
-                        >
-                            Anterior
-                        </Button>
-                        <Button
-                            variant="secondary"
-                            size="sm"
-                            disabled={ startIndex + VISIBLE_COUNT >= dayList.length }
-                            onClick={ () => (startIndex + VISIBLE_COUNT < dayList.length) && setStartIndex(Math.min(Math.max(0, dayList.length - VISIBLE_COUNT), startIndex + VISIBLE_COUNT)) }
-                        >
-                            Siguiente
-                        </Button>
-                    </div>
                 </div>
             </NitroCardContentView>
         </NitroCardView>

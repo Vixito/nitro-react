@@ -22,6 +22,31 @@ const MODE_CLUB_DANCES = 1;
 const MODE_NAME_CHANGE = 2;
 const MODE_EXPRESSIONS = 3;
 const MODE_SIGNS = 4;
+const MODE_CLUB_DANCES_2 = 5;
+
+const DANCE_PAGE_1: Array<{ id: number; label: string }> = [
+    { id: 1, label: 'Bailar' },
+    { id: 5, label: 'Desliz' },
+    { id: 6, label: 'Hombros' },
+    { id: 7, label: 'Rebote' },
+    { id: 8, label: 'Giro' },
+    { id: 9, label: 'Flex' },
+    { id: 10, label: 'Palmas arriba' },
+    { id: 11, label: 'Macarena' },
+    { id: 12, label: '67' }
+];
+
+const DANCE_PAGE_2: Array<{ id: number; label: string }> = [
+    { id: 1, label: 'Bailar' },
+    { id: 2, label: 'Pogo Mogo' },
+    { id: 3, label: 'Duck Funk' },
+    { id: 4, label: 'The Rollie' },
+    { id: 13, label: 'Palmas' },
+    { id: 14, label: 'Paso Jamal' },
+    { id: 15, label: '1D' },
+    { id: 16, label: 'John Cena' },
+    { id: 17, label: 'La ola' }
+];
 
 export const AvatarInfoWidgetOwnAvatarView: FC<AvatarInfoWidgetOwnAvatarViewProps> = props =>
 {
@@ -51,6 +76,16 @@ export const AvatarInfoWidgetOwnAvatarView: FC<AvatarInfoWidgetOwnAvatarViewProp
                 const sign = parseInt(name.split('_')[1]);
 
                 roomSession.sendSignMessage(sign);
+            }
+            else if(name === 'dance_menu_2')
+            {
+                hideMenu = false;
+                setMode(MODE_CLUB_DANCES_2);
+            }
+            else if(name.startsWith('dance_') && name !== 'dance_menu' && name !== 'dance_stop')
+            {
+                const danceId = parseInt(name.slice(6), 10);
+                if(!Number.isNaN(danceId) && danceId > 0) roomSession.sendDanceMessage(danceId);
             }
             else
             {
@@ -96,12 +131,6 @@ export const AvatarInfoWidgetOwnAvatarView: FC<AvatarInfoWidgetOwnAvatarViewProp
                         break;
                     case 'dance_stop':
                         roomSession.sendDanceMessage(0);
-                        break;
-                    case 'dance_1':
-                    case 'dance_2':
-                    case 'dance_3':
-                    case 'dance_4':
-                        roomSession.sendDanceMessage(parseInt(name.charAt((name.length - 1))));
                         break;
                     case 'signs':
                         hideMenu = false;
@@ -176,17 +205,34 @@ export const AvatarInfoWidgetOwnAvatarView: FC<AvatarInfoWidgetOwnAvatarViewProp
                         <ContextMenuListItemView onClick={ event => processAction('dance_stop') }>
                             { LocalizeText('widget.memenu.dance.stop') }
                         </ContextMenuListItemView> }
-                    <ContextMenuListItemView onClick={ event => processAction('dance_1') }>
-                        { LocalizeText('widget.memenu.dance1') }
+                    { DANCE_PAGE_1.map(dance => (
+                        <ContextMenuListItemView key={ dance.id } onClick={ event => processAction(`dance_${ dance.id }`) }>
+                            { dance.label }
+                        </ContextMenuListItemView>
+                    )) }
+                    <ContextMenuListItemView onClick={ event => processAction('dance_menu_2') }>
+                        <FaChevronRight className="right fa-icon" />
+                        Más bailes
                     </ContextMenuListItemView>
-                    <ContextMenuListItemView onClick={ event => processAction('dance_2') }>
-                        { LocalizeText('widget.memenu.dance2') }
+                    <ContextMenuListItemView onClick={ event => processAction('back') }>
+                        <FaChevronLeft className="left fa-icon" />
+                        { LocalizeText('generic.back') }
                     </ContextMenuListItemView>
-                    <ContextMenuListItemView onClick={ event => processAction('dance_3') }>
-                        { LocalizeText('widget.memenu.dance3') }
-                    </ContextMenuListItemView>
-                    <ContextMenuListItemView onClick={ event => processAction('dance_4') }>
-                        { LocalizeText('widget.memenu.dance4') }
+                </> }
+            { (mode === MODE_CLUB_DANCES_2) &&
+                <>
+                    { userDancing &&
+                        <ContextMenuListItemView onClick={ event => processAction('dance_stop') }>
+                            { LocalizeText('widget.memenu.dance.stop') }
+                        </ContextMenuListItemView> }
+                    { DANCE_PAGE_2.map(dance => (
+                        <ContextMenuListItemView key={ dance.id } onClick={ event => processAction(`dance_${ dance.id }`) }>
+                            { dance.label }
+                        </ContextMenuListItemView>
+                    )) }
+                    <ContextMenuListItemView onClick={ event => processAction('dance_menu') }>
+                        <FaChevronRight className="right fa-icon" />
+                        Más bailes
                     </ContextMenuListItemView>
                     <ContextMenuListItemView onClick={ event => processAction('back') }>
                         <FaChevronLeft className="left fa-icon" />

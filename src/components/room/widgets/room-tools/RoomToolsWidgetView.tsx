@@ -29,6 +29,7 @@ export const RoomToolsWidgetView: FC<{}> = props =>
     const isMobile = useIsMobile();
     const { currentEra } = useEraTheme();
     const [ isZoomedIn, setIsZoomedIn ] = useState<boolean>(false);
+    const [ zoomLevel, setZoomLevel ] = useState<number>(1);
     const [ roomName, setRoomName ] = useState<string>(null);
     const [ roomOwner, setRoomOwner ] = useState<string>(null);
     const [ roomTags, setRoomTags ] = useState<string[]>(null);
@@ -49,8 +50,9 @@ export const RoomToolsWidgetView: FC<{}> = props =>
     {
         if(!roomSession) return;
 
-        const currentScale = GetRoomEngine().getRoomInstanceRenderingCanvasScale(roomSession.roomId, 1);
+        const currentScale = GetRoomEngine().getRoomInstanceRenderingCanvasScale(roomSession.roomId, 1) || 1;
         setIsZoomedIn(currentScale < 1);
+        setZoomLevel(Number(currentScale.toFixed(1)));
         setShowHistoryMenu(false);
 
         const rid = roomSession.roomId;
@@ -103,8 +105,9 @@ export const RoomToolsWidgetView: FC<{}> = props =>
     {
         if(!roomSession || (event.roomId !== roomSession.roomId)) return;
 
-        const currentScale = GetRoomEngine().getRoomInstanceRenderingCanvasScale(roomSession.roomId, 1);
+        const currentScale = GetRoomEngine().getRoomInstanceRenderingCanvasScale(roomSession.roomId, 1) || 1;
         setIsZoomedIn(currentScale < 1);
+        setZoomLevel(Number(currentScale.toFixed(1)));
     });
 
     const handleToolClick = (action: string, value?: string) =>
@@ -115,11 +118,32 @@ export const RoomToolsWidgetView: FC<{}> = props =>
                 CreateLinkEvent('navigator/toggle-room-info');
                 return;
             case 'zoom': {
-                const currentScale = GetRoomEngine().getRoomInstanceRenderingCanvasScale(roomSession.roomId, 1);
+                const currentScale = GetRoomEngine().getRoomInstanceRenderingCanvasScale(roomSession.roomId, 1) || 1;
                 const targetScale = (currentScale < 1) ? 1 : 0.5;
 
                 GetRoomEngine().setRoomInstanceRenderingCanvasScale(roomSession.roomId, 1, targetScale);
                 setIsZoomedIn(targetScale < 1);
+                setZoomLevel(Number(targetScale.toFixed(1)));
+                return;
+            }
+            case 'zoom_in':
+            case 'zoom_out': {
+                const ZOOM_STEPS = [ 0.5, 1, 1.5, 2 ];
+                const currentScale = GetRoomEngine().getRoomInstanceRenderingCanvasScale(roomSession.roomId, 1) || 1;
+                let closestIdx = 0;
+                let minDiff = Infinity;
+                for(let i = 0; i < ZOOM_STEPS.length; i++)
+                {
+                    const d = Math.abs(ZOOM_STEPS[i] - currentScale);
+                    if(d < minDiff) { minDiff = d; closestIdx = i; }
+                }
+                const nextIdx = action === 'zoom_in'
+                    ? Math.min(ZOOM_STEPS.length - 1, closestIdx + 1)
+                    : Math.max(0, closestIdx - 1);
+                const targetScale = ZOOM_STEPS[nextIdx];
+                GetRoomEngine().setRoomInstanceRenderingCanvasScale(roomSession.roomId, 1, targetScale);
+                setIsZoomedIn(targetScale < 1);
+                setZoomLevel(targetScale);
                 return;
             }
             case 'chat_history':
@@ -195,13 +219,28 @@ export const RoomToolsWidgetView: FC<{}> = props =>
 
                     <div className="room-tools-2012-body-wrap">
                         <div className="room-tools-2012-body">
+                            <div className="d-flex scrollbar-pedia align-items-center justify-content-between border-bottom border-pale-sky px-1 pb-2 mb-2 room-tools-2012-zoom-row">
+                                <div className="scrollbar-pedia text small">Nivel de zoom: { zoomLevel }</div>
+                                <div className="d-flex scrollbar-pedia gap-1 align-items-center">
+                                    <div
+                                        role="button"
+                                        tabIndex={ 0 }
+                                        title="Acercar"
+                                        className="scrollbar-pedia room-tools-zoom in"
+                                        onClick={ () => handleToolClick('zoom_in') }
+                                    />
+                                    <div
+                                        role="button"
+                                        tabIndex={ 0 }
+                                        title="Alejar"
+                                        className="scrollbar-pedia room-tools-zoom out"
+                                        onClick={ () => handleToolClick('zoom_out') }
+                                    />
+                                </div>
+                            </div>
                             <button type="button" className="room-tools-2012-row" onClick={ () => handleToolClick('settings') }>
                                 <span className="rt2012-ico"><img src={ rtIconSettings } alt="" /></span>
                                 <span className="rt2012-lbl">Ajustes</span>
-                            </button>
-                            <button type="button" className="room-tools-2012-row" onClick={ () => handleToolClick('zoom') }>
-                                <span className="rt2012-ico"><img src={ rtIconZoom } alt="" /></span>
-                                <span className="rt2012-lbl">Zoom</span>
                             </button>
                             <button type="button" className="room-tools-2012-row" onClick={ () => handleToolClick('chat_history') }>
                                 <span className="rt2012-ico"><img src={ rtIconChatHistory } alt="" /></span>

@@ -10,6 +10,7 @@ import { AvatarEditorView } from '../avatar-editor/AvatarEditorView';
 import { BattlePassView } from '../battle-pass/BattlePassView';
 import { CameraWidgetView } from '../camera/CameraWidgetView';
 import { CampaignView } from '../campaign/CampaignView';
+import { HabbtenWrappedView } from '../wrapped/HabbtenWrappedView';
 import { CatalogView } from '../catalog/CatalogView';
 import { ChatHistoryView } from '../chat-history/ChatHistoryView';
 import { FloorplanEditorView } from '../floorplan-editor/FloorplanEditorView';
@@ -262,6 +263,7 @@ export const MainView: FC<{}> = props =>
             <GuideToolView />
             <HcCenterView />
             <CampaignView />
+            <HabbtenWrappedView />
             <GameCenterView />
             <FloorplanEditorView />
             <BattlePassView />

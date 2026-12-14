@@ -1,579 +1,261 @@
 .nitro-campaign-calendar {
-    width: 564px;
+    width: 820px;
     max-width: calc(100vw - 24px);
     height: auto;
 
     .advent-calendar-content {
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        padding: 10px 12px;
-        color: #1f1e1c;
-    }
-
-    .advent-pixel-icon {
-        max-width: 32px;
-        max-height: 32px;
-        object-fit: contain;
-        image-rendering: pixelated;
-        display: block;
-    }
-
-    .advent-header-box {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 8px 10px;
-        background-color: #1e4e79;
-        border: 1px solid #133452;
-        border-radius: 4px;
-        color: #ffffff;
-    }
-
-    .advent-header-icon {
-        width: 40px;
-        height: 40px;
-        border-radius: 4px;
-        background-color: #163b5c;
-        border: 1px solid #2c679c;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
+        gap: 0;
+        padding: 0 !important;
+        background: #ffffff;
         overflow: hidden;
     }
 
-    .advent-mini-gift {
-        transform: scale(0.46);
-        transform-origin: center;
-        flex-shrink: 0;
-        image-rendering: pixelated;
+    .advent-top-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 18px;
+        background: #14192a;
+        border-bottom: 3px solid #ffffff;
+        color: #ffffff;
     }
 
-    .advent-mini-gift-img {
-        width: 30px;
-        height: 34px;
-        object-fit: contain;
-        image-rendering: pixelated;
-        display: block;
-    }
-
-    .advent-header-copy {
-        flex: 1;
+    .advent-top-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
         min-width: 0;
     }
 
-    .advent-header-title {
-        font-size: 14px;
+    .advent-top-icon {
+        width: 38px;
+        height: 41px;
+        object-fit: contain;
+        image-rendering: pixelated;
+        flex-shrink: 0;
+    }
+
+    .advent-top-copy {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .advent-top-day {
+        font-size: 16px;
         font-weight: 700;
-        color: #ffffff;
+        color: #77aad9;
         line-height: 1.2;
     }
 
-    .advent-header-sub {
+    .advent-top-sub {
         font-size: 11.5px;
-        color: #d7ecff;
+        color: #a6b3c7;
         margin-top: 2px;
         line-height: 1.25;
     }
 
-    .advent-header-counter {
+    .advent-top-right {
         display: flex;
-        flex-direction: column;
         align-items: center;
-        justify-content: center;
+        gap: 10px;
+        flex-shrink: 0;
+    }
+
+    .advent-top-counter {
         padding: 4px 10px;
         border-radius: 4px;
-        background-color: #133452;
-        border: 1px solid #2c679c;
-        flex-shrink: 0;
-        line-height: 1.1;
-
-        strong {
-            font-size: 12.5px;
-            color: #ffe066;
-        }
-
-        span {
-            font-size: 10px;
-            color: #d7ecff;
-            margin-top: 2px;
-        }
-    }
-
-    .advent-info-box {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 8px 10px;
-        background-color: #ffffff;
-        border: 1px solid #b8b8b8;
-        border-radius: 4px;
-        color: #1a1a1a;
-    }
-
-    .advent-info-text {
-        flex: 1;
-        min-width: 0;
-    }
-
-    .advent-info-day {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-        font-size: 13px;
-        font-weight: 700;
-        color: #111111;
-    }
-
-    .advent-badge {
-        font-size: 10.5px;
-        font-weight: 700;
-        padding: 2px 7px;
-        border-radius: 3px;
-        line-height: 1.2;
-
-        &.is-available {
-            background-color: #1f8a36;
-            color: #ffffff;
-        }
-
-        &.is-unlocked {
-            background-color: #1e6fa8;
-            color: #ffffff;
-        }
-
-        &.is-future {
-            background-color: #d6d6d2;
-            color: #333333;
-        }
-
-        &.is-expired {
-            background-color: #b92c2c;
-            color: #ffffff;
-        }
-    }
-
-    .advent-info-desc {
-        font-size: 11.5px;
-        color: #333333;
-        margin-top: 3px;
-        line-height: 1.3;
-    }
-
-    .advent-feedback {
-        margin-top: 4px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.16);
         font-size: 11.5px;
         font-weight: 700;
-        color: #137333;
+        color: #d7e6f5;
     }
 
-    .advent-info-actions {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        flex-shrink: 0;
+    .advent-panels-stage {
+        position: relative;
+        width: 100%;
+        background: #ffffff;
+        padding: 4px;
     }
 
-    .advent-carousel-row {
-        display: flex;
-        align-items: center;
-        gap: 6px;
+    .advent-panels-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 4px;
+        width: 100%;
     }
 
-    .advent-arrow-btn {
-        background: transparent;
-        border: none;
-        padding: 2px;
-        flex-shrink: 0;
+    .advent-panel-col {
+        position: relative;
+        height: 310px;
+        padding: 0;
+        border: 0;
+        background-color: #1a2117;
+        background-size: cover;
+        background-position: center;
+        cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: center;
-        cursor: pointer;
+        overflow: hidden;
+        transition: filter 120ms ease, transform 120ms ease;
 
-        &:disabled {
-            opacity: 0.35;
-            cursor: default;
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.08) 50%, rgba(0, 0, 0, 0.45) 100%);
+            pointer-events: none;
         }
-    }
-
-    .advent-days-grid {
-        flex: 1;
-        display: grid;
-        grid-template-columns: repeat(5, 1fr);
-        gap: 6px;
-    }
-
-    .advent-day-card {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: space-between;
-        gap: 4px;
-        padding: 7px 4px;
-        min-height: 102px;
-        border-radius: 4px;
-        border: 1px solid #aeb4bc;
-        background-color: #f3f4f6;
-        color: #1a1a1a;
-        cursor: pointer;
 
         &:hover {
-            border-color: #1e4e79;
-            background-color: #ffffff;
-        }
-
-        &.is-available {
-            background-color: #e4f4e4;
-            border-color: #3f9142;
-        }
-
-        &.is-unlocked {
-            background-color: #e2effa;
-            border-color: #2b7bb9;
+            filter: brightness(1.08);
         }
 
         &.is-selected {
-            background-color: #f5f2d0;
-            border: 2px solid #9e8a2c;
+            box-shadow: inset 0 0 0 2px #ffdf4d;
+        }
+
+        &.is-expired {
+            filter: grayscale(0.55) brightness(0.72);
+        }
+
+        &.is-future {
+            filter: brightness(0.84);
         }
     }
 
-    .advent-day-num {
-        font-size: 11px;
+    .advent-panel-day-tag {
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 3;
+        padding: 2px 8px;
+        border-radius: 10px;
+        background: rgba(12, 16, 28, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        color: #ffffff;
+        font-size: 10.5px;
         font-weight: 700;
-        color: #111111;
-        line-height: 1;
+        white-space: nowrap;
+        pointer-events: none;
     }
 
-    .advent-sprite-stage {
+    .advent-col-badge {
         position: relative;
-        width: 76px;
-        height: 56px;
+        z-index: 2;
+        width: 104px;
+        height: 104px;
         display: flex;
         align-items: center;
         justify-content: center;
-        overflow: visible;
-        flex-shrink: 0;
+        pointer-events: none;
+
+        &.is-opened {
+            width: 126px;
+            height: 126px;
+        }
     }
 
-    .advent-gift-img {
-        max-width: 52px;
-        max-height: 54px;
-        width: auto;
-        height: auto;
+    .advent-mystery-img {
+        width: 96px;
+        height: 96px;
         object-fit: contain;
-        image-rendering: pixelated;
-        display: block;
-        flex-shrink: 0;
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
     }
 
-    .advent-gift-sprite {
-        transform: scale(0.62);
-        transform-origin: center;
-        flex-shrink: 0;
-        image-rendering: pixelated;
+    .advent-lock-overlay {
+        position: absolute;
+        right: 4px;
+        bottom: 4px;
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
     }
 
-    .advent-lock-badge {
-        position: relative;
-        width: 50px;
-        height: 50px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-    }
-
-    .advent-lock-bg-img {
+    .advent-starburst-img {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
         object-fit: contain;
-        image-rendering: auto;
-        pointer-events: none;
-    }
-
-    .advent-room-lock-icon {
-        position: relative;
-        z-index: 1;
-        width: 22px;
-        height: auto;
-        image-rendering: pixelated;
-        display: block;
-    }
-
-    .advent-opened-box {
-        transform: scale(0.55);
-        transform-origin: center;
-        flex-shrink: 0;
-        opacity: 0.85;
-        image-rendering: pixelated;
+        filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.4));
     }
 
     .advent-opened-box-img {
+        position: relative;
+        z-index: 2;
         width: 72px;
         height: auto;
-        max-height: 52px;
+        margin-top: 10px;
         object-fit: contain;
         image-rendering: pixelated;
-        display: block;
-        flex-shrink: 0;
-        opacity: 0.92;
     }
 
     .advent-unlocked-prize {
         position: absolute;
-        inset: 0;
+        z-index: 3;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -62%);
         display: flex;
         align-items: center;
         justify-content: center;
-        padding-bottom: 4px;
-        pointer-events: none;
     }
 
-    .advent-day-status {
-        font-size: 10.5px;
-        font-weight: 700;
-        color: #333333;
-        line-height: 1;
+    .advent-pixel-icon {
+        max-width: 34px;
+        max-height: 34px;
+        object-fit: contain;
+        image-rendering: pixelated;
+        display: block;
     }
 
-    .advent-footer-bar {
+    .advent-edge-arrow {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 6;
+        width: 34px;
+        height: 40px;
+        padding: 0;
+        border: 0;
+        background: transparent;
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding-top: 2px;
-    }
+        justify-content: center;
+        cursor: pointer;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+        transition: transform 100ms ease, opacity 100ms ease;
 
-    .advent-footer-range {
-        font-size: 11px;
-        color: #333333;
-    }
-
-    .advent-footer-nav {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
-}
-
-.campaign-spritesheet {
-    display: block;
-    background: transparent url('@/assets/images/campaign/campaign_spritesheet.png') no-repeat;
-    image-rendering: pixelated;
-
-    &.available {
-        width: 69px;
-        height: 78px;
-        background-position: -5px -5px;
-    }
-
-    &.campaign-day-generic-bg {
-        max-width: 202px;
-        height: 447px;
-        background-position: -84px -5px;
-    }
-
-    &.campaign-opened {
-        width: 96px;
-        height: 66px;
-        background-position: -296px -5px;
-    }
-
-    &.locked {
-        width: 42px;
-        height: 42px;
-        background-position: -296px -81px;
-    }
-
-    &.locked-bg {
-        width: 132px;
-        height: 132px;
-        background-position: -402px -5px;
-    }
-
-    &.next {
-        width: 33px;
-        height: 34px;
-        background-position: -5px -147px;
-    }
-
-    &.prev {
-        width: 33px;
-        height: 34px;
-        background-position: -296px -147px;
-    }
-
-    &.unavailable {
-        width: 68px;
-        height: 78px;
-        background-position: -339px -147px;
-    }
-
-    &.unlocked-bg {
-        width: 190px;
-        height: 189px;
-        background-position: -296px -235px;
-    }
-}
-
-/* =========================================================================
-   FLASH 2012 - Exactamente igual al diseño Illumina Light de Ayuda
-   ========================================================================= */
-body.era-flash-2012,
-body[data-era="flash2012"] {
-    .nitro-campaign-calendar {
-        width: 540px !important;
-        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-        color: #1f1e1c !important;
-
-        .advent-calendar-content {
-            padding: 8px !important;
-            gap: 8px !important;
+        img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            image-rendering: pixelated;
         }
 
-        .advent-header-box {
-            background-color: #ffffff !important;
-            border: 1px solid #b8b5ac !important;
-            border-radius: 4px !important;
-            color: #1f1e1c !important;
+        &.is-left {
+            left: 8px;
         }
 
-        .advent-header-icon {
-            background-color: #eae8e1 !important;
-            border: 1px solid #c9c6bc !important;
+        &.is-right {
+            right: 8px;
         }
 
-        .advent-header-title {
-            color: #1f1e1c !important;
-            font-size: 13px !important;
+        &:hover:not(:disabled) {
+            transform: translateY(-50%) scale(1.1);
         }
 
-        .advent-header-sub {
-            color: #4f4d47 !important;
-        }
-
-        .advent-header-counter {
-            background-color: #eceae3 !important;
-            border: 1px solid #b8b5ac !important;
-
-            strong {
-                color: #1f1e1c !important;
-            }
-
-            span {
-                color: #4f4d47 !important;
-            }
-        }
-
-        .advent-info-box {
-            background-color: #ffffff !important;
-            border: 1px solid #b8b5ac !important;
-            border-radius: 4px !important;
-        }
-
-        .advent-day-card {
-            background-color: #f5f4ef !important;
-            border: 1px solid #b8b5ac !important;
-            color: #1f1e1c !important;
-
-            &.is-available {
-                background-color: #e3f3dc !important;
-                border-color: #63a355 !important;
-            }
-
-            &.is-unlocked {
-                background-color: #e1eff8 !important;
-                border-color: #66a3cc !important;
-            }
-
-            &.is-selected {
-                background-color: #ece8be !important;
-                border: 2px solid #8a7a2b !important;
-            }
-        }
-
-        .advent-footer-range {
-            color: #3a3833 !important;
-        }
-    }
-}
-
-/* =========================================================================
-   SHOCKWAVE 2006 - Marco clásico azul petróleo + Volter (igual a Ayuda 2006)
-   ========================================================================= */
-body.era-shockwave-2006,
-body[data-era="shockwave2006"] {
-    .nitro-campaign-calendar {
-        width: 520px !important;
-        font-family: 'Volter', Tahoma, sans-serif !important;
-
-        .advent-calendar-content {
-            background-color: #eceae0 !important;
-            color: #000000 !important;
-            padding: 8px !important;
-        }
-
-        .advent-header-box,
-        .advent-info-box {
-            background-color: #ffffff !important;
-            border: 1px solid #000000 !important;
-            border-radius: 3px !important;
-            color: #000000 !important;
-        }
-
-        .advent-header-icon {
-            background-color: #e2e8ed !important;
-            border: 1px solid #5b90a4 !important;
-        }
-
-        .advent-header-title,
-        .advent-header-sub {
-            color: #000000 !important;
-        }
-
-        .advent-header-counter {
-            background-color: #5b90a4 !important;
-            border: 1px solid #000000 !important;
-
-            strong,
-            span {
-                color: #ffffff !important;
-            }
-        }
-
-        .advent-day-card {
-            background-color: #ffffff !important;
-            border: 1px solid #000000 !important;
-            border-radius: 3px !important;
-            color: #000000 !important;
-
-            &.is-selected {
-                background-color: #f5f0b8 !important;
-                border: 2px solid #000000 !important;
-            }
-        }
-    }
-}
-
-/* =========================================================================
-   MOBILE
-   ========================================================================= */
-body.is-mobile-ui {
-    .nitro-campaign-calendar {
-        .advent-calendar-content {
-            overflow-y: auto !important;
-            -webkit-overflow-scrolling: touch !important;
-        }
-
-        .advent-day-card {
-            min-height: 88px !important;
-            padding: 5px 3px !important;
+        &:disabled {
+            opacity: 0.35;
+            cursor: default;
         }
     }
 }

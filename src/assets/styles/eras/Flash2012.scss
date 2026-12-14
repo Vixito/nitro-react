@@ -1755,6 +1755,49 @@ body[data-era="flash2012"] {
                 padding: 10px 14px 10px 10px !important;
                 min-width: 162px !important;
 
+                .room-tools-2012-zoom-row {
+                    border-bottom: 1px solid rgba(164, 174, 184, 0.32) !important;
+                    padding: 0 2px 7px 2px !important;
+                    margin-bottom: 2px !important;
+                    gap: 10px !important;
+
+                    .text.small {
+                        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                        font-size: 12px !important;
+                        color: #b7bec6 !important;
+                        white-space: nowrap !important;
+                    }
+
+                    .room-tools-zoom {
+                        width: 18px !important;
+                        height: 18px !important;
+                        min-width: 18px !important;
+                        min-height: 18px !important;
+                        background-repeat: no-repeat !important;
+                        background-position: 0 0 !important;
+                        background-size: 54px 18px !important;
+                        image-rendering: pixelated !important;
+                        cursor: pointer !important;
+                        flex-shrink: 0 !important;
+
+                        &.in {
+                            background-image: url('@/assets/images/eras/flash2012/roomtools/zoom_in.png') !important;
+                        }
+
+                        &.out {
+                            background-image: url('@/assets/images/eras/flash2012/roomtools/zoom_out.png') !important;
+                        }
+
+                        &:hover {
+                            background-position: -18px 0 !important;
+                        }
+
+                        &:active {
+                            background-position: -36px 0 !important;
+                        }
+                    }
+                }
+
                 .room-tools-2012-row {
                     display: flex !important;
                     align-items: center !important;
@@ -2131,7 +2174,7 @@ body[data-era="flash2012"] {
             .shockwave-header-dots {
                 display: block !important;
                 flex: 1 1 auto !important;
-                height: 8px !important;
+                height: 15px !important;
                 min-width: 14px !important;
                 border: none !important;
                 box-shadow: none !important;
@@ -2286,7 +2329,7 @@ body[data-era="flash2012"] {
             .shockwave-header-dots {
                 display: block !important;
                 flex: 1 1 auto !important;
-                height: 8px !important;
+                height: 15px !important;
                 min-width: 14px !important;
                 border: none !important;
                 box-shadow: none !important;
@@ -2297,7 +2340,7 @@ body[data-era="flash2012"] {
             .nitro-card-header-text {
                 font-family: 'Volter2012', 'Volter', monospace, sans-serif !important;
                 font-size: 9px !important;
-                font-weight: 400 !important;
+                font-weight: 700 !important;
                 line-height: 14px !important;
                 color: #ffffff !important;
                 text-shadow: 0 1px 0 #8a6400 !important;
@@ -2637,11 +2680,11 @@ body[data-era="flash2012"] {
             min-height: 28px !important;
             height: 28px !important;
 
-            // Pixel-exact Double Etched Illumina Header Lines
+            // Pixel-exact 2x15 Etched Illumina Header Grip Lines + Goldfish-Bold (Volter2012 Bold)
             .shockwave-header-dots {
                 display: block !important;
                 flex: 1 1 auto !important;
-                height: 5px !important;
+                height: 15px !important;
                 min-width: 14px !important;
                 border: none !important;
                 box-shadow: none !important;
@@ -2650,12 +2693,16 @@ body[data-era="flash2012"] {
             }
 
             .nitro-card-header-text {
-                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-                font-size: 11px !important;
+                font-family: 'Volter2012', 'Volter', monospace, sans-serif !important;
+                font-size: 9px !important;
                 font-weight: 700 !important;
-                color: #e5e3de !important;
+                line-height: 14px !important;
+                color: #f3f2ee !important;
                 text-shadow: 0 1px 0 #000000 !important;
-                padding: 0 6px !important;
+                -webkit-font-smoothing: none !important;
+                -moz-osx-font-smoothing: unset !important;
+                text-rendering: geometricPrecision !important;
+                padding: 1px 6px 0 6px !important;
                 white-space: nowrap !important;
             }
 
@@ -2828,6 +2875,7 @@ body[data-era="flash2012"] {
             }
 
             .nitro-card-header-wired-menu {
+                box-sizing: border-box !important;
                 width: 20px !important;
                 height: 20px !important;
                 min-width: 20px !important;
@@ -2836,20 +2884,26 @@ body[data-era="flash2012"] {
                 max-height: 20px !important;
                 margin: 0 !important;
                 padding: 0 !important;
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: center !important;
+                justify-content: center !important;
                 gap: 2px !important;
                 border-style: solid !important;
-                border-width: 4px !important;
+                border-width: 3px !important;
                 border-color: transparent !important;
                 border-image-source: url('@/assets/images/eras/illumina/buttons/primary-bg.png') !important;
                 border-image-slice: 5 fill !important;
-                border-image-width: 4px !important;
+                border-image-width: 3px !important;
                 background: transparent !important;
                 box-shadow: none !important;
                 border-radius: 3px !important;
 
                 .hamburger-line {
-                    width: 9px !important;
+                    display: block !important;
+                    width: 8px !important;
                     height: 1.5px !important;
+                    margin: 0 auto !important;
                     background-color: #4b4b4b !important;
                     box-shadow: 0 1px 0 rgba(255, 255, 255, 0.65) !important;
                     border-radius: 0 !important;
@@ -3225,7 +3279,7 @@ body[data-era="flash2012"] {
             .shockwave-header-dots {
                 display: block !important;
                 flex: 1 1 auto !important;
-                height: 5px !important;
+                height: 15px !important;
                 min-width: 14px !important;
                 border: none !important;
                 box-shadow: none !important;
@@ -3234,12 +3288,16 @@ body[data-era="flash2012"] {
             }
 
             .nitro-card-header-text {
-                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-                font-size: 12px !important;
+                font-family: 'Volter2012', 'Volter', monospace, sans-serif !important;
+                font-size: 9px !important;
                 font-weight: 700 !important;
+                line-height: 14px !important;
                 color: #2b2926 !important;
                 text-shadow: 0 1px 0 #ffffff !important;
-                padding: 0 6px !important;
+                -webkit-font-smoothing: none !important;
+                -moz-osx-font-smoothing: unset !important;
+                text-rendering: geometricPrecision !important;
+                padding: 1px 6px 0 6px !important;
             }
 
             .nitro-card-header-close {
@@ -3782,12 +3840,9 @@ body[data-era="flash2012"] {
         }
     }
 
-    // 7A-3. GUÍA DE COMANDOS NITROPEDIA E INVENTARIO 2012 (Volter 9px Bold)
+    // 7A-3. GUÍA DE COMANDOS NITROPEDIA (Volter 9px Bold)
     .nitropedia,
     .nitro-card[data-window-key="nitropedia"],
-    .inventory-flash2012,
-    .nitro-inventory,
-    .nitro-card[data-window-key="inventory"],
     .commands-alert,
     .nitro-card[data-window-key="commands-alert"] {
         .nitro-card-header {
@@ -4034,9 +4089,121 @@ body[data-era="flash2012"] {
         }
     }
 
-    // 7B. INVENTARIO 2012 (Celdas grises con cuadro interior + Iconos Furnis Visibles + Vista previa amarilla 2012)
+    // 7B. INVENTARIO 2012 (Ubuntu Blue sin rayas + botón rojo cerrar + buscador + botón plateado colocar)
     .inventory-flash2012,
+    .nitro-inventory,
     .nitro-card[data-window-key="inventory"] {
+        .nitro-card-header {
+            .shockwave-header-dots {
+                display: none !important;
+            }
+
+            .nitro-card-header-text {
+                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                font-size: 13px !important;
+                font-weight: 700 !important;
+                color: #ffffff !important;
+                text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35) !important;
+            }
+        }
+
+        .inventory-search-bar-2012 {
+            display: flex !important;
+            align-items: center !important;
+            gap: 5px !important;
+            margin-bottom: 6px !important;
+
+            .inventory-search-input {
+                flex: 1 1 auto !important;
+                min-width: 0 !important;
+                height: 26px !important;
+                background: #ffffff !important;
+                border: 1px solid #000000 !important;
+                border-radius: 5px !important;
+                color: #111111 !important;
+                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                font-size: 12px !important;
+                padding: 2px 8px !important;
+                box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+
+                &::placeholder {
+                    font-style: italic !important;
+                    color: #9e9e9e !important;
+                }
+            }
+
+            .inventory-type-select {
+                width: 122px !important;
+                flex: 0 0 122px !important;
+                height: 26px !important;
+                background-color: #ffffff !important;
+                border: 1px solid #000000 !important;
+                border-radius: 4px !important;
+                color: #111111 !important;
+                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                font-size: 11.5px !important;
+                padding: 2px 22px 2px 7px !important;
+                box-shadow: none !important;
+                cursor: pointer !important;
+            }
+
+            .inventory-search-btn {
+                width: 30px !important;
+                min-width: 30px !important;
+                height: 26px !important;
+                padding: 0 !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                background: linear-gradient(180deg, #f3f3f3 0%, #dcdcdc 100%) !important;
+                border: 1px solid #000000 !important;
+                border-radius: 4px !important;
+                box-shadow: inset 0 1px 0 #ffffff, 0 1px 0 rgba(0, 0, 0, 0.25) !important;
+                color: #000000 !important;
+
+                .fa-icon,
+                svg {
+                    color: #000000 !important;
+                    font-size: 12px !important;
+                }
+
+                &:hover {
+                    background: linear-gradient(180deg, #ffffff 0%, #e6e6e6 100%) !important;
+                }
+
+                &:active {
+                    background: linear-gradient(180deg, #d4d4d4 0%, #e5e5e5 100%) !important;
+                }
+            }
+        }
+
+        .content-area .btn,
+        .nitro-card-content .btn {
+            background: linear-gradient(180deg, #f4f4f4 0%, #dcdcdc 100%) !important;
+            background-color: #e6e6e6 !important;
+            border: 1px solid #000000 !important;
+            border-radius: 4px !important;
+            box-shadow: inset 0 1px 0 #ffffff, 0 1px 0 rgba(0, 0, 0, 0.28) !important;
+            color: #000000 !important;
+            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+            font-size: 12px !important;
+            font-weight: 500 !important;
+            text-shadow: none !important;
+
+            &:hover:not(:disabled) {
+                background: linear-gradient(180deg, #ffffff 0%, #e7e7e7 100%) !important;
+                color: #000000 !important;
+            }
+
+            &:active:not(:disabled) {
+                background: linear-gradient(180deg, #d5d5d5 0%, #e4e4e4 100%) !important;
+            }
+
+            &:disabled {
+                opacity: 0.5 !important;
+            }
+        }
+
         .layout-grid-item {
             background-color: #dcdcdc !important;
             background-repeat: no-repeat !important;
@@ -4075,6 +4242,30 @@ body[data-era="flash2012"] {
                     content: none !important;
                 }
             }
+        }
+    }
+
+    // 7B-2. CALENDARIO DE PREMIOS / ADVIENTO 2012 (Ubuntu Blue sin rayas + botón rojo cerrar)
+    .nitro-campaign-calendar,
+    .nitro-card[data-window-key="campaign-calendar"] {
+        .nitro-card-header {
+            .shockwave-header-dots {
+                display: none !important;
+            }
+
+            .nitro-card-header-text {
+                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                font-size: 12.5px !important;
+                font-weight: 700 !important;
+                color: #ffffff !important;
+            }
+        }
+
+        .content-area,
+        .nitro-card-content,
+        .nitro-card-body {
+            padding: 0 !important;
+            border-radius: 0 0 4px 4px !important;
         }
     }
 
@@ -6130,8 +6321,108 @@ body[data-era="flash2012"] {
     // =========================================================================
     // 8. INFOSTANDS EN SALA Y SCROLLBARS 2012
     // =========================================================================
-    .nitro-infostand-container .nitro-infostand,
-    .nitro-context-menu {
+    .nitro-context-menu:not(.name-only) {
+        position: relative !important;
+        padding: 0 !important;
+        min-width: 134px !important;
+        background-color: #23211e !important;
+        border: 1px solid #000000 !important;
+        border-radius: 7px !important;
+        box-shadow: inset 0 0 0 1px #5c5853, 0 4px 12px rgba(0, 0, 0, 0.55) !important;
+        color: #ffffff !important;
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+        overflow: visible !important;
+
+        &::before {
+            content: '' !important;
+            display: block !important;
+            position: absolute !important;
+            left: 50% !important;
+            bottom: -7px !important;
+            transform: translateX(-50%) !important;
+            width: 0 !important;
+            height: 0 !important;
+            border-left: 7px solid transparent !important;
+            border-right: 7px solid transparent !important;
+            border-top: 7px solid #000000 !important;
+            pointer-events: none !important;
+        }
+
+        &::after {
+            content: '' !important;
+            display: block !important;
+            position: absolute !important;
+            left: 50% !important;
+            bottom: -5px !important;
+            transform: translateX(-50%) !important;
+            width: 0 !important;
+            height: 0 !important;
+            border-left: 6px solid transparent !important;
+            border-right: 6px solid transparent !important;
+            border-top: 6px solid #4a4742 !important;
+            pointer-events: none !important;
+        }
+
+        .menu-header {
+            background-color: #55524d !important;
+            color: #ffffff !important;
+            height: 26px !important;
+            max-height: 26px !important;
+            margin: 1px 1px 0 1px !important;
+            padding: 0 10px !important;
+            border-radius: 5px 5px 0 0 !important;
+            border-bottom: 1px solid #1a1816 !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45) !important;
+        }
+
+        .menu-item.list-item {
+            height: 26px !important;
+            max-height: 26px !important;
+            margin: 0 1px !important;
+            padding: 0 18px !important;
+            background: #23211e !important;
+            border-bottom: 1px solid #3c3a36 !important;
+            color: #f4f4f4 !important;
+            font-size: 12.5px !important;
+            font-weight: 400 !important;
+            text-align: center !important;
+
+            &:hover:not(.disabled) {
+                background: #36332e !important;
+            }
+
+            &:last-child {
+                border-bottom: none !important;
+            }
+
+            .fa-icon {
+                color: #ffffff !important;
+                font-size: 11px !important;
+            }
+        }
+
+        .menu-footer {
+            background-color: #4a4742 !important;
+            height: 22px !important;
+            margin: 0 1px 1px 1px !important;
+            padding: 0 !important;
+            border-radius: 0 0 5px 5px !important;
+            border-top: 1px solid #1a1816 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            color: #ffffff !important;
+            font-size: 12px !important;
+
+            &:hover {
+                background-color: #5a5650 !important;
+            }
+        }
+    }
+
+    .nitro-infostand-container .nitro-infostand {
         background-color: #3a3832 !important;
         border: 1px solid #000000 !important;
         border-radius: 6px !important;
