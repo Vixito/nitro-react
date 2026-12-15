@@ -1996,10 +1996,13 @@ export const LidoDivingRoomWidget: FC<{}> = () =>
                                     { myDivesHistory.map(dive =>
                                     {
                                         const entryLabel = dive.entry_type === 'clean_dive' ? 'Clavado' : (dive.entry_type === 'cannonball' ? 'Bomba' : 'Planchazo');
-                                        const dateStr = dive.created_at ? new Date(dive.created_at * 1000).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit' }) : '';
+                                        const diveDate = dive.created_at ? new Date(dive.created_at * 1000) : null;
+                                        const dateStr = diveDate
+                                            ? `${ String(diveDate.getDate()).padStart(2, '0') }/${ String(diveDate.getMonth() + 1).padStart(2, '0') }`
+                                            : '';
                                         return (
-                                            <div key={ dive.id } className="lido-lb-row">
-                                                <span className="lido-lb-date">{ dateStr }</span>
+                                            <div key={ dive.id } className="lido-lb-row" style={ { display: 'flex', alignItems: 'center', gap: '8px' } }>
+                                                <span className="lido-lb-date" style={ { minWidth: '44px', width: 'auto', flexShrink: 0, whiteSpace: 'nowrap', display: 'inline-block' } }>{ dateStr }</span>
                                                 <span className="lido-lb-name">{ entryLabel } · { dive.tricks_count } trucos</span>
                                                 <span className="lido-lb-score">{ Number(dive.avg_score).toFixed(1) }</span>
                                             </div>

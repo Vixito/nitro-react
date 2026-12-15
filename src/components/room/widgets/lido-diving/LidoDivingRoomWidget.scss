@@ -299,9 +299,11 @@ body.lido-diving-active {
 
 .lido-lb-date {
     font-weight: 700;
-    min-width: 40px;
+    min-width: 44px;
+    width: auto;
     flex-shrink: 0;
     white-space: nowrap;
+    display: inline-block;
 }
 
 .lido-lb-name {
@@ -932,8 +934,8 @@ body[data-era="flash2012"] {
     }
 
     .lido-window-title {
-        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
-        font-size: 12px;
+        font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', 'Ubuntu2012', sans-serif;
+        font-size: 9px;
         font-weight: 700;
         color: #ffffff;
         text-shadow: 0 1px 0 #1b4354;
