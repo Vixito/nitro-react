@@ -1923,6 +1923,9 @@ export const LidoDivingRoomWidget: FC<{}> = () =>
                             <span>Tu récord: <b>{ bestScore.toFixed(1) } / 10</b></span>
                             <span>Tus saltos: <b>{ totalDives }</b></span>
                         </div>
+                        <div className="lido-weekly-reward-note mb-2">
+                            <b>Recompensa semanal:</b> cada lunes el mejor salto de la semana recibe <b>150 Créditos</b> y la placa exclusiva del Habbo Lido.
+                        </div>
                         { leaderboard.length === 0 ? (
                             <div className="lido-empty">Sé el primero en saltar desde el trampolín.</div>
                         ) : (
