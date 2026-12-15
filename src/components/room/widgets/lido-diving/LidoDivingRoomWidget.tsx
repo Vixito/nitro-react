@@ -747,6 +747,10 @@ export const LidoDivingRoomWidget: FC<{}> = () =>
     const [ totalDives, setTotalDives ] = useState<number>(0);
     const [ swimColor, setSwimColor ] = useState<string>('106');
     const [ leaderboard, setLeaderboard ] = useState<LidoLeaderboardEntry[]>([]);
+    const [ lbTab, setLbTab ] = useState<'week' | 'all' | 'friends' | 'history'>('week');
+    const [ lbEntries, setLbEntries ] = useState<LidoLeaderboardEntry[]>([]);
+    const [ myDivesHistory, setMyDivesHistory ] = useState<Array<{ id: number; jump_quality: string; entry_type: string; tricks_count: number; avg_score: number; created_at: number }>>([]);
+    const [ lbLoading, setLbLoading ] = useState<boolean>(false);
     const [ activeDive, setActiveDive ] = useState<LidoActiveDive | null>(null);
 
     const [ showDispenser, setShowDispenser ] = useState<boolean>(false);
@@ -1807,6 +1811,45 @@ export const LidoDivingRoomWidget: FC<{}> = () =>
         }
     }, [ activeDive, roomSession ]);
 
+    useEffect(() =>
+    {
+        if (!isLidoRoom || !showLeaderboard) return;
+        let cancelled = false;
+        setLbLoading(true);
+
+        const loadTab = async () =>
+        {
+            try
+            {
+                if (lbTab === 'history')
+                {
+                    const res = await fetch('/api/lido/history', { credentials: 'include' });
+                    const data = await res.json();
+                    if (!cancelled && data?.success) setMyDivesHistory(Array.isArray(data.dives) ? data.dives : []);
+                }
+                else
+                {
+                    const period = lbTab === 'all' ? 'all' : 'week';
+                    const scope = lbTab === 'friends' ? 'friends' : 'global';
+                    const res = await fetch(`/api/lido/leaderboard?period=${ period }&scope=${ scope }`, { credentials: 'include' });
+                    const data = await res.json();
+                    if (!cancelled && data?.success) setLbEntries(Array.isArray(data.entries) ? data.entries : []);
+                }
+            }
+            catch
+            {
+                if (!cancelled && lbTab === 'all') setLbEntries(leaderboard);
+            }
+            finally
+            {
+                if (!cancelled) setLbLoading(false);
+            }
+        };
+
+        loadTab();
+        return () => { cancelled = true; };
+    }, [ isLidoRoom, showLeaderboard, lbTab, totalDives ]);
+
     if (!isLidoRoom) return null;
 
     const showLiveMonitor = !stageOpen && !!activeDive && activeDive.username !== myUsername;
@@ -1926,11 +1969,51 @@ export const LidoDivingRoomWidget: FC<{}> = () =>
                         <div className="lido-weekly-reward-note mb-2">
                             <b>Recompensa semanal:</b> cada lunes el mejor salto de la semana recibe <b>150 Créditos</b> y la placa exclusiva del Habbo Lido.
                         </div>
-                        { leaderboard.length === 0 ? (
-                            <div className="lido-empty">Sé el primero en saltar desde el trampolín.</div>
+                        <div className="lido-lb-tabs mb-2">
+                            { ([
+                                [ 'week', 'Semana' ],
+                                [ 'all', 'Histórico' ],
+                                [ 'friends', 'Amigos' ],
+                                [ 'history', 'Mis saltos' ]
+                            ] as const).map(([ key, label ]) => (
+                                <button
+                                    key={ key }
+                                    type="button"
+                                    className={ `lido-lb-tab${ lbTab === key ? ' is-active' : '' }` }
+                                    onClick={ () => setLbTab(key) }
+                                >
+                                    { label }
+                                </button>
+                            )) }
+                        </div>
+                        { lbLoading ? (
+                            <div className="lido-empty">Cargando clasificación...</div>
+                        ) : lbTab === 'history' ? (
+                            myDivesHistory.length === 0 ? (
+                                <div className="lido-empty">Aún no has realizado ningún salto.</div>
+                            ) : (
+                                <div className="lido-lb-list">
+                                    { myDivesHistory.map(dive =>
+                                    {
+                                        const entryLabel = dive.entry_type === 'clean_dive' ? 'Clavado' : (dive.entry_type === 'cannonball' ? 'Bomba' : 'Planchazo');
+                                        const dateStr = dive.created_at ? new Date(dive.created_at * 1000).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit' }) : '';
+                                        return (
+                                            <div key={ dive.id } className="lido-lb-row">
+                                                <span className="lido-lb-rank">{ dateStr }</span>
+                                                <span className="lido-lb-name">{ entryLabel } · { dive.tricks_count } trucos</span>
+                                                <span className="lido-lb-score">{ Number(dive.avg_score).toFixed(1) }</span>
+                                            </div>
+                                        );
+                                    }) }
+                                </div>
+                            )
+                        ) : lbEntries.length === 0 ? (
+                            <div className="lido-empty">
+                                { lbTab === 'week' ? 'Aún no hay saltos esta semana. ¡Sé el primero!' : (lbTab === 'friends' ? 'Ningún amigo ha saltado esta semana.' : 'Sé el primero en saltar desde el trampolín.') }
+                            </div>
                         ) : (
                             <div className="lido-lb-list">
-                                { leaderboard.map((row, idx) => (
+                                { lbEntries.map((row, idx) => (
                                     <div key={ row.username } className="lido-lb-row">
                                         <span className="lido-lb-rank">#{ idx + 1 }</span>
                                         <span className="lido-lb-name">{ row.username }</span>
