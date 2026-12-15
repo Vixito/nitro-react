@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBetween } from 'use-between';
 import { GetConfiguration, GetNitroInstance, GetRoomEngine, GetSessionDataManager, LocalizeBadgeName, LocalizeText, NotificationAlertItem, NotificationAlertType, NotificationBubbleItem, NotificationBubbleType, NotificationConfirmItem, PlaySound, ProductImageUtility, TradingNotificationType } from '../../api';
 import { useMessageEvent } from '../events';
+import { useGameCenter } from '../game-center';
 
 const cleanText = (text: string) => (text && text.length) ? text.replace(/\\r/g, '\r') : '';
 
@@ -52,6 +53,10 @@ const useNotificationState = () =>
     const [ confirms, setConfirms ] = useState<NotificationConfirmItem[]>([]);
     const [ bubblesDisabled, setBubblesDisabled ] = useState(false);
     const [ modDisclaimerShown, setModDisclaimerShown ] = useState(false);
+    const { isBattleBallPlaying = false, isSnowStormPlaying = false, isFastFoodPlaying = false, isWobbleSquabblePlaying = false } = useGameCenter();
+    const isAnyMinigamePlaying = Boolean(isBattleBallPlaying || isSnowStormPlaying || isFastFoodPlaying || isWobbleSquabblePlaying);
+    const isMinigameActiveRef = useRef(isAnyMinigamePlaying);
+    const queuedGameBubblesRef = useRef<NotificationBubbleItem[]>([]);
     const lastCreditsRef = useRef<number | null>(null);
     const lastCurrenciesRef = useRef<Map<number, number> | null>(null);
     const recentBadgeAlertsRef = useRef<Map<string, number>>(new Map());
@@ -108,8 +113,40 @@ const useNotificationState = () =>
 
         const notificationItem = new NotificationBubbleItem(message, type, imageUrl, internalLink, title);
 
+        if(isMinigameActiveRef.current)
+        {
+            queuedGameBubblesRef.current.push(notificationItem);
+            return;
+        }
+
         setBubbleAlerts(prevValue => [ notificationItem, ...prevValue ]);
     }, [ bubblesDisabled ]);
+
+    useEffect(() =>
+    {
+        isMinigameActiveRef.current = isAnyMinigamePlaying;
+
+        if(isAnyMinigamePlaying || !queuedGameBubblesRef.current.length) return;
+
+        const pending = queuedGameBubblesRef.current.splice(0, queuedGameBubblesRef.current.length);
+        const timers: ReturnType<typeof setTimeout>[] = [];
+
+        pending.forEach((item, index) =>
+        {
+            const timer = setTimeout(() =>
+            {
+                if(isMinigameActiveRef.current)
+                {
+                    queuedGameBubblesRef.current.push(item);
+                    return;
+                }
+                setBubbleAlerts(prevValue => [ item, ...prevValue ]);
+            }, 250 + (index * 180));
+            timers.push(timer);
+        });
+
+        return () => timers.forEach(t => clearTimeout(t));
+    }, [ isAnyMinigamePlaying ]);
 
     const showNotification = (type: string, options: Map<string, string> = null) =>
     {
