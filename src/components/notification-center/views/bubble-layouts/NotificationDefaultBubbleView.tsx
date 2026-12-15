@@ -70,9 +70,9 @@ export const NotificationDefaultBubbleView: FC<NotificationDefaultBubbleViewProp
     }
 
     const isCurrencyOrReward = Boolean(
-        (titleText && /(diamante|crédito|ducket|reward|premio|moneda|gift)/i.test(titleText)) ||
-        (item.message && /(diamante|crédito|ducket|recibido.*diamante|recibido.*crédito)/i.test(item.message)) ||
-        (item.iconUrl && /(diamond|credit|ducket|badge|currency)/i.test(item.iconUrl))
+        (titleText && /(diamante|crédito|ducket|recompensa|placa|punto|reward|premio|moneda|gift)/i.test(titleText)) ||
+        (item.message && /(diamante|crédito|ducket|placa|punto|recibido.*diamante|recibido.*crédito)/i.test(item.message)) ||
+        (item.iconUrl && /(diamond|credit|ducket|badge|currency|wallet\/|album1584)/i.test(item.iconUrl))
     );
 
     const isEvent = !isCurrencyOrReward && Boolean(

@@ -1,5 +1,5 @@
-import { AchievementNotificationMessageEvent, ActivityPointNotificationMessageEvent, ClubGiftNotificationEvent, ClubGiftSelectedEvent, ConnectionErrorEvent, HabboBroadcastMessageEvent, HotelClosedAndOpensEvent, HotelClosesAndWillOpenAtEvent, HotelWillCloseInMinutesEvent, InfoFeedEnableMessageEvent, MaintenanceStatusMessageEvent, ModeratorCautionEvent, ModeratorMessageEvent, MOTDNotificationEvent, NotificationDialogMessageEvent, PetLevelNotificationEvent, PetReceivedMessageEvent, RespectReceivedEvent, RoomEnterEffect, RoomEnterEvent, SimpleAlertMessageEvent, UserBannedMessageEvent, Vector3d } from '@nitrots/nitro-renderer';
-import { useCallback, useState } from 'react';
+import { AchievementNotificationMessageEvent, ActivityPointNotificationMessageEvent, BadgeReceivedEvent, ClubGiftNotificationEvent, ClubGiftSelectedEvent, ConnectionErrorEvent, HabboBroadcastMessageEvent, HotelClosedAndOpensEvent, HotelClosesAndWillOpenAtEvent, HotelWillCloseInMinutesEvent, InfoFeedEnableMessageEvent, MaintenanceStatusMessageEvent, ModeratorCautionEvent, ModeratorMessageEvent, MOTDNotificationEvent, NotificationDialogMessageEvent, PetLevelNotificationEvent, PetReceivedMessageEvent, RespectReceivedEvent, RoomEnterEffect, RoomEnterEvent, SimpleAlertMessageEvent, UserBannedMessageEvent, UserCreditsEvent, UserCurrencyEvent, Vector3d } from '@nitrots/nitro-renderer';
+import { useCallback, useRef, useState } from 'react';
 import { useBetween } from 'use-between';
 import { GetConfiguration, GetNitroInstance, GetRoomEngine, GetSessionDataManager, LocalizeBadgeName, LocalizeText, NotificationAlertItem, NotificationAlertType, NotificationBubbleItem, NotificationBubbleType, NotificationConfirmItem, PlaySound, ProductImageUtility, TradingNotificationType } from '../../api';
 import { useMessageEvent } from '../events';
@@ -20,8 +20,30 @@ const isRpClient = () => (typeof document !== 'undefined') && document.body?.cla
 const isClassicCurrencyNotice = (text?: string, type?: string, iconUrl?: string) => Boolean(
     (text && /(diamante|diamond|ducket|crédito|credito|credit|loyalty|pixel|habbo club|hc gift)/i.test(text)) ||
     (type && /(diamond|loyalty|ducket|credit|currency|club_gift|hc_gift)/i.test(type)) ||
-    (iconUrl && /(currency|diamond|ducket|credit|loyalty|\/5\.png|\/0\.png)/i.test(iconUrl))
+    (iconUrl && /(currency|diamond|ducket|credit|loyalty|\/-1\.png|\/5\.png|\/0\.png)/i.test(iconUrl))
 );
+
+const formatCurrencyRewardText = (type: number, amount: number): string =>
+{
+    const absAmount = Math.round(amount);
+    const formatted = absAmount.toLocaleString('es-ES');
+
+    if(type === -1) return `¡Has recibido ${ formatted } ${ absAmount === 1 ? 'Crédito' : 'Créditos' }!`;
+    if(type === 0) return `¡Has recibido ${ formatted } ${ absAmount === 1 ? 'Ducket' : 'Duckets' }!`;
+    if(type === 5) return `¡Has recibido ${ formatted } ${ absAmount === 1 ? 'Diamante' : 'Diamantes' }!`;
+
+    return `¡Has recibido ${ formatted } ${ absAmount === 1 ? 'Punto' : 'Puntos' }!`;
+};
+
+const getReadableBadgeLabel = (badgeCode: string): string =>
+{
+    if(!badgeCode) return '';
+
+    const localized = LocalizeBadgeName(badgeCode);
+    if(!localized || localized === `badge_name_${ badgeCode }` || localized === badgeCode) return badgeCode;
+
+    return localized;
+};
 
 const useNotificationState = () =>
 {
@@ -30,6 +52,10 @@ const useNotificationState = () =>
     const [ confirms, setConfirms ] = useState<NotificationConfirmItem[]>([]);
     const [ bubblesDisabled, setBubblesDisabled ] = useState(false);
     const [ modDisclaimerShown, setModDisclaimerShown ] = useState(false);
+    const lastCreditsRef = useRef<number | null>(null);
+    const lastCurrenciesRef = useRef<Map<number, number> | null>(null);
+    const recentBadgeAlertsRef = useRef<Map<string, number>>(new Map());
+    const pendingBadgeTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
     const getMainNotificationConfig = () => GetConfiguration<{ [key: string]: { delivery?: string, display?: string; title?: string; image?: string }}>('notification', {});
 
@@ -106,6 +132,29 @@ const useNotificationState = () =>
             const combined = `${ type || '' } ${ title || '' } ${ message || '' }`.toLowerCase();
             if(isClassicCurrencyNotice(`${ title || '' } ${ message || '' }`, type, image)) return;
             if(combined.includes('battlepass') || combined.includes('pase de batalla')) return;
+        }
+
+        if(type === 'received.badge')
+        {
+            const badgeMatch = (image || '').match(/\/([^/]+?)\.gif(?:\?|$)/i);
+            const matchedCode = badgeMatch ? badgeMatch[1] : null;
+            if(matchedCode)
+            {
+                const pendingTimer = pendingBadgeTimersRef.current.get(matchedCode);
+                if(pendingTimer)
+                {
+                    clearTimeout(pendingTimer);
+                    pendingBadgeTimersRef.current.delete(matchedCode);
+                }
+
+                const lastNotifiedAt = recentBadgeAlertsRef.current.get(matchedCode) ?? 0;
+                if((Date.now() - lastNotifiedAt) < 3500) return;
+                recentBadgeAlertsRef.current.set(matchedCode, Date.now());
+            }
+            else if(pendingBadgeTimersRef.current.size > 0)
+            {
+                return;
+            }
         }
 
         const isShockwaveBubble = isShockwaveEra() && (type.toLowerCase().includes('event') || type.toLowerCase().includes('staff') || type.toLowerCase().includes('broadcast'));
@@ -245,16 +294,69 @@ const useNotificationState = () =>
         simpleAlert(rawMessage, null, null, LocalizeText('notifications.broadcast.title'));
     });
 
+    const showCurrencyRewardBubble = useCallback((type: number, amount: number) =>
+    {
+        if(isRpClient() || !Number.isFinite(amount) || (amount <= 0)) return;
+
+        const imageUrl = GetConfiguration<string>('currency.asset.icon.url', '').replace('%type%', type.toString());
+        showSingleBubble(formatCurrencyRewardText(type, amount), NotificationBubbleType.INFO, imageUrl, null, isShockwaveEra() ? '¡Recompensa!' : null);
+    }, [ showSingleBubble ]);
+
     useMessageEvent<AchievementNotificationMessageEvent>(AchievementNotificationMessageEvent, event =>
     {
         const parser = event.getParser();
+        const badgeCode = parser.data.badgeCode;
+
+        if(badgeCode)
+        {
+            const pendingTimer = pendingBadgeTimersRef.current.get(badgeCode);
+            if(pendingTimer)
+            {
+                clearTimeout(pendingTimer);
+                pendingBadgeTimersRef.current.delete(badgeCode);
+            }
+            recentBadgeAlertsRef.current.set(badgeCode, Date.now());
+        }
 
         const text1 = LocalizeText('achievements.levelup.desc');
-        const badgeName = LocalizeBadgeName(parser.data.badgeCode);
-        const badgeImage = GetSessionDataManager().getBadgeUrl(parser.data.badgeCode);
+        const badgeName = LocalizeBadgeName(badgeCode);
+        const badgeImage = GetSessionDataManager().getBadgeUrl(badgeCode);
         const internalLink = 'questengine/achievements/' + parser.data.category;
 
         showSingleBubble((text1 + ' ' + badgeName), NotificationBubbleType.ACHIEVEMENT, badgeImage, internalLink);
+    });
+
+    useMessageEvent<BadgeReceivedEvent>(BadgeReceivedEvent, event =>
+    {
+        if(isRpClient()) return;
+
+        const parser = event.getParser();
+        const badgeCode = parser.badgeCode;
+        if(!badgeCode) return;
+
+        const lastNotifiedAt = recentBadgeAlertsRef.current.get(badgeCode) ?? 0;
+        if((Date.now() - lastNotifiedAt) < 3500) return;
+
+        const existingTimer = pendingBadgeTimersRef.current.get(badgeCode);
+        if(existingTimer) clearTimeout(existingTimer);
+
+        const timer = setTimeout(() =>
+        {
+            pendingBadgeTimersRef.current.delete(badgeCode);
+
+            const checkedAt = recentBadgeAlertsRef.current.get(badgeCode) ?? 0;
+            if((Date.now() - checkedAt) < 3500) return;
+
+            recentBadgeAlertsRef.current.set(badgeCode, Date.now());
+
+            const label = getReadableBadgeLabel(badgeCode);
+            const badgeImage = GetSessionDataManager().getBadgeUrl(badgeCode);
+            const message = label ? `¡Has recibido la placa: ${ label }!` : '¡Has recibido una nueva placa!';
+
+            showSingleBubble(message, NotificationBubbleType.INFO, badgeImage, 'inventory/badges', isShockwaveEra() ? '¡Placa Recibida!' : null);
+        }, 180);
+
+        pendingBadgeTimersRef.current.set(badgeCode, timer);
     });
 
     useMessageEvent<ClubGiftNotificationEvent>(ClubGiftNotificationEvent, event =>
@@ -275,17 +377,56 @@ const useNotificationState = () =>
         showModeratorMessage(parser.message, parser.url, false);
     });
 
+    useMessageEvent<UserCreditsEvent>(UserCreditsEvent, event =>
+    {
+        const parser = event.getParser();
+        const nextCredits = parseFloat(parser.credits);
+        if(!Number.isFinite(nextCredits)) return;
+
+        if((lastCreditsRef.current !== null) && (nextCredits > lastCreditsRef.current))
+        {
+            const delta = Math.round(nextCredits - lastCreditsRef.current);
+            if(delta > 0) showCurrencyRewardBubble(-1, delta);
+        }
+
+        lastCreditsRef.current = nextCredits;
+    });
+
+    useMessageEvent<UserCurrencyEvent>(UserCurrencyEvent, event =>
+    {
+        const parser = event.getParser();
+        const incomingCurrencies = parser.currencies;
+        if(!incomingCurrencies) return;
+
+        if(lastCurrenciesRef.current === null)
+        {
+            lastCurrenciesRef.current = new Map(incomingCurrencies);
+            return;
+        }
+
+        incomingCurrencies.forEach((amount, type) =>
+        {
+            const prevAmount = lastCurrenciesRef.current.get(type) ?? 0;
+            const delta = amount - prevAmount;
+
+            if(delta > 0) showCurrencyRewardBubble(type, delta);
+
+            lastCurrenciesRef.current.set(type, amount);
+        });
+    });
+
     useMessageEvent<ActivityPointNotificationMessageEvent>(ActivityPointNotificationMessageEvent, event =>
     {
-        if(isRpClient()) return;
-
         const parser = event.getParser();
 
-        if((parser.amountChanged <= 0) || (parser.type !== 5)) return;
+        if(lastCurrenciesRef.current !== null)
+        {
+            lastCurrenciesRef.current.set(parser.type, parser.amount);
+        }
 
-        const imageUrl = GetConfiguration<string>('currency.asset.icon.url', '').replace('%type%', parser.type.toString());
+        if(isRpClient() || (parser.amountChanged <= 0)) return;
 
-        showSingleBubble(LocalizeText('notifications.text.loyalty.received', [ 'AMOUNT' ], [ parser.amountChanged.toString() ]), NotificationBubbleType.INFO, imageUrl);
+        showCurrencyRewardBubble(parser.type, parser.amountChanged);
     });
 
     useMessageEvent<UserBannedMessageEvent>(UserBannedMessageEvent, event =>
