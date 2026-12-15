@@ -24,28 +24,27 @@ const MODE_EXPRESSIONS = 3;
 const MODE_SIGNS = 4;
 const MODE_CLUB_DANCES_2 = 5;
 
-const DANCE_PAGE_1: Array<{ id: number; label: string }> = [
-    { id: 1, label: 'Bailar' },
-    { id: 5, label: 'Desliz' },
-    { id: 6, label: 'Hombros' },
-    { id: 7, label: 'Rebote' },
-    { id: 8, label: 'Giro' },
-    { id: 9, label: 'Flex' },
-    { id: 10, label: 'Palmas arriba' },
-    { id: 11, label: 'Macarena' },
-    { id: 12, label: '67' }
-];
-
-const DANCE_PAGE_2: Array<{ id: number; label: string }> = [
+const DANCE_PAGE_1: Array<{ id: number; label: string; vipOnly?: boolean }> = [
     { id: 1, label: 'Bailar' },
     { id: 2, label: 'Pogo Mogo' },
     { id: 3, label: 'Duck Funk' },
     { id: 4, label: 'The Rollie' },
-    { id: 13, label: 'Palmas' },
-    { id: 14, label: 'Paso Jamal' },
-    { id: 15, label: '1D' },
-    { id: 16, label: 'John Cena' },
-    { id: 17, label: 'La ola' }
+    { id: 5, label: 'Desliz', vipOnly: true },
+    { id: 6, label: 'Hombros', vipOnly: true },
+    { id: 7, label: 'Rebote', vipOnly: true },
+    { id: 8, label: 'Giro', vipOnly: true },
+    { id: 9, label: 'Flex', vipOnly: true }
+];
+
+const DANCE_PAGE_2: Array<{ id: number; label: string; vipOnly?: boolean }> = [
+    { id: 10, label: 'Palmas arriba', vipOnly: true },
+    { id: 11, label: 'Macarena', vipOnly: true },
+    { id: 12, label: '67', vipOnly: true },
+    { id: 13, label: 'Palmas', vipOnly: true },
+    { id: 14, label: 'Paso Jamal', vipOnly: true },
+    { id: 15, label: '1D', vipOnly: true },
+    { id: 16, label: 'John Cena', vipOnly: true },
+    { id: 17, label: 'La ola', vipOnly: true }
 ];
 
 export const AvatarInfoWidgetOwnAvatarView: FC<AvatarInfoWidgetOwnAvatarViewProps> = props =>
@@ -57,6 +56,7 @@ export const AvatarInfoWidgetOwnAvatarView: FC<AvatarInfoWidgetOwnAvatarViewProp
         try { habbtenConfig = (window.parent as any)?.HabbtenConfig; } catch(e) {}
     }
     const hcDisabled = GetConfiguration<boolean>('hc.disabled', false);
+    const hasVipDances = hcDisabled || HasHabboVip();
     const canDanceAll = hcDisabled || (habbtenConfig?.client?.dances_enabled ?? (habbtenConfig?.dances_enabled ?? true));
     const { roomSession = null } = useRoom();
 
@@ -85,7 +85,15 @@ export const AvatarInfoWidgetOwnAvatarView: FC<AvatarInfoWidgetOwnAvatarViewProp
             else if(name.startsWith('dance_') && name !== 'dance_menu' && name !== 'dance_stop')
             {
                 const danceId = parseInt(name.slice(6), 10);
-                if(!Number.isNaN(danceId) && danceId > 0) roomSession.sendDanceMessage(danceId);
+                if(!Number.isNaN(danceId) && danceId > 0)
+                {
+                    if(danceId >= 5 && !hasVipDances)
+                    {
+                        hideMenu = false;
+                        return;
+                    }
+                    roomSession.sendDanceMessage(danceId);
+                }
             }
             else
             {
@@ -205,11 +213,16 @@ export const AvatarInfoWidgetOwnAvatarView: FC<AvatarInfoWidgetOwnAvatarViewProp
                         <ContextMenuListItemView onClick={ event => processAction('dance_stop') }>
                             { LocalizeText('widget.memenu.dance.stop') }
                         </ContextMenuListItemView> }
-                    { DANCE_PAGE_1.map(dance => (
-                        <ContextMenuListItemView key={ dance.id } onClick={ event => processAction(`dance_${ dance.id }`) }>
-                            { dance.label }
-                        </ContextMenuListItemView>
-                    )) }
+                    { DANCE_PAGE_1.map(dance =>
+                    {
+                        const locked = Boolean(dance.vipOnly && !hasVipDances);
+                        return (
+                            <ContextMenuListItemView key={ dance.id } disabled={ locked } onClick={ event => processAction(`dance_${ dance.id }`) }>
+                                { locked && <LayoutCurrencyIcon type="hc" /> }
+                                { dance.label }
+                            </ContextMenuListItemView>
+                        );
+                    }) }
                     <ContextMenuListItemView onClick={ event => processAction('dance_menu_2') }>
                         <FaChevronRight className="right fa-icon" />
                         Más bailes
@@ -225,11 +238,16 @@ export const AvatarInfoWidgetOwnAvatarView: FC<AvatarInfoWidgetOwnAvatarViewProp
                         <ContextMenuListItemView onClick={ event => processAction('dance_stop') }>
                             { LocalizeText('widget.memenu.dance.stop') }
                         </ContextMenuListItemView> }
-                    { DANCE_PAGE_2.map(dance => (
-                        <ContextMenuListItemView key={ dance.id } onClick={ event => processAction(`dance_${ dance.id }`) }>
-                            { dance.label }
-                        </ContextMenuListItemView>
-                    )) }
+                    { DANCE_PAGE_2.map(dance =>
+                    {
+                        const locked = Boolean(dance.vipOnly && !hasVipDances);
+                        return (
+                            <ContextMenuListItemView key={ dance.id } disabled={ locked } onClick={ event => processAction(`dance_${ dance.id }`) }>
+                                { locked && <LayoutCurrencyIcon type="hc" /> }
+                                { dance.label }
+                            </ContextMenuListItemView>
+                        );
+                    }) }
                     <ContextMenuListItemView onClick={ event => processAction('dance_menu') }>
                         <FaChevronRight className="right fa-icon" />
                         Más bailes
