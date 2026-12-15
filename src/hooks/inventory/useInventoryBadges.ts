@@ -1,5 +1,5 @@
 import { BadgeReceivedEvent, BadgesEvent, RequestBadgesComposer, SetActivatedBadgesComposer } from '@nitrots/nitro-renderer';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBetween } from 'use-between';
 import { GetConfiguration, SendMessageComposer, UnseenItemCategory } from '../../api';
 import { useMessageEvent } from '../events';
@@ -13,6 +13,7 @@ const useInventoryBadgesState = () =>
     const [ badgeIds, setBadgeIds ] = useState<Map<string, number>>(new Map<string, number>());
     const [ activeBadgeCodes, setActiveBadgeCodes ] = useState<string[]>([]);
     const [ selectedBadgeCode, setSelectedBadgeCode ] = useState<string>(null);
+    const pendingSelectBadgeRef = useRef<string | null>(null);
     const { isVisible = false, activate = null, deactivate = null } = useSharedVisibility();
     const { isUnseen = null, resetCategory = null } = useInventoryUnseenTracker();
 
@@ -62,32 +63,41 @@ const useInventoryBadgesState = () =>
         return (badgeIds.get(badgeCode) ?? 0);
     }
 
+    const focusBadge = useCallback((badgeCode: string) =>
+    {
+        const target = (badgeCode || '').trim();
+        if(!target) return;
+
+        pendingSelectBadgeRef.current = target;
+        setSelectedBadgeCode(target);
+        SendMessageComposer(new RequestBadgesComposer());
+    }, []);
+
     useMessageEvent<BadgesEvent>(BadgesEvent, event =>
     {
         const parser = event.getParser();
-        const badgesToAdd: string[] = [];
+        const incomingCodes = parser.getAllBadgeCodes();
 
         setBadgeIds(prevValue =>
         {
             const newValue = new Map(prevValue);
 
-            parser.getAllBadgeCodes().forEach(code =>
+            incomingCodes.forEach(code =>
             {
-                const exists = badgeCodes.indexOf(code) >= 0;
                 const badgeId = parser.getBadgeId(code);
-
                 newValue.set(code, badgeId);
-
-                if(exists) return;
-
-                badgesToAdd.push(code);
             });
             
             return newValue;
         });
 
         setActiveBadgeCodes(parser.getActiveBadgeCodes());
-        setBadgeCodes(prev => [ ...prev, ...badgesToAdd ]);
+        setBadgeCodes(prev =>
+        {
+            const existing = new Set(prev);
+            const badgesToAdd = incomingCodes.filter(code => !existing.has(code));
+            return badgesToAdd.length ? [ ...prev, ...badgesToAdd ] : prev;
+        });
     });
 
     useMessageEvent<BadgeReceivedEvent>(BadgeReceivedEvent, event =>
@@ -97,9 +107,9 @@ const useInventoryBadgesState = () =>
 
         setBadgeCodes(prevValue =>
         {
-            const newValue = [ ...prevValue ];
+            const newValue = prevValue.filter(code => code !== parser.badgeCode);
 
-            if(unseen) newValue.unshift(parser.badgeCode)
+            if(unseen) newValue.unshift(parser.badgeCode);
             else newValue.push(parser.badgeCode);
 
             return newValue;
@@ -113,17 +123,31 @@ const useInventoryBadgesState = () =>
 
             return newValue;
         });
+
+        if(pendingSelectBadgeRef.current === parser.badgeCode)
+        {
+            setSelectedBadgeCode(parser.badgeCode);
+            pendingSelectBadgeRef.current = null;
+        }
     });
 
     useEffect(() =>
     {
         if(!badgeCodes || !badgeCodes.length) return;
 
+        const pendingTarget = pendingSelectBadgeRef.current;
+        if(pendingTarget && (badgeCodes.indexOf(pendingTarget) >= 0))
+        {
+            setSelectedBadgeCode(pendingTarget);
+            pendingSelectBadgeRef.current = null;
+            return;
+        }
+
         setSelectedBadgeCode(prevValue =>
         {
             let newValue = prevValue;
 
-            if(newValue && (badgeCodes.indexOf(newValue) === -1)) newValue = null;
+            if(newValue && (badgeCodes.indexOf(newValue) === -1) && (newValue !== pendingTarget)) newValue = null;
 
             if(!newValue) newValue = badgeCodes[0];
 
@@ -150,7 +174,7 @@ const useInventoryBadgesState = () =>
         setNeedsUpdate(false);
     }, [ isVisible, needsUpdate ]);
 
-    return { badgeCodes, activeBadgeCodes, selectedBadgeCode, setSelectedBadgeCode, isWearingBadge, canWearBadges, toggleBadge, getBadgeId, activate, deactivate };
+    return { badgeCodes, activeBadgeCodes, selectedBadgeCode, setSelectedBadgeCode, focusBadge, isWearingBadge, canWearBadges, toggleBadge, getBadgeId, activate, deactivate };
 }
 
 export const useInventoryBadges = () => useBetween(useInventoryBadgesState);

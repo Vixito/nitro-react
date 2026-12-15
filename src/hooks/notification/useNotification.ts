@@ -1,5 +1,5 @@
 import { AchievementNotificationMessageEvent, ActivityPointNotificationMessageEvent, BadgeReceivedEvent, ClubGiftNotificationEvent, ClubGiftSelectedEvent, ConnectionErrorEvent, HabboBroadcastMessageEvent, HotelClosedAndOpensEvent, HotelClosesAndWillOpenAtEvent, HotelWillCloseInMinutesEvent, InfoFeedEnableMessageEvent, MaintenanceStatusMessageEvent, ModeratorCautionEvent, ModeratorMessageEvent, MOTDNotificationEvent, NotificationDialogMessageEvent, PetLevelNotificationEvent, PetReceivedMessageEvent, RespectReceivedEvent, RoomEnterEffect, RoomEnterEvent, SimpleAlertMessageEvent, UserBannedMessageEvent, UserCreditsEvent, UserCurrencyEvent, Vector3d } from '@nitrots/nitro-renderer';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBetween } from 'use-between';
 import { GetConfiguration, GetNitroInstance, GetRoomEngine, GetSessionDataManager, LocalizeBadgeName, LocalizeText, NotificationAlertItem, NotificationAlertType, NotificationBubbleItem, NotificationBubbleType, NotificationConfirmItem, PlaySound, ProductImageUtility, TradingNotificationType } from '../../api';
 import { useMessageEvent } from '../events';
@@ -134,6 +134,8 @@ const useNotificationState = () =>
             if(combined.includes('battlepass') || combined.includes('pase de batalla')) return;
         }
 
+        let resolvedLinkUrl = linkUrl;
+
         if(type === 'received.badge')
         {
             const badgeMatch = (image || '').match(/\/([^/]+?)\.gif(?:\?|$)/i);
@@ -150,6 +152,8 @@ const useNotificationState = () =>
                 const lastNotifiedAt = recentBadgeAlertsRef.current.get(matchedCode) ?? 0;
                 if((Date.now() - lastNotifiedAt) < 3500) return;
                 recentBadgeAlertsRef.current.set(matchedCode, Date.now());
+
+                if(!resolvedLinkUrl) resolvedLinkUrl = `inventory/badges/${ encodeURIComponent(matchedCode) }`;
             }
             else if(pendingBadgeTimersRef.current.size > 0)
             {
@@ -161,11 +165,11 @@ const useNotificationState = () =>
 
         if(options.get('display') === 'BUBBLE' || type.toLowerCase().includes('battlepass') || type.toLowerCase().includes('quest') || type.toLowerCase().includes('reto') || isShockwaveBubble)
         {
-            showSingleBubble(LocalizeText(message), NotificationBubbleType.INFO, image, linkUrl, isShockwaveEra() ? LocalizeText(title) : null);
+            showSingleBubble(LocalizeText(message), NotificationBubbleType.INFO, image, resolvedLinkUrl, isShockwaveEra() ? LocalizeText(title) : null);
         }
         else
         {
-            simpleAlert(LocalizeText(message), type, linkUrl, linkTitle, title, image);
+            simpleAlert(LocalizeText(message), type, resolvedLinkUrl, linkTitle, title, image);
         }
 
         if(options.get('sound')) PlaySound(options.get('sound'));
@@ -319,12 +323,38 @@ const useNotificationState = () =>
         }
 
         const text1 = LocalizeText('achievements.levelup.desc');
-        const badgeName = LocalizeBadgeName(badgeCode);
+        const badgeName = getReadableBadgeLabel(badgeCode) || LocalizeBadgeName(badgeCode);
         const badgeImage = GetSessionDataManager().getBadgeUrl(badgeCode);
-        const internalLink = 'questengine/achievements/' + parser.data.category;
+        const internalLink = badgeCode ? `inventory/badges/${ encodeURIComponent(badgeCode) }` : ('questengine/achievements/' + parser.data.category);
 
-        showSingleBubble((text1 + ' ' + badgeName), NotificationBubbleType.ACHIEVEMENT, badgeImage, internalLink);
+        showSingleBubble((text1 + ' ' + badgeName), NotificationBubbleType.ACHIEVEMENT, badgeImage, internalLink, isShockwaveEra() ? '¡Placa Recibida!' : null);
     });
+
+    useEffect(() =>
+    {
+        const onCustomBadgeUnlocked = (evt: Event) =>
+        {
+            if(isRpClient()) return;
+
+            const detail = (evt as CustomEvent<{ badgeCode?: string; title?: string }>)?.detail;
+            const badgeCode = (detail?.badgeCode || '').trim();
+            if(!badgeCode) return;
+
+            const lastNotifiedAt = recentBadgeAlertsRef.current.get(badgeCode) ?? 0;
+            if((Date.now() - lastNotifiedAt) < 5000) return;
+
+            recentBadgeAlertsRef.current.set(badgeCode, Date.now());
+
+            const label = detail?.title?.trim() || getReadableBadgeLabel(badgeCode);
+            const badgeImage = GetSessionDataManager().getBadgeUrl(badgeCode);
+            const message = label ? `¡Has recibido la placa: ${ label }!` : '¡Has recibido una nueva placa!';
+
+            showSingleBubble(message, NotificationBubbleType.INFO, badgeImage, `inventory/badges/${ encodeURIComponent(badgeCode) }`, isShockwaveEra() ? '¡Placa Recibida!' : null);
+        };
+
+        window.addEventListener('habbten-badge-unlocked', onCustomBadgeUnlocked);
+        return () => window.removeEventListener('habbten-badge-unlocked', onCustomBadgeUnlocked);
+    }, [ showSingleBubble ]);
 
     useMessageEvent<BadgeReceivedEvent>(BadgeReceivedEvent, event =>
     {
@@ -353,7 +383,7 @@ const useNotificationState = () =>
             const badgeImage = GetSessionDataManager().getBadgeUrl(badgeCode);
             const message = label ? `¡Has recibido la placa: ${ label }!` : '¡Has recibido una nueva placa!';
 
-            showSingleBubble(message, NotificationBubbleType.INFO, badgeImage, 'inventory/badges', isShockwaveEra() ? '¡Placa Recibida!' : null);
+            showSingleBubble(message, NotificationBubbleType.INFO, badgeImage, `inventory/badges/${ encodeURIComponent(badgeCode) }`, isShockwaveEra() ? '¡Placa Recibida!' : null);
         }, 180);
 
         pendingBadgeTimersRef.current.set(badgeCode, timer);

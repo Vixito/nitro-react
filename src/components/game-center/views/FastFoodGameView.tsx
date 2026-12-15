@@ -1180,6 +1180,17 @@ export const FastFoodGameView: FC = () =>
             if (data?.success)
             {
                 setFinishData(data);
+                if (Array.isArray(data.unlocked_achievements) && data.unlocked_achievements.length > 0)
+                {
+                    data.unlocked_achievements.forEach((ach, idx) =>
+                    {
+                        if (!ach?.badge) return;
+                        window.setTimeout(() =>
+                        {
+                            window.dispatchEvent(new CustomEvent('habbten-badge-unlocked', { detail: { badgeCode: ach.badge, title: ach.title } }));
+                        }, 350 + (idx * 120));
+                    });
+                }
                 if (data.inventory) setInventory(data.inventory);
                 if (typeof data.duckets === 'number') setDuckets(data.duckets);
                 if (typeof data.games_left === 'number')

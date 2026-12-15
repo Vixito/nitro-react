@@ -2,7 +2,7 @@ import { BadgePointLimitsEvent, ILinkEventTracker, IRoomSession, RoomEngineObjec
 import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { AddEventLinkTracker, GetLocalization, GetRoomEngine, isObjectMoverRequested, LocalizeText, RemoveLinkEventTracker, setObjectMoverRequested, UnseenItemCategory } from '../../api';
 import { NitroCardContentView, NitroCardHeaderView, NitroCardTabsItemView, NitroCardTabsView, NitroCardView } from '../../common';
-import { useInventoryTrade, useInventoryUnseenTracker, useMessageEvent, useRoomEngineEvent, useRoomSessionManagerEvent } from '../../hooks';
+import { useGameCenter, useInventoryBadges, useInventoryTrade, useInventoryUnseenTracker, useMessageEvent, useRoomEngineEvent, useRoomSessionManagerEvent } from '../../hooks';
 import { useEraTheme } from '../../hooks/era/useEraTheme';
 import { InventoryBadgeView } from './views/badge/InventoryBadgeView';
 import { InventoryBotView } from './views/bot/InventoryBotView';
@@ -28,12 +28,16 @@ export const InventoryView: FC<{}> = props =>
     const [ roomPreviewer, setRoomPreviewer ] = useState<RoomPreviewer>(null);
     const { isTrading = false, stopTrading = null } = useInventoryTrade();
     const { getCount = null, resetCategory = null } = useInventoryUnseenTracker();
+    const { focusBadge = null } = useInventoryBadges();
+    const { setIsVisible: setGameCenterVisible = null, setIsBattleBallPlaying = null, setIsSnowStormPlaying = null, setIsFastFoodPlaying = null, setIsWobbleSquabblePlaying = null } = useGameCenter();
     const [ isClosingHand, setIsClosingHand ] = useState(false);
     const isVisibleRef = useRef(isVisible);
+    const currentTabRef = useRef(currentTab);
     const isClosingHandRef = useRef(isClosingHand);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => { isVisibleRef.current = isVisible; }, [ isVisible ]);
+    useEffect(() => { currentTabRef.current = currentTab; }, [ currentTab ]);
     useEffect(() => { isClosingHandRef.current = isClosingHand; }, [ isClosingHand ]);
 
     const cancelCloseTimer = useCallback(() =>
@@ -58,7 +62,7 @@ export const InventoryView: FC<{}> = props =>
 
         const isShockwave = currentEra === 'shockwave2006' || document.body.getAttribute('data-era') === 'shockwave2006';
 
-        if(isShockwave && isVisibleRef.current)
+        if(isShockwave && isVisibleRef.current && (currentTabRef.current !== TAB_BADGES))
         {
             if(isClosingHandRef.current) return;
             cancelCloseTimer();
@@ -77,6 +81,7 @@ export const InventoryView: FC<{}> = props =>
         cancelCloseTimer();
         setIsClosingHand(false);
         setIsVisible(false);
+        if(isShockwave && (currentTabRef.current === TAB_BADGES)) setCurrentTab(TAB_FURNITURE);
     }, [ isTrading, stopTrading, currentEra, cancelCloseTimer ]);
 
     const handleCloseRef = useRef(handleClose);
@@ -153,9 +158,21 @@ export const InventoryView: FC<{}> = props =>
                         return;
                     case 'badges':
                     case 'badge':
+                    {
+                        const targetBadgeCode = parts[2] ? decodeURIComponent(parts.slice(2).join('/')).trim() : '';
+                        cancelCloseTimer();
+                        isClosingHandRef.current = false;
+                        setIsClosingHand(false);
                         setCurrentTab(TAB_BADGES);
                         setIsVisible(true);
+                        if(targetBadgeCode && focusBadge) focusBadge(targetBadgeCode);
+                        if(setGameCenterVisible) setGameCenterVisible(false);
+                        if(setIsBattleBallPlaying) setIsBattleBallPlaying(false);
+                        if(setIsSnowStormPlaying) setIsSnowStormPlaying(false);
+                        if(setIsFastFoodPlaying) setIsFastFoodPlaying(false);
+                        if(setIsWobbleSquabblePlaying) setIsWobbleSquabblePlaying(false);
                         return;
+                    }
                     case 'furni':
                     case 'furniture':
                         setCurrentTab(TAB_FURNITURE);
@@ -203,7 +220,7 @@ export const InventoryView: FC<{}> = props =>
 
     if(!isVisible) return null;
 
-    if(currentEra === 'shockwave2006' && !isTrading)
+    if(currentEra === 'shockwave2006' && !isTrading && (currentTab !== TAB_BADGES))
     {
         return <HabboHandShockwaveView isClosing={ isClosingHand } onClose={ handleClose } />;
     }
