@@ -292,20 +292,37 @@ body.lido-diving-active {
 
 .lido-lb-rank {
     font-weight: 700;
-    width: 22px;
+    min-width: 24px;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.lido-lb-date {
+    font-weight: 700;
+    min-width: 40px;
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .lido-lb-name {
     font-weight: 700;
     flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lido-lb-dives {
+    flex-shrink: 0;
     white-space: nowrap;
 }
 
 .lido-lb-score {
     font-weight: 700;
     padding: 1px 5px;
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .lido-empty {
@@ -721,13 +738,58 @@ body[data-era="shockwave2006"] {
         border-radius: 3px;
     }
 
+    .lido-weekly-reward-note {
+        background: #fffbe6;
+        border: 1px solid #000000;
+        border-radius: 3px;
+        color: #000000;
+        font-family: 'Volter', Tahoma, sans-serif;
+        font-size: 9px;
+    }
+
+    .lido-lb-tabs {
+        gap: 2px;
+        border-bottom: 1px solid #000000;
+        padding: 0 2px;
+        margin-bottom: 0 !important;
+    }
+
+    .lido-lb-tab {
+        font-family: 'Volter Bold', 'Volter', Tahoma, sans-serif;
+        font-size: 9px;
+        padding: 3px 6px;
+        background: #d8d8d0;
+        border: 1px solid #000000;
+        border-bottom: none;
+        border-radius: 3px 3px 0 0;
+        color: #1f1f1d;
+
+        &:hover { background: #e8e8e0; }
+
+        &.is-active {
+            background: #ffffff;
+            color: #000000;
+            margin-bottom: -1px;
+            padding-bottom: 4px;
+        }
+    }
+
+    .lido-lb-list {
+        background: #ffffff;
+        border: 1px solid #000000;
+        border-top: none;
+        padding: 3px;
+        gap: 2px;
+    }
+
     .lido-lb-row {
         background: #ffffff;
         border: 1px solid #8a99a8;
-        border-radius: 3px;
+        border-radius: 2px;
     }
 
-    .lido-lb-rank { color: #b45309; }
+    .lido-lb-rank,
+    .lido-lb-date { color: #b45309; }
     .lido-lb-dives, .lido-ticket-sub, .lido-empty { color: #444444; }
 
     .lido-lb-score {
@@ -915,19 +977,123 @@ body[data-era="flash2012"] {
         border-radius: 4px;
     }
 
-    .lido-lb-row {
-        background: #ffffff;
-        border: 1px solid #c6c6bc;
-        border-radius: 4px;
+    .lido-meta-row {
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
+        font-size: 11px;
+        color: #2b2b26;
     }
 
-    .lido-lb-rank { color: #2b6580; }
-    .lido-lb-dives, .lido-ticket-sub, .lido-empty { color: #555550; }
+    .lido-weekly-reward-note {
+        padding: 6px 8px;
+        background: #f5f5ef;
+        border: 1px solid #b5b5ab;
+        border-radius: 3px;
+        box-shadow: inset 0 1px 0 #ffffff;
+        color: #2b2b26;
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
+        font-size: 11px;
+        line-height: 1.35;
+    }
+
+    .lido-lb-tabs {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 2px;
+        padding: 0 3px;
+        border-bottom: 1px solid #8e8e85;
+        margin-bottom: 0 !important;
+    }
+
+    .lido-lb-tab {
+        flex: 1 1 0;
+        padding: 4px 5px;
+        background: linear-gradient(180deg, #deded6 0%, #cacac0 100%);
+        border: 1px solid #8e8e85;
+        border-bottom: none;
+        border-radius: 4px 4px 0 0;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+        color: #33332e;
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
+        font-size: 10.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        text-align: center;
+
+        &:hover {
+            background: linear-gradient(180deg, #ecece6 0%, #d8d8ce 100%);
+            color: #111111;
+        }
+
+        &.is-active {
+            background: #ffffff;
+            border-color: #72726a;
+            color: #141414;
+            margin-bottom: -1px;
+            padding-bottom: 5px;
+            box-shadow: inset 0 1px 0 #ffffff;
+        }
+    }
+
+    .lido-lb-list {
+        background: #ffffff;
+        border: 1px solid #8e8e85;
+        border-top: none;
+        border-radius: 0 0 4px 4px;
+        padding: 3px 0;
+        gap: 0;
+    }
+
+    .lido-lb-row {
+        background: #ffffff;
+        border: none;
+        border-bottom: 1px solid #e6eae8;
+        border-radius: 0;
+        padding: 4px 8px;
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
+        font-size: 11px;
+        color: #1f1f1d;
+
+        &:nth-child(even) {
+            background: #edf3f7;
+        }
+
+        &:last-child {
+            border-bottom: none;
+        }
+
+        &:hover {
+            background: #dcebf4;
+        }
+    }
+
+    .lido-lb-rank,
+    .lido-lb-date {
+        color: #2b6580;
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
+    }
+
+    .lido-lb-dives, .lido-ticket-sub, .lido-empty {
+        color: #555550;
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
+    }
+
+    .lido-empty {
+        background: #ffffff;
+        border: 1px solid #8e8e85;
+        border-top: none;
+        border-radius: 0 0 4px 4px;
+        padding: 14px 8px;
+        font-size: 11px;
+    }
 
     .lido-lb-score {
         background: #3d7e9a;
+        border: 1px solid #1e4d63;
         border-radius: 3px;
         color: #ffffff;
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
+        font-size: 10.5px;
+        padding: 1px 6px;
     }
 
     .lido-card-btn {
@@ -1090,7 +1256,8 @@ body:not(.era-shockwave-2006):not([data-era="shockwave2006"]):not(.era-flash-201
         border-radius: 5px;
     }
 
-    .lido-lb-rank { color: #1E7295; }
+    .lido-lb-rank,
+    .lido-lb-date { color: #1E7295; }
     .lido-lb-dives, .lido-ticket-sub, .lido-meta-row, .lido-empty { color: #495057; }
 
     .lido-lb-score {
@@ -1295,7 +1462,8 @@ body.is-mobile-ui {
         border-radius: 8px;
     }
 
-    .lido-lb-rank { color: #165e82; }
+    .lido-lb-rank,
+    .lido-lb-date { color: #165e82; }
     .lido-lb-dives, .lido-ticket-sub, .lido-empty { color: #526a7a; }
 
     .lido-lb-score {

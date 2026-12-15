@@ -1999,7 +1999,7 @@ export const LidoDivingRoomWidget: FC<{}> = () =>
                                         const dateStr = dive.created_at ? new Date(dive.created_at * 1000).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit' }) : '';
                                         return (
                                             <div key={ dive.id } className="lido-lb-row">
-                                                <span className="lido-lb-rank">{ dateStr }</span>
+                                                <span className="lido-lb-date">{ dateStr }</span>
                                                 <span className="lido-lb-name">{ entryLabel } · { dive.tricks_count } trucos</span>
                                                 <span className="lido-lb-score">{ Number(dive.avg_score).toFixed(1) }</span>
                                             </div>
