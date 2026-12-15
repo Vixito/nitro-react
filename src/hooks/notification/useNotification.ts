@@ -61,6 +61,7 @@ const useNotificationState = () =>
     const lastCurrenciesRef = useRef<Map<number, number> | null>(null);
     const recentBadgeAlertsRef = useRef<Map<string, number>>(new Map());
     const pendingBadgeTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+    const offlineRewardsFetchedRef = useRef(false);
 
     const getMainNotificationConfig = () => GetConfiguration<{ [key: string]: { delivery?: string, display?: string; title?: string; image?: string }}>('notification', {});
 
@@ -444,13 +445,62 @@ const useNotificationState = () =>
         showModeratorMessage(parser.message, parser.url, false);
     });
 
+    const fetchOfflineRewardBubbles = useCallback(() =>
+    {
+        if(offlineRewardsFetchedRef.current || isRpClient()) return;
+        offlineRewardsFetchedRef.current = true;
+
+        window.setTimeout(async () =>
+        {
+            if(isRpClient()) return;
+            try
+            {
+                const res = await fetch('/api/client/pending-rewards', { credentials: 'include' });
+                if(!res.ok) return;
+                const data = await res.json();
+                const rewards = Array.isArray(data?.rewards) ? data.rewards : [];
+                rewards.forEach((item: { kind?: string; currencyType?: number; amount?: number; badgeCode?: string; message?: string }, idx: number) =>
+                {
+                    window.setTimeout(() =>
+                    {
+                        if(isRpClient()) return;
+                        if(item.kind === 'currency' && typeof item.currencyType === 'number' && Number(item.amount) > 0)
+                        {
+                            showCurrencyRewardBubble(item.currencyType, Number(item.amount));
+                        }
+                        else if(item.kind === 'badge' && item.badgeCode)
+                        {
+                            const code = String(item.badgeCode).trim();
+                            const label = getReadableBadgeLabel(code);
+                            const badgeImage = GetSessionDataManager().getBadgeUrl(code);
+                            const msg = item.message || (label ? `¡Has recibido la placa: ${ label }!` : '¡Has recibido una nueva placa!');
+                            showSingleBubble(msg, NotificationBubbleType.INFO, badgeImage, `inventory/badges/${ encodeURIComponent(code) }`, isShockwaveEra() ? '¡Placa Recibida!' : null);
+                        }
+                        else if(item.message)
+                        {
+                            showSingleBubble(item.message, NotificationBubbleType.INFO, null, null, isShockwaveEra() ? '¡Recompensa!' : null);
+                        }
+                    }, idx * 350);
+                });
+            }
+            catch
+            {
+                // Ignore transient network failures
+            }
+        }, 1200);
+    }, [ showCurrencyRewardBubble, showSingleBubble ]);
+
     useMessageEvent<UserCreditsEvent>(UserCreditsEvent, event =>
     {
         const parser = event.getParser();
         const nextCredits = parseFloat(parser.credits);
         if(!Number.isFinite(nextCredits)) return;
 
-        if((lastCreditsRef.current !== null) && (nextCredits > lastCreditsRef.current))
+        if(lastCreditsRef.current === null)
+        {
+            fetchOfflineRewardBubbles();
+        }
+        else if(nextCredits > lastCreditsRef.current)
         {
             const delta = Math.round(nextCredits - lastCreditsRef.current);
             if(delta > 0) showCurrencyRewardBubble(-1, delta);
