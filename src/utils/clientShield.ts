@@ -57,28 +57,44 @@ export function initClientShield(): void
 
     // 3. Block browser context menu ("Inspeccionar" / "Ver código fuente") outside text inputs
     //    without stopping propagation so in-game canvas right-click handlers still fire
+    const isField = (target: EventTarget | null): boolean =>
+    {
+        const el = target as HTMLElement | null;
+        return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable === true);
+    };
+
     document.addEventListener('contextmenu', (e: MouseEvent) =>
     {
-        const target = e.target as HTMLElement | null;
-        if(target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable))
-        {
-            return;
-        }
+        if(isField(e.target)) return;
         e.preventDefault();
     }, true);
 
-    // 4. Block DevTools & View-Source keyboard shortcuts (Win/Linux & macOS)
+    // Right-button press cancellation covers engines that trigger the menu on mousedown.
+    // Propagation is left intact for in-game right-click handlers.
+    const blockRightButton = (e: MouseEvent) =>
+    {
+        if(e.button === 2 && !isField(e.target)) e.preventDefault();
+    };
+
+    document.addEventListener('mousedown', blockRightButton, true);
+    document.addEventListener('auxclick', blockRightButton, true);
+
+    // 4. Block DevTools, View-Source and context-menu keyboard shortcuts (Win/Linux & macOS)
     document.addEventListener('keydown', (e: KeyboardEvent) =>
     {
         const key = (e.key || '').toLowerCase();
         const ctrlOrMeta = e.ctrlKey || e.metaKey;
 
-        if(
-            e.key === 'F12'
-            || (ctrlOrMeta && e.shiftKey && (key === 'i' || key === 'j' || key === 'c' || key === 'k'))
+        const devKey = e.key === 'F12'
+            || e.keyCode === 123
+            || (ctrlOrMeta && e.shiftKey && (key === 'i' || key === 'j' || key === 'c' || key === 'k' || key === 'e' || key === 'm' || key === 'p'))
             || (ctrlOrMeta && (key === 'u' || key === 's'))
-            || (e.metaKey && e.altKey && (key === 'i' || key === 'j' || key === 'c' || key === 'u'))
-        )
+            || (e.metaKey && e.altKey && (key === 'i' || key === 'j' || key === 'c' || key === 'u'));
+
+        const menuKey = e.key === 'ContextMenu' || e.key === 'Apps'
+            || (e.shiftKey && e.key === 'F10');
+
+        if(devKey || menuKey)
         {
             e.preventDefault();
             e.stopPropagation();
