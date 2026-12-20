@@ -1,5 +1,5 @@
 import { ExtendedProfileChangedMessageEvent, RelationshipStatusInfoEvent, RelationshipStatusInfoMessageParser, RoomEngineObjectEvent, RoomObjectCategory, RoomObjectType, UserCurrentBadgesComposer, UserCurrentBadgesEvent, UserProfileEvent, UserProfileParser, UserRelationshipsComposer } from '@nitrots/nitro-renderer';
-import { FC, useEffect, useState } from 'react';
+import { CSSProperties, FC, useEffect, useState } from 'react';
 import { CreateLinkEvent, GetRoomSession, GetSessionDataManager, GetUserProfile, LocalizeText, SendMessageComposer } from '../../api';
 import { Column, Flex, Grid, NitroCardContentView, NitroCardHeaderView, NitroCardView, Text } from '../../common';
 import { useMessageEvent, useRoomEngineEvent } from '../../hooks';
@@ -13,6 +13,10 @@ import iconLevel2012Img from '../../assets/images/eras/flash2012/profile/icon_le
 import iconBadges2012Img from '../../assets/images/eras/flash2012/profile/icon_badges_2012.png';
 import iconStreak2012Img from '../../assets/images/eras/flash2012/profile/icon_streak_2012.png';
 import iconBlockUserImg from '../../assets/images/friends/icon_block_user.png';
+import skinNocturnoHeaderImg from '../../assets/images/profile-skins/profile_skin_nocturno_header.png';
+import skinNocturnoAvatarBgImg from '../../assets/images/profile-skins/profile_skin_nocturno_avatar_bg.png';
+import skinNocturnoCornerBlImg from '../../assets/images/profile-skins/profile_skin_nocturno_corner_bl.png';
+import skinNocturnoCornerBrImg from '../../assets/images/profile-skins/profile_skin_nocturno_corner_br.png';
 
 export const UserProfileView: FC<{}> = props =>
 {
@@ -28,6 +32,9 @@ export const UserProfileView: FC<{}> = props =>
         isHidden: false
     });
     const [ actionBusy, setActionBusy ] = useState(false);
+    const [ profileSkin, setProfileSkin ] = useState<{ skinId: string; hideFrame: boolean }>({ skinId: 'none', hideFrame: false });
+    const [ viewerHideFrame, setViewerHideFrame ] = useState(false);
+    const [ skinSaving, setSkinSaving ] = useState(false);
 
     const onClose = () =>
     {
@@ -180,6 +187,28 @@ export const UserProfileView: FC<{}> = props =>
                 }
             })
             .catch(() => setProfileMeta({ profilePrivate: false, isBlockedByMe: false, hasBlockedMe: false, isHidden: false }));
+        setViewerHideFrame(false);
+        fetch(`/api/client/profile-skin/${ profileUserId }`, { credentials: 'include' })
+            .then(r => r.json())
+            .then(data =>
+            {
+                if(cancelled) return;
+                if(data && data.success)
+                {
+                    setProfileSkin({
+                        skinId: typeof data.skinId === 'string' ? data.skinId : 'none',
+                        hideFrame: Boolean(data.hideFrame)
+                    });
+                }
+                else
+                {
+                    setProfileSkin({ skinId: 'none', hideFrame: false });
+                }
+            })
+            .catch(() =>
+            {
+                if(!cancelled) setProfileSkin({ skinId: 'none', hideFrame: false });
+            });
         return () => { cancelled = true; };
     }, [ profileUserId ]);
 
@@ -216,16 +245,55 @@ export const UserProfileView: FC<{}> = props =>
         }
     };
 
+    const saveOwnProfileSkin = async (nextSkinId: string, nextHideFrame: boolean) =>
+    {
+        if(!userProfile || skinSaving || userProfile.id !== GetSessionDataManager().userId) return;
+        setSkinSaving(true);
+        try
+        {
+            const res = await fetch('/api/client/profile-skin', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ skinId: nextSkinId, hideFrame: nextHideFrame })
+            });
+            const data = await res.json();
+            if(data && data.success)
+            {
+                setProfileSkin({ skinId: data.skinId || nextSkinId, hideFrame: Boolean(data.hideFrame) });
+            }
+        }
+        catch(_)
+        {}
+        finally
+        {
+            setSkinSaving(false);
+        }
+    };
+
     if(!userProfile) return null;
 
     const isOwnProfile = (userProfile.id === GetSessionDataManager().userId);
     const isHidden = !isOwnProfile && profileMeta.isHidden;
     const isBlocked = !isOwnProfile && (profileMeta.isBlockedByMe || profileMeta.hasBlockedMe);
+    const hasEquippedSkin = profileSkin.skinId === 'habbten_nocturno';
+    const isSkinVisible = hasEquippedSkin && (isOwnProfile ? !profileSkin.hideFrame : !viewerHideFrame);
 
     return (
-        <NitroCardView uniqueKey="nitro-user-profile" theme="primary-slim" className="user-profile no-resize">
+        <NitroCardView
+            uniqueKey="nitro-user-profile"
+            theme="primary-slim"
+            className={ `user-profile no-resize ${ isSkinVisible ? `has-profile-skin profile-skin-${ profileSkin.skinId }` : '' }` }
+            style={ isSkinVisible ? ({ '--up-skin-header-bg': `url(${ skinNocturnoHeaderImg })`, '--up-skin-avatar-bg': `url(${ skinNocturnoAvatarBgImg })` } as CSSProperties) : undefined }
+        >
             <NitroCardHeaderView headerText={ LocalizeText('extendedprofile.caption') } onCloseClick={ onClose } />
             <NitroCardContentView overflow="hidden" className="position-relative">
+                { isSkinVisible && (
+                    <>
+                        <img src={ skinNocturnoCornerBlImg } alt="" className="up-skin-corner up-skin-corner-bl" />
+                        <img src={ skinNocturnoCornerBrImg } alt="" className="up-skin-corner up-skin-corner-br" />
+                    </>
+                ) }
                 { !isOwnProfile && (
                     <button
                         type="button"
@@ -240,10 +308,42 @@ export const UserProfileView: FC<{}> = props =>
                 <Grid fullHeight={ false } gap={ 2 } className="align-items-stretch">
                     <Column size={ 7 } gap={ 1 } className="user-container pe-2 up-profile-user-column">
                         <UserContainerView userProfile={ userProfile } isHidden={ isHidden } isBlocked={ isBlocked } />
-                        { isOwnProfile && (
-                            <Flex justifyContent="between" className="px-1 mt-1" style={ { fontSize: '11px' } }>
+                        { isOwnProfile ? (
+                            <Flex justifyContent="between" alignItems="center" gap={ 1 } className="px-1 mt-1 up-profile-links-row" style={ { fontSize: '11px' } }>
                                 <Text underline pointer onClick={ () => CreateLinkEvent('avatar-editor/toggle') }>Cambiar look</Text>
                                 <Text underline pointer onClick={ () => CreateLinkEvent('inventory/badges') }>Cambiar placas</Text>
+                                { hasEquippedSkin ? (
+                                    <Text
+                                        underline
+                                        pointer
+                                        onClick={ () => saveOwnProfileSkin(profileSkin.skinId, !profileSkin.hideFrame) }
+                                    >
+                                        { profileSkin.hideFrame ? 'Mostrar marco' : 'Ocultar marco' }
+                                    </Text>
+                                ) : (
+                                    <Text
+                                        underline
+                                        pointer
+                                        onClick={ () => saveOwnProfileSkin('habbten_nocturno', false) }
+                                    >
+                                        Probar marco
+                                    </Text>
+                                ) }
+                            </Flex>
+                        ) : (
+                            hasEquippedSkin && (
+                                <Flex justifyContent="end" className="px-1 mt-1" style={ { fontSize: '11px' } }>
+                                    <Text underline pointer onClick={ () => setViewerHideFrame(prev => !prev) }>
+                                        { viewerHideFrame ? 'Mostrar marco' : 'Ocultar marco' }
+                                    </Text>
+                                </Flex>
+                            )
+                        ) }
+                        { isOwnProfile && hasEquippedSkin && (
+                            <Flex justifyContent="end" className="px-1" style={ { fontSize: '10px', opacity: 0.8 } }>
+                                <Text underline pointer onClick={ () => saveOwnProfileSkin('none', false) }>
+                                    Quitar marco Nocturno
+                                </Text>
                             </Flex>
                         ) }
                         { isHidden ? (

@@ -47,6 +47,11 @@ import { WiredActionCloseDiceView } from './WiredActionCloseDiceView';
 import { WiredActionRelativeMoveView } from './WiredActionRelativeMoveView';
 import { WiredActionGiveDanceView } from './WiredActionGiveDanceView';
 import { WiredActionUserMessageView } from './WiredActionUserMessageView';
+import { WiredActionOpenUiView } from './WiredActionOpenUiView';
+import { WiredActionCloseUiView } from './WiredActionCloseUiView';
+import { WiredActionPetMoveToFurniView } from './WiredActionPetMoveToFurniView';
+import { WiredActionPlayTraxSoundView } from './WiredActionPlayTraxSoundView';
+import { WiredActionContextMenuItemView } from './WiredActionContextMenuItemView';
 
 export const WiredActionLayoutView = (code: number) =>
 {
@@ -156,6 +161,16 @@ export const WiredActionLayoutView = (code: number) =>
             return <WiredActionUserMessageView label="ID del objeto de mano:" placeholder="Ej: 10 té (0 para quitar)" showUserSource={ true } maxLength={ 32 } />;
         case WiredActionLayoutCode.ROOM_MESSAGE:
             return <WiredActionUserMessageView label="Mensaje para toda la sala:" placeholder="Escribe el mensaje..." showUserSource={ false } maxLength={ 150 } />;
+        case WiredActionLayoutCode.OPEN_UI:
+            return <WiredActionOpenUiView />;
+        case WiredActionLayoutCode.CLOSE_UI:
+            return <WiredActionCloseUiView />;
+        case WiredActionLayoutCode.PET_MOVE_TO_FURNI:
+            return <WiredActionPetMoveToFurniView />;
+        case WiredActionLayoutCode.PLAY_TRAX_SOUND:
+            return <WiredActionPlayTraxSoundView />;
+        case WiredActionLayoutCode.CONTEXT_MENU_ITEM:
+            return <WiredActionContextMenuItemView />;
     }
 
     return null;

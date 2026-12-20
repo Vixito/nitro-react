@@ -20,6 +20,7 @@ export const ActiveEventsWidgetView: FC<{}> = () =>
 {
     const { isVisible: isGameCenterVisible } = useGameCenter();
     const [ events, setEvents ] = useState<ActiveHotelEvent[]>([]);
+    const [ canManage, setCanManage ] = useState<boolean>(false);
     const [ activeIdx, setActiveIdx ] = useState<number>(0);
     const [ isCollapsed, setIsCollapsed ] = useState<boolean>(false);
 
@@ -33,6 +34,7 @@ export const ActiveEventsWidgetView: FC<{}> = () =>
             if (json && json.success && Array.isArray(json.events))
             {
                 setEvents(json.events);
+                setCanManage(Boolean(json.canManage));
                 setActiveIdx(prev => (json.events.length === 0 ? 0 : Math.min(prev, json.events.length - 1)));
             }
         }
@@ -54,6 +56,16 @@ export const ActiveEventsWidgetView: FC<{}> = () =>
         const parser = event.getParser();
         if (!parser) return;
         const nType = (parser.type || '').toLowerCase();
+        if (nType === 'hotel.event.closed')
+        {
+            const closedRoomId = Number.parseInt(parser.parameters?.get('ROOMID') || '0', 10);
+            if (closedRoomId > 0)
+            {
+                setEvents(prev => prev.filter(item => item.roomId !== closedRoomId));
+            }
+            window.setTimeout(fetchActiveEvents, 1200);
+            return;
+        }
         if (nType !== 'hotel.event' && nType !== 'hotel_event') return;
 
         const params = parser.parameters;
@@ -93,6 +105,26 @@ export const ActiveEventsWidgetView: FC<{}> = () =>
         if (current.roomId > 0)
         {
             CreateLinkEvent(`navigator/goto/${ current.roomId }`);
+        }
+    };
+
+    const handleCloseEvent = async () =>
+    {
+        if (!canManage || current.roomId <= 0) return;
+        try
+        {
+            const res = await fetch(`/api/client/active-events/${ current.roomId }/close`, {
+                method: 'POST',
+                credentials: 'include'
+            });
+            if (res.ok)
+            {
+                setEvents(prev => prev.filter(item => item.roomId !== current.roomId));
+            }
+        }
+        catch
+        {
+            // Ignore transient error
         }
     };
 
@@ -175,6 +207,16 @@ export const ActiveEventsWidgetView: FC<{}> = () =>
                 <button type="button" className="aew-go-link" onClick={ handleGoToEvent }>
                     Ir al evento &gt;&gt;&gt;
                 </button>
+                { canManage && (
+                    <button
+                        type="button"
+                        className="aew-close-event-btn"
+                        onClick={ handleCloseEvent }
+                        title="Cerrar evento (Staff)"
+                    >
+                        Cerrar
+                    </button>
+                ) }
             </div>
         </div>
     );

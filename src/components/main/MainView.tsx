@@ -30,6 +30,7 @@ import { ToolbarView } from '../toolbar/ToolbarView';
 import { UserProfileView } from '../user-profile/UserProfileView';
 import { UserSettingsView } from '../user-settings/UserSettingsView';
 import { WiredView } from '../wired/WiredView';
+import { WiredUiRuntimeView } from '../wired/WiredUiRuntimeView';
 import { EraSelectorModalView } from '../eras/EraSelectorModalView';
 import { DiscordLinkModalView } from '../discord/DiscordLinkModalView';
 import { DiscordActivityReporter } from '../discord/DiscordActivityReporter';
@@ -221,6 +222,7 @@ export const MainView: FC<{}> = props =>
                 <InventoryView />
                 <NavigatorView />
                 <WiredView />
+            <WiredUiRuntimeView />
                 <AvatarEditorView />
                 <FriendsView />
                 <CameraWidgetView />
@@ -246,6 +248,7 @@ export const MainView: FC<{}> = props =>
             <RoomView />
             <ChatHistoryView />
             <WiredView />
+            <WiredUiRuntimeView />
             <AvatarEditorView />
             <AchievementsView />
             <NavigatorView />

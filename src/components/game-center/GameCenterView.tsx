@@ -11,10 +11,11 @@ import { SnowStormGameView } from './views/SnowStormGameView';
 import { SnowStormLobbyView } from './views/SnowStormLobbyView';
 import { WobbleSquabbleGameView } from './views/WobbleSquabbleGameView';
 import { FastFoodGameView } from './views/FastFoodGameView';
+import { SpeedwayGameView } from './views/SpeedwayGameView';
 
 export const GameCenterView = () => 
 {
-    const{ isVisible, setIsVisible, isSnowStormLobbyVisible, isSnowStormPlaying, isBattleBallPlaying, isWobbleSquabblePlaying, isFastFoodPlaying, games, accountStatus } = useGameCenter();
+    const{ isVisible, setIsVisible, isSnowStormLobbyVisible, isSnowStormPlaying, isBattleBallPlaying, isWobbleSquabblePlaying, isFastFoodPlaying, isSpeedwayPlaying, games, accountStatus } = useGameCenter();
 
     useEffect(() => {
         const checkEnabled = (e?: any) => {
@@ -92,6 +93,7 @@ export const GameCenterView = () =>
             { isBattleBallPlaying && <BattleBallGameView /> }
             { isWobbleSquabblePlaying && <WobbleSquabbleGameView /> }
             { isFastFoodPlaying && <FastFoodGameView /> }
+            { isSpeedwayPlaying && <SpeedwayGameView /> }
             <GameStageView />
         </>
     );

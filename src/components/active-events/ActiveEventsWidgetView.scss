@@ -178,7 +178,24 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        gap: 8px;
         flex-shrink: 0;
+    }
+
+    .aew-close-event-btn {
+        border: 1px solid #991b1b;
+        border-radius: 3px;
+        background: #b91c1c;
+        color: #ffffff;
+        font-size: 9.5px;
+        font-weight: 700;
+        padding: 1px 5px;
+        line-height: 1.2;
+        cursor: pointer;
+
+        &:hover {
+            background: #dc2626;
+        }
     }
 
     .aew-go-link {

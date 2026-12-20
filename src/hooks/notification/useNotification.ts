@@ -638,6 +638,8 @@ const useNotificationState = () =>
     useMessageEvent<NotificationDialogMessageEvent>(NotificationDialogMessageEvent, event =>
     {
         const parser = event.getParser();
+        const typeLower = (parser?.type || '').toLowerCase();
+        if (typeLower === 'hotel.event.closed' || typeLower.startsWith('wired.')) return;
 
         showNotification(parser.type, parser.parameters);
     });

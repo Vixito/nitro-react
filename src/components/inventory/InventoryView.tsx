@@ -29,7 +29,7 @@ export const InventoryView: FC<{}> = props =>
     const { isTrading = false, stopTrading = null } = useInventoryTrade();
     const { getCount = null, resetCategory = null } = useInventoryUnseenTracker();
     const { focusBadge = null } = useInventoryBadges();
-    const { setIsVisible: setGameCenterVisible = null, setIsBattleBallPlaying = null, setIsSnowStormPlaying = null, setIsFastFoodPlaying = null, setIsWobbleSquabblePlaying = null } = useGameCenter();
+    const { setIsVisible: setGameCenterVisible = null, setIsBattleBallPlaying = null, setIsSnowStormPlaying = null, setIsFastFoodPlaying = null, setIsWobbleSquabblePlaying = null, setIsSpeedwayPlaying = null } = useGameCenter();
     const [ isClosingHand, setIsClosingHand ] = useState(false);
     const isVisibleRef = useRef(isVisible);
     const currentTabRef = useRef(currentTab);
@@ -169,6 +169,7 @@ export const InventoryView: FC<{}> = props =>
                         if(setGameCenterVisible) setGameCenterVisible(false);
                         if(setIsBattleBallPlaying) setIsBattleBallPlaying(false);
                         if(setIsSnowStormPlaying) setIsSnowStormPlaying(false);
+                        if(setIsSpeedwayPlaying) setIsSpeedwayPlaying(false);
                         if(setIsFastFoodPlaying) setIsFastFoodPlaying(false);
                         if(setIsWobbleSquabblePlaying) setIsWobbleSquabblePlaying(false);
                         return;

@@ -1,0 +1,197 @@
+.wired-ui-runtime-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 620;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.wired-ui-win {
+    pointer-events: auto;
+    width: 320px;
+    max-width: 92vw;
+    background: #ecece7;
+    border: 2px solid #1e1e1e;
+    border-radius: 6px;
+    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 #ffffff;
+    overflow: hidden;
+    font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
+    color: #1f1f1f;
+}
+
+.wired-ui-win.wired-ui-mode-keyboard {
+    position: fixed;
+    bottom: 72px;
+    right: 20px;
+    width: 280px;
+}
+
+.wired-ui-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 8px;
+    background: #367897;
+    border-bottom: 2px solid #1e1e1e;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.wired-ui-mode-warning .wired-ui-header {
+    background: #c67c14;
+}
+
+.wired-ui-mode-notification .wired-ui-header {
+    background: #2f8b52;
+}
+
+.wired-ui-close {
+    width: 20px;
+    height: 20px;
+    border: 1px solid #1e1e1e;
+    border-radius: 3px;
+    background: #c93b3b;
+    color: #ffffff;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+
+    &:hover {
+        background: #df4b4b;
+    }
+}
+
+.wired-ui-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.wired-ui-msg-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.wired-ui-badge-icon {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    border: 2px solid #1e1e1e;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 900;
+    color: #ffffff;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
+
+    &.is-notification {
+        background: #36a35e;
+    }
+
+    &.is-warning {
+        background: #e19918;
+    }
+
+    &.is-confirmation {
+        background: #2b86c5;
+    }
+}
+
+.wired-ui-message {
+    font-size: 12.5px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
+    flex: 1;
+}
+
+.wired-ui-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.wired-ui-btn {
+    padding: 5px 14px;
+    border: 2px solid #1e1e1e;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+.wired-ui-btn-primary {
+    background: #3c9b57;
+    color: #ffffff;
+
+    &:hover {
+        background: #47b065;
+    }
+}
+
+.wired-ui-btn-secondary {
+    background: #d8d8d0;
+    color: #1f1f1f;
+
+    &:hover {
+        background: #e4e4dc;
+    }
+}
+
+.wired-ui-keyboard-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.wired-ui-keyboard-hint {
+    font-size: 11px;
+    color: #4f4f4a;
+    text-align: center;
+}
+
+.wired-ui-keys-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+.wired-ui-key-btn {
+    min-width: 40px;
+    height: 36px;
+    padding: 0 10px;
+    border: 2px solid #1e1e1e;
+    border-radius: 4px;
+    background: #f5f5f0;
+    color: #1a1a1a;
+    font-weight: 700;
+    font-size: 12px;
+    box-shadow: 0 2px 0 #7b7b74, inset 0 1px 0 #ffffff;
+    cursor: pointer;
+
+    &:hover {
+        background: #ffffff;
+    }
+
+    &:active,
+    &.is-pressed {
+        transform: translateY(2px);
+        box-shadow: none;
+        background: #cde7f5;
+    }
+}

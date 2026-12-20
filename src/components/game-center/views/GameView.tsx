@@ -3,6 +3,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { ColorUtils, GetClubMemberLevel, SendMessageComposer } from '../../../api';
 import { Base, Button, Flex, Text } from '../../../common';
 import { useGameCenter } from '../../../hooks';
+import wsOfficialLogoImg from '../../../assets/images/gamecenter/wobblesquabble/ws_official_logo.gif';
+import wsOfficialThemeImg from '../../../assets/images/gamecenter/wobblesquabble/ws_official_theme.png';
+import slotcarLogoImg from '../../../assets/images/gamecenter/speedway/slotcar_logo.png';
+import slotcarThemeImg from '../../../assets/images/gamecenter/speedway/slotcar_theme.png';
 
 const GAME_CONTROLS: { [ gameNameId: string ]: { action: string; keys: string }[] } = {
     snowwar: [
@@ -25,7 +29,9 @@ const GAME_CONTROLS: { [ gameNameId: string ]: { action: string; keys: string }[
         { action: 'Estabilizar al centro', keys: 'Espacio' }
     ],
     slotcar: [
-        { action: 'Acelerar', keys: 'Espacio / Flecha Arriba / W' }
+        { action: 'Acelerar (suelta en curvas cerradas)', keys: 'Espacio / W / ↑' },
+        { action: 'Cambiar de carril', keys: 'A / D o ← / →' },
+        { action: 'Activar poder recogido', keys: 'F / Shift' }
     ],
     battleball: [
         { action: 'Mover saltador y colorear baldosas', keys: 'Clic en el suelo / WASD / Flechas' },
@@ -52,8 +58,8 @@ const GAME_DESCRIPTIONS: { [ gameNameId: string ]: { title: string; desc: string
         desc: 'Mantén el equilibrio sobre el flotador, esquiva los ataques de tu oponente y empújalo al agua para ganar.'
     },
     slotcar: {
-        title: '¡Carreras Speedway a máxima velocidad!',
-        desc: 'Controla la aceleración en las rectas y frena en las curvas para no descarrilar y llegar en primera posición.'
+        title: '¡Carreras Habbten Speedway a máxima velocidad!',
+        desc: 'Elige tu circuito y vehículo, controla la velocidad en las curvas para no derrapar y usa turbos, minas y misiles para ganar.'
     },
     battleball: {
         title: '¡Batalla clásica de BattleBall!',
@@ -62,7 +68,7 @@ const GAME_DESCRIPTIONS: { [ gameNameId: string ]: { title: string; desc: string
 };
 
 export const GameView = () => {
-    const { isVisible, selectedGame, gameOffline, setGameURL, setIsVisible, setIsSnowStormLobbyVisible, isSnowStormLobbyVisible, isSnowStormPlaying, isBattleBallPlaying, setIsBattleBallPlaying, isWobbleSquabblePlaying, setIsWobbleSquabblePlaying, isFastFoodPlaying, setIsFastFoodPlaying } = useGameCenter();
+    const { isVisible, selectedGame, gameOffline, setGameURL, setIsVisible, setIsSnowStormLobbyVisible, isSnowStormLobbyVisible, isSnowStormPlaying, isBattleBallPlaying, setIsBattleBallPlaying, isWobbleSquabblePlaying, setIsWobbleSquabblePlaying, isFastFoodPlaying, setIsFastFoodPlaying, isSpeedwayPlaying, setIsSpeedwayPlaying } = useGameCenter();
     const [ realStatus, setRealStatus ] = useState<{ games_left: number; has_unlimited: boolean } | null>(null);
     const [ launchError, setLaunchError ] = useState<string | null>(null);
     const [ launching, setLaunching ] = useState<boolean>(false);
@@ -83,9 +89,11 @@ export const GameView = () => {
             ? '/api/games/battleball/status'
             : (selectedGame?.gameNameId === 'wobblesquabble'
                 ? '/api/games/wobblesquabble/status'
-                : ((selectedGame?.gameNameId === 'basejump' || selectedGame?.gameNameId === 'fastfood')
-                    ? '/api/games/fastfood/status'
-                    : '/api/games/snowstorm/status'));
+                : (selectedGame?.gameNameId === 'slotcar'
+                    ? '/api/games/speedway/status'
+                    : ((selectedGame?.gameNameId === 'basejump' || selectedGame?.gameNameId === 'fastfood')
+                        ? '/api/games/fastfood/status'
+                        : '/api/games/snowstorm/status')));
         fetch(statusEndpoint, { credentials: 'include' })
             .then(r => r.ok ? r.json() : null)
             .then(data => {
@@ -98,7 +106,7 @@ export const GameView = () => {
             })
             .catch(() => {});
         return () => { cancelled = true; };
-    }, [ isVisible, selectedGame, isSnowStormLobbyVisible, isSnowStormPlaying, isBattleBallPlaying, isWobbleSquabblePlaying, isFastFoodPlaying ]);
+    }, [ isVisible, selectedGame, isSnowStormLobbyVisible, isSnowStormPlaying, isBattleBallPlaying, isWobbleSquabblePlaying, isFastFoodPlaying, isSpeedwayPlaying ]);
 
     const controls = useMemo(() => (selectedGame && GAME_CONTROLS[ selectedGame.gameNameId ]) || DEFAULT_CONTROLS, [ selectedGame ]);
 
@@ -109,6 +117,8 @@ export const GameView = () => {
     };
 
     const getBgImage = (): string => {
+        if (selectedGame.gameNameId === 'wobblesquabble') return `url(${ wsOfficialThemeImg })`;
+        if (selectedGame.gameNameId === 'slotcar') return `url(${ slotcarThemeImg })`;
         return `url(${selectedGame.assetUrl}${selectedGame.gameNameId}_theme.png?v=5)`;
     };
 
@@ -176,6 +186,12 @@ export const GameView = () => {
             return;
         }
 
+        if (selectedGame && selectedGame.gameNameId === 'slotcar') {
+            setIsVisible(false);
+            setIsSpeedwayPlaying(true);
+            return;
+        }
+
         SendMessageComposer(new JoinQueueMessageComposer(selectedGame.gameId));
 
         const gameUrls: { [name: string]: string } = {
@@ -218,7 +234,11 @@ export const GameView = () => {
 
                     <Base className="game-logo-wrapper">
                         <img 
-                            src={ `${ selectedGame.assetUrl }${ selectedGame.gameNameId }_logo.png?v=7` } 
+                            src={ selectedGame.gameNameId === 'wobblesquabble'
+                                ? wsOfficialLogoImg
+                                : (selectedGame.gameNameId === 'slotcar'
+                                    ? slotcarLogoImg
+                                    : `${ selectedGame.assetUrl }${ selectedGame.gameNameId }_logo.png?v=7`) } 
                             alt={ selectedGame.gameNameId }
                             className="game-hero-logo" 
                             style={{ maxHeight: '110px', maxWidth: '340px', objectFit: 'contain', borderRadius: '8px' }}

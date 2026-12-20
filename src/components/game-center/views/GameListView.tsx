@@ -2,6 +2,8 @@ import { GameConfigurationData } from '@nitrots/nitro-renderer';
 import { LocalizeText } from '../../../api';
 import { Base, Flex, Text } from '../../../common';
 import { useGameCenter } from '../../../hooks';
+import wsOfficialLogoImg from '../../../assets/images/gamecenter/wobblesquabble/ws_official_logo.gif';
+import slotcarIconImg from '../../../assets/images/gamecenter/speedway/slotcar_icon.png';
 
 export const GameListView = () => 
 {
@@ -17,7 +19,7 @@ export const GameListView = () =>
             case 'basejump': return 'Fast Food';
             case 'wobblesquabble': return 'Wobble Squabble';
             case 'battleball': return 'Battle Ball';
-            case 'slotcar': return 'Speedway';
+            case 'slotcar': return 'Habbten Speedway';
             default: return LocalizeText(`gamecenter.${ game.gameNameId }.name`) || game.gameNameId;
         }
     };
@@ -42,7 +44,11 @@ export const GameListView = () =>
                         >
                             <Base className="game-dock-icon-container">
                                 <img 
-                                    src={ `${ game.assetUrl }${ game.gameNameId }_icon.png?v=6` } 
+                                    src={ game.gameNameId === 'wobblesquabble'
+                                        ? wsOfficialLogoImg
+                                        : (game.gameNameId === 'slotcar'
+                                            ? slotcarIconImg
+                                            : `${ game.assetUrl }${ game.gameNameId }_icon.png?v=6`) } 
                                     alt={ game.gameNameId }
                                     className="game-dock-icon" 
                                 />

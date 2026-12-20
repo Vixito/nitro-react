@@ -59,7 +59,7 @@ export const InventoryFurnitureView: FC<InventoryFurnitureViewProps> = props =>
         if(currentEra === 'flash2012')
         {
             wallType = '101';
-            floorType = '101';
+            floorType = '111';
             roomPreviewer.backgroundColor = 0xFFFFFF;
         }
 

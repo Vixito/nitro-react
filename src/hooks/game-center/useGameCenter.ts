@@ -12,6 +12,7 @@ const useGameCenterState = () =>
     const [ isBattleBallPlaying, setIsBattleBallPlaying ] = useState<boolean>(false);
     const [ isWobbleSquabblePlaying, setIsWobbleSquabblePlaying ] = useState<boolean>(false);
     const [ isFastFoodPlaying, setIsFastFoodPlaying ] = useState<boolean>(false);
+    const [ isSpeedwayPlaying, setIsSpeedwayPlaying ] = useState<boolean>(false);
     const [ games, setGames ] = useState<GameConfigurationData[]>(null);
     const [ selectedGame, setSelectedGame ] = useState<GameConfigurationData>(null);
     const [ accountStatus, setAccountStatus ] = useState<Game2AccountGameStatusMessageParser>(null);
@@ -84,7 +85,11 @@ const useGameCenterState = () =>
             setIsFastFoodPlaying(true);
             return;
         }
-        else if (urlLower.includes('slotcar')) targetUrl = '/games/slotcar/index.html';
+        else if (urlLower.includes('slotcar') || urlLower.includes('speedway'))
+        {
+            setIsSpeedwayPlaying(true);
+            return;
+        }
         else if (targetUrl.startsWith('/game/games/')) targetUrl = targetUrl.replace('/game/games/', '/games/');
 
         setGameURL(targetUrl);
@@ -113,6 +118,7 @@ const useGameCenterState = () =>
         isBattleBallPlaying, setIsBattleBallPlaying,
         isWobbleSquabblePlaying, setIsWobbleSquabblePlaying,
         isFastFoodPlaying, setIsFastFoodPlaying,
+        isSpeedwayPlaying, setIsSpeedwayPlaying,
         games,
         accountStatus,
         selectedGame, setSelectedGame: selectGame,

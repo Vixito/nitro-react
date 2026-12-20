@@ -23,11 +23,13 @@ import ssLogoImg from '../../assets/images/gamecenter/snowstorm/thumbnails_Snows
 
 import wsSplashImg from '../../assets/images/gamecenter/wobblesquabble/ws_fx_splash.png';
 import wsWhackImg from '../../assets/images/gamecenter/wobblesquabble/ws_fx_whack.png';
-import wsIconImg from '../../assets/images/gamecenter/wobblesquabble/ws_presence_icon.png';
-import wsRooftopImg from '../../assets/images/gamecenter/wobblesquabble/ws_rooftop_wide.png';
+import wsOfficialLogoImg from '../../assets/images/gamecenter/wobblesquabble/ws_official_logo.gif';
+import wsOfficialThemeImg from '../../assets/images/gamecenter/wobblesquabble/ws_official_theme.png';
 
 import hcSmallImg from '../../assets/images/catalog/hc_small.png';
 import wiredBannerImg from '../../assets/images/wired/wired_banner_pattern.png';
+import admStaffBadgeImg from '../../assets/images/infostand/adm_staff_badge.gif';
+import staffPlateBgImg from '../../assets/images/infostand/staff_plate_bg.png';
 
 export type InfoStandPlatePattern =
     | 'none'
@@ -203,9 +205,9 @@ export const INFOSTAND_PLATES: InfoStandPlateDef[] = [
         borderColor: '#7ef9ff',
         bgStyle: 'linear-gradient(180deg, #0ea5a4 0%, #084f5c 100%)',
         emblemColor: '#22d3ee',
-        emblemImg: wsIconImg,
-        bgImageUrl: wsRooftopImg,
-        bgImageOpacity: 0.3,
+        emblemImg: wsOfficialLogoImg,
+        bgImageUrl: wsOfficialThemeImg,
+        bgImageOpacity: 0.34,
         decors: [
             { slot: 'bl', img: wsWhackImg, size: 52 },
             { slot: 'br', img: wsSplashImg, size: 56 }
@@ -368,18 +370,18 @@ export const INFOSTAND_PLATES: InfoStandPlateDef[] = [
         name: 'Habbten Staff',
         price: 0,
         staffOnly: true,
-        accentColor: '#0e4d6c',
-        borderColor: '#ffd43b',
-        bgStyle: 'linear-gradient(180deg, #164e63 0%, #0b2838 55%, #071924 100%)',
-        emblemColor: '#facc15',
-        emblemImg: '/game/swf/c_images/album1584/ADM.gif',
-        emblemLabel: 'STAFF',
-        topTrim: 'wired_bar',
+        accentColor: '#173854',
+        borderColor: '#ffe066',
+        bgStyle: '#122a3e',
+        emblemColor: '#ffe066',
+        emblemImg: admStaffBadgeImg,
+        bgImageUrl: staffPlateBgImg,
+        bgImageOpacity: 0.96,
         decors: [
-            { slot: 'bl', furniId: 230, size: 44 },  // Trono Clásico
-            { slot: 'br', img: '/game/swf/c_images/album1584/ADM.gif', size: 32 }
+            { slot: 'tr', img: admStaffBadgeImg, size: 40 },
+            { slot: 'bl', furniId: 230, size: 44 }
         ],
-        pattern: 'crest'
+        pattern: 'none'
     },
     {
         id: 'origins_pod_white',

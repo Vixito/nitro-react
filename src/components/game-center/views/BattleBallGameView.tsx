@@ -830,6 +830,7 @@ export const BattleBallGameView: FC = () =>
     const [ rematchCountdown, setRematchCountdown ] = useState<number>(22);
     const [ rematchBusy, setRematchBusy ] = useState<boolean>(false);
     const [ rematchError, setRematchError ] = useState<string | null>(null);
+    const autoRematchFiredRef = useRef<boolean>(false);
     const [ finishData, setFinishData ] = useState<FinishResp | null>(null);
     const [ finalPlayers, setFinalPlayers ] = useState<HopperPlayer[]>([]);
     const [ finalTeamScores, setFinalTeamScores ] = useState<Record<Team, number>>({ red: 0, blue: 0, green: 0, yellow: 0 });
@@ -1175,14 +1176,6 @@ export const BattleBallGameView: FC = () =>
         return () => cancelAnimationFrame(raf);
     }, [ stage, initArenaEngine ]);
 
-    // Rematch countdown on Results window
-    useEffect(() =>
-    {
-        if (stage !== 'results' || rematchCountdown <= 0) return;
-        const t = setTimeout(() => setRematchCountdown(c => Math.max(0, c - 1)), 1000);
-        return () => clearTimeout(t);
-    }, [ stage, rematchCountdown ]);
-
     const handleFinishMatch = useCallback(async (eng: NonNullable<typeof engineRef.current>) =>
     {
         if (eng.finished) return;
@@ -1197,6 +1190,9 @@ export const BattleBallGameView: FC = () =>
         const me = playersCopy.find(p => p.isHuman);
         setFinalPlayers(playersCopy);
         setFinalTeamScores(teamScores);
+        autoRematchFiredRef.current = false;
+        setRematchError(null);
+        setRematchCountdown(22);
         setStage('results');
 
         try
@@ -1280,6 +1276,23 @@ export const BattleBallGameView: FC = () =>
             setRematchBusy(false);
         }
     }, [ arenaId, initArenaEngine ]);
+
+    // Rematch countdown on Results window -> automatically triggers rematch at 0
+    useEffect(() =>
+    {
+        if (stage !== 'results') return;
+        if (rematchCountdown <= 0)
+        {
+            if (!autoRematchFiredRef.current && !rematchBusy)
+            {
+                autoRematchFiredRef.current = true;
+                handleRematch();
+            }
+            return;
+        }
+        const t = setTimeout(() => setRematchCountdown(c => Math.max(0, c - 1)), 1000);
+        return () => clearTimeout(t);
+    }, [ stage, rematchCountdown, rematchBusy, handleRematch ]);
 
     // =========================================================================
     // BATTLE BALL CORE MECHANICS (3-Bounce Lock, BFS Fast-Lock, 7 Power-Ups)

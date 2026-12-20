@@ -8,6 +8,7 @@ import { ContextMenuHeaderView } from '../../context-menu/ContextMenuHeaderView'
 import { ContextMenuListItemView } from '../../context-menu/ContextMenuListItemView';
 import { ContextMenuView } from '../../context-menu/ContextMenuView';
 import { isRoleplayMode } from '../../../../roleplay/RoleplayService';
+import { sendWiredUiInput, useWiredContextMenuItems } from '../../../../../api/wired/WiredUiBridge';
 
 interface AvatarInfoWidgetAvatarViewProps
 {
@@ -31,6 +32,7 @@ export const AvatarInfoWidgetAvatarView: FC<AvatarInfoWidgetAvatarViewProps> = p
     const { report = null } = useHelp();
     const { roomSession = null } = useRoom();
     const { userRespectRemaining = 0, respectUser = null } = useSessionInfo();
+    const wiredCustomItems = useWiredContextMenuItems(roomSession?.roomId || 0, 1);
 
     const isShowGiveRights = useMemo(() =>
     {
@@ -264,6 +266,18 @@ export const AvatarInfoWidgetAvatarView: FC<AvatarInfoWidgetAvatarViewProps> = p
                     { canGiveHandItem && <ContextMenuListItemView onClick={ event => processAction('pass_hand_item') }>
                         { LocalizeText('avatar.widget.pass_hand_item') }
                     </ContextMenuListItemView> }
+                    { wiredCustomItems.map(item => (
+                        <ContextMenuListItemView
+                            key={ item.buttonId }
+                            onClick={ () =>
+                            {
+                                sendWiredUiInput(item.buttonId);
+                                onClose();
+                            } }
+                        >
+                            { item.buttonText }
+                        </ContextMenuListItemView>
+                    )) }
                 </> }
             { (mode === MODE_MODERATE) &&
                 <>

@@ -54,4 +54,9 @@ export class WiredActionLayoutCode
     public static TOGGLE_STATE_DOWN: number = 53;
     public static COLLISION_NO_MOVE: number = 54;
     public static TELEPORT_TEAM: number = 55;
+    public static OPEN_UI: number = 56;
+    public static CLOSE_UI: number = 57;
+    public static PET_MOVE_TO_FURNI: number = 58;
+    public static PLAY_TRAX_SOUND: number = 59;
+    public static CONTEXT_MENU_ITEM: number = 60;
 }

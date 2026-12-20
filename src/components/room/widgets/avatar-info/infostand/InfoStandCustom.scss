@@ -162,6 +162,7 @@ body .nitro-infostand-container .nitro-infostand.has-custom-plate,
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
+    image-rendering: pixelated;
     pointer-events: none;
     z-index: 0;
     overflow: hidden;
