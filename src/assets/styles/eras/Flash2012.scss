@@ -4441,22 +4441,23 @@ body[data-era="flash2012"] {
                 background: #ffffff !important;
                 background-color: #ffffff !important;
                 border: 1px solid #49819c !important;
-                border-radius: 1px !important;
+                border-radius: 0 !important;
                 color: #0e4a67 !important;
-                font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', monospace, sans-serif !important;
-                font-size: 9px !important;
-                font-weight: 700 !important;
-                line-height: 10px !important;
-                min-width: 13px !important;
-                height: 13px !important;
-                padding: 1px 3px 0 3px !important;
-                top: 1px !important;
-                right: 1px !important;
+                font-family: 'Ubuntu2012', 'Ubuntu', Tahoma, sans-serif !important;
+                font-size: 10px !important;
+                font-weight: 400 !important;
+                line-height: 12px !important;
+                letter-spacing: 0 !important;
+                min-width: 14px !important;
+                height: 14px !important;
+                padding: 0 2px !important;
+                top: 2px !important;
+                right: 2px !important;
                 box-shadow: none !important;
                 display: inline-flex !important;
                 align-items: center !important;
                 justify-content: center !important;
-                -webkit-font-smoothing: none !important;
+                -webkit-font-smoothing: antialiased !important;
             }
 
             .inventory-untradeable-lock {

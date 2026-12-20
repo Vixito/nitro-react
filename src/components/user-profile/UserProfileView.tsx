@@ -1,7 +1,7 @@
 import { ExtendedProfileChangedMessageEvent, RelationshipStatusInfoEvent, RelationshipStatusInfoMessageParser, RoomEngineObjectEvent, RoomObjectCategory, RoomObjectType, UserCurrentBadgesComposer, UserCurrentBadgesEvent, UserProfileEvent, UserProfileParser, UserRelationshipsComposer } from '@nitrots/nitro-renderer';
 import { CSSProperties, FC, useEffect, useState } from 'react';
 import { CreateLinkEvent, GetRoomSession, GetSessionDataManager, GetUserProfile, LocalizeText, SendMessageComposer } from '../../api';
-import { notifyProfileSkinUpdated } from '../../api/profile/ProfileSkinService';
+import { getProfileSkinAssets, notifyProfileSkinUpdated } from '../../api/profile/ProfileSkinService';
 import { Column, Flex, Grid, NitroCardContentView, NitroCardHeaderView, NitroCardView, Text } from '../../common';
 import { useMessageEvent, useRoomEngineEvent } from '../../hooks';
 import { BadgesContainerView } from './views/BadgesContainerView';
@@ -14,13 +14,6 @@ import iconLevel2012Img from '../../assets/images/eras/flash2012/profile/icon_le
 import iconBadges2012Img from '../../assets/images/eras/flash2012/profile/icon_badges_2012.png';
 import iconStreak2012Img from '../../assets/images/eras/flash2012/profile/icon_streak_2012.png';
 import iconBlockUserImg from '../../assets/images/friends/icon_block_user.png';
-import skinNocturnoHeaderImg from '../../assets/images/profile-skins/profile_skin_nocturno_header.png';
-import skinNocturnoAvatarBgImg from '../../assets/images/profile-skins/profile_skin_nocturno_avatar_bg.png';
-import skinNocturnoSideImg from '../../assets/images/profile-skins/profile_skin_nocturno_side.png';
-import skinNocturnoCornerTlImg from '../../assets/images/profile-skins/profile_skin_nocturno_corner_tl.png';
-import skinNocturnoCornerTrImg from '../../assets/images/profile-skins/profile_skin_nocturno_corner_tr.png';
-import skinNocturnoCornerBlImg from '../../assets/images/profile-skins/profile_skin_nocturno_corner_bl.png';
-import skinNocturnoCornerBrImg from '../../assets/images/profile-skins/profile_skin_nocturno_corner_br.png';
 
 export const UserProfileView: FC<{}> = props =>
 {
@@ -295,7 +288,8 @@ export const UserProfileView: FC<{}> = props =>
     const isOwnProfile = (userProfile.id === GetSessionDataManager().userId);
     const isHidden = !isOwnProfile && profileMeta.isHidden;
     const isBlocked = !isOwnProfile && (profileMeta.isBlockedByMe || profileMeta.hasBlockedMe);
-    const hasEquippedSkin = profileSkin.skinId === 'habbten_nocturno';
+    const skinAssets = getProfileSkinAssets(profileSkin.skinId);
+    const hasEquippedSkin = Boolean(skinAssets);
     const isSkinVisible = hasEquippedSkin && (isOwnProfile ? !profileSkin.hideFrame : !viewerHideFrame);
 
     return (
@@ -303,16 +297,16 @@ export const UserProfileView: FC<{}> = props =>
             uniqueKey="nitro-user-profile"
             theme="primary-slim"
             className={ `user-profile no-resize ${ isSkinVisible ? `has-profile-skin profile-skin-${ profileSkin.skinId }` : '' }` }
-            style={ isSkinVisible ? ({ '--up-skin-header-bg': `url(${ skinNocturnoHeaderImg })`, '--up-skin-avatar-bg': `url(${ skinNocturnoAvatarBgImg })`, '--up-skin-side-bg': `url(${ skinNocturnoSideImg })` } as CSSProperties) : undefined }
+            style={ isSkinVisible && skinAssets ? ({ '--up-skin-header-bg': `url(${ skinAssets.header })`, '--up-skin-avatar-bg': `url(${ skinAssets.avatarBg })`, '--up-skin-side-bg': `url(${ skinAssets.side })` } as CSSProperties) : undefined }
         >
-            { isSkinVisible && (
+            { isSkinVisible && skinAssets && (
                 <>
-                    <img src={ skinNocturnoCornerTlImg } alt="" className="up-skin-corner up-skin-corner-tl" />
-                    <img src={ skinNocturnoCornerTrImg } alt="" className="up-skin-corner up-skin-corner-tr" />
+                    <img src={ skinAssets.cornerTl } alt="" className="up-skin-corner up-skin-corner-tl" />
+                    <img src={ skinAssets.cornerTr } alt="" className="up-skin-corner up-skin-corner-tr" />
                     <div className="up-skin-side up-skin-side-left" />
                     <div className="up-skin-side up-skin-side-right" />
-                    <img src={ skinNocturnoCornerBlImg } alt="" className="up-skin-corner up-skin-corner-bl" />
-                    <img src={ skinNocturnoCornerBrImg } alt="" className="up-skin-corner up-skin-corner-br" />
+                    <img src={ skinAssets.cornerBl } alt="" className="up-skin-corner up-skin-corner-bl" />
+                    <img src={ skinAssets.cornerBr } alt="" className="up-skin-corner up-skin-corner-br" />
                 </>
             ) }
             <NitroCardHeaderView headerText={ LocalizeText('extendedprofile.caption') } onCloseClick={ onClose } />

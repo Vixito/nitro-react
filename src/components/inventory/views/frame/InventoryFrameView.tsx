@@ -1,21 +1,16 @@
 import { FC, useEffect, useState } from 'react';
 import { GetSessionDataManager } from '../../../../api';
-import { notifyProfileSkinUpdated } from '../../../../api/profile/ProfileSkinService';
+import { getProfileSkinAssets, notifyProfileSkinUpdated } from '../../../../api/profile/ProfileSkinService';
 import { Button, Column, Flex, Grid, LayoutGridItem, Text } from '../../../../common';
-import skinNocturnoHeaderImg from '../../../../assets/images/profile-skins/profile_skin_nocturno_header.png';
-import skinNocturnoAvatarBgImg from '../../../../assets/images/profile-skins/profile_skin_nocturno_avatar_bg.png';
-import skinNocturnoCornerTlImg from '../../../../assets/images/profile-skins/profile_skin_nocturno_corner_tl.png';
-import skinNocturnoCornerTrImg from '../../../../assets/images/profile-skins/profile_skin_nocturno_corner_tr.png';
-import skinNocturnoCornerBlImg from '../../../../assets/images/profile-skins/profile_skin_nocturno_corner_bl.png';
-import skinNocturnoCornerBrImg from '../../../../assets/images/profile-skins/profile_skin_nocturno_corner_br.png';
 
 interface ProfileFrameDef
 {
     id: string;
     name: string;
     description: string;
-    previewBg?: string;
-    thumbImg?: string;
+    borderCol?: string;
+    ringCol?: string;
+    bgCol?: string;
 }
 
 const PROFILE_FRAMES: ProfileFrameDef[] = [
@@ -28,8 +23,17 @@ const PROFILE_FRAMES: ProfileFrameDef[] = [
         id: 'habbten_nocturno',
         name: 'Nocturno Estelar',
         description: 'Marco pixel-art con luna, cristales, nubes nocturnas y fondo de río estelar para perfil e InfoStand.',
-        previewBg: skinNocturnoAvatarBgImg,
-        thumbImg: skinNocturnoCornerTlImg
+        borderCol: '#182346',
+        ringCol: '#e6b83e',
+        bgCol: '#ecece7'
+    },
+    {
+        id: 'mew_dream',
+        name: 'Mew Místico',
+        description: 'Marco dorado con Mew sobre nubes, flores de cerezo, cristales pastel y fondo místico para perfil e InfoStand.',
+        borderCol: '#7d3f18',
+        ringCol: '#ffe38d',
+        bgCol: '#efe9f3'
     }
 ];
 
@@ -37,7 +41,7 @@ export const InventoryFrameView: FC<{}> = () =>
 {
     const [ equippedId, setEquippedId ] = useState<string>('none');
     const [ selectedId, setSelectedId ] = useState<string>('habbten_nocturno');
-    const [ availableIds, setAvailableIds ] = useState<string[]>([ 'none', 'habbten_nocturno' ]);
+    const [ availableIds, setAvailableIds ] = useState<string[]>([ 'none', 'habbten_nocturno', 'mew_dream' ]);
     const [ busy, setBusy ] = useState<boolean>(false);
 
     useEffect(() =>
@@ -81,6 +85,7 @@ export const InventoryFrameView: FC<{}> = () =>
 
     const unlockedFrames = PROFILE_FRAMES.filter(f => f.id === 'none' || availableIds.includes(f.id));
     const selectedFrame = unlockedFrames.find(f => f.id === selectedId) || unlockedFrames[0];
+    const selectedAssets = selectedFrame ? getProfileSkinAssets(selectedFrame.id) : null;
     const isSelectedEquipped = selectedFrame?.id === equippedId;
 
     const applySkin = async (skinId: string) =>
@@ -111,27 +116,31 @@ export const InventoryFrameView: FC<{}> = () =>
         <Grid columnCount={ 7 } overflow="hidden" fullHeight className="inventory-frame-view">
             <Column size={ 4 } overflow="auto" gap={ 1 } className="inventory-frame-list-col">
                 <div className="inventory-frame-grid" style={ { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 } }>
-                    { unlockedFrames.map(frame => (
-                        <LayoutGridItem
-                            key={ frame.id }
-                            itemActive={ selectedId === frame.id }
-                            itemCount={ equippedId === frame.id ? 1 : 0 }
-                            onClick={ () => setSelectedId(frame.id) }
-                            className="inventory-frame-tile"
-                            style={ { height: 50, position: 'relative', overflow: 'hidden' } }
-                        >
-                            { frame.previewBg ? (
-                                <img
-                                    src={ frame.previewBg }
-                                    alt={ frame.name }
-                                    className="inventory-frame-thumb"
-                                    style={ { width: 30, height: 42, objectFit: 'cover', imageRendering: 'pixelated', border: '1px solid #161d34' } }
-                                />
-                            ) : (
-                                <Text small bold center className="inventory-frame-classic-lbl">Clásico</Text>
-                            ) }
-                        </LayoutGridItem>
-                    )) }
+                    { unlockedFrames.map(frame =>
+                    {
+                        const assets = getProfileSkinAssets(frame.id);
+                        return (
+                            <LayoutGridItem
+                                key={ frame.id }
+                                itemActive={ selectedId === frame.id }
+                                itemCount={ equippedId === frame.id ? 1 : 0 }
+                                onClick={ () => setSelectedId(frame.id) }
+                                className="inventory-frame-tile"
+                                style={ { height: 50, position: 'relative', overflow: 'hidden' } }
+                            >
+                                { assets ? (
+                                    <img
+                                        src={ assets.avatarBg }
+                                        alt={ frame.name }
+                                        className="inventory-frame-thumb"
+                                        style={ { width: 30, height: 42, objectFit: 'cover', imageRendering: 'pixelated', border: `1px solid ${ frame.borderCol || '#161d34' }` } }
+                                    />
+                                ) : (
+                                    <Text small bold center className="inventory-frame-classic-lbl">Clásico</Text>
+                                ) }
+                            </LayoutGridItem>
+                        );
+                    }) }
                 </div>
             </Column>
             <Column justifyContent="between" size={ 3 } overflow="hidden" gap={ 2 } className="inventory-frame-detail-col">
@@ -145,10 +154,10 @@ export const InventoryFrameView: FC<{}> = () =>
                                     width: '100%',
                                     height: 112,
                                     borderRadius: 4,
-                                    border: selectedFrame.id === 'habbten_nocturno' ? '2px solid #182346' : '1px solid #666',
-                                    background: selectedFrame.id === 'habbten_nocturno' ? '#ecece7' : '#e2e2dc',
+                                    border: selectedAssets ? `2px solid ${ selectedFrame.borderCol || '#182346' }` : '1px solid #666',
+                                    background: selectedAssets ? (selectedFrame.bgCol || '#ecece7') : '#e2e2dc',
                                     overflow: 'hidden',
-                                    boxShadow: selectedFrame.id === 'habbten_nocturno' ? '0 0 0 1px #e6b83e' : 'none',
+                                    boxShadow: selectedAssets ? `0 0 0 1px ${ selectedFrame.ringCol || '#e6b83e' }` : 'none',
                                     flexShrink: 0
                                 } }
                             >
@@ -156,7 +165,7 @@ export const InventoryFrameView: FC<{}> = () =>
                                     className="inventory-frame-preview-hdr"
                                     style={ {
                                         height: 20,
-                                        backgroundImage: selectedFrame.id === 'habbten_nocturno' ? `url(${ skinNocturnoHeaderImg })` : undefined,
+                                        backgroundImage: selectedAssets ? `url(${ selectedAssets.header })` : undefined,
                                         backgroundColor: '#367897',
                                         backgroundSize: '100% 100%',
                                         display: 'flex',
@@ -174,7 +183,7 @@ export const InventoryFrameView: FC<{}> = () =>
                                         style={ {
                                             width: 44,
                                             height: 70,
-                                            backgroundImage: selectedFrame.previewBg ? `url(${ selectedFrame.previewBg })` : undefined,
+                                            backgroundImage: selectedAssets ? `url(${ selectedAssets.avatarBg })` : undefined,
                                             backgroundSize: 'cover',
                                             backgroundColor: '#cfcfc9',
                                             border: '1px solid #444',
@@ -193,12 +202,12 @@ export const InventoryFrameView: FC<{}> = () =>
                                         </div>
                                     </div>
                                 </div>
-                                { selectedFrame.id === 'habbten_nocturno' && (
+                                { selectedAssets && (
                                     <>
-                                        <img src={ skinNocturnoCornerTlImg } alt="" style={ { position: 'absolute', top: -6, left: -6, width: 46, imageRendering: 'pixelated', pointerEvents: 'none' } } />
-                                        <img src={ skinNocturnoCornerTrImg } alt="" style={ { position: 'absolute', top: -6, right: -6, width: 50, imageRendering: 'pixelated', pointerEvents: 'none' } } />
-                                        <img src={ skinNocturnoCornerBlImg } alt="" style={ { position: 'absolute', bottom: -5, left: -5, width: 52, imageRendering: 'pixelated', pointerEvents: 'none' } } />
-                                        <img src={ skinNocturnoCornerBrImg } alt="" style={ { position: 'absolute', bottom: -5, right: -5, width: 54, imageRendering: 'pixelated', pointerEvents: 'none' } } />
+                                        <img src={ selectedAssets.cornerTl } alt="" style={ { position: 'absolute', top: -6, left: -6, width: 44, imageRendering: 'pixelated', pointerEvents: 'none' } } />
+                                        <img src={ selectedAssets.cornerTr } alt="" style={ { position: 'absolute', top: -6, right: -6, width: 48, imageRendering: 'pixelated', pointerEvents: 'none' } } />
+                                        <img src={ selectedAssets.cornerBl } alt="" style={ { position: 'absolute', bottom: -5, left: -5, width: 48, imageRendering: 'pixelated', pointerEvents: 'none' } } />
+                                        <img src={ selectedAssets.cornerBr } alt="" style={ { position: 'absolute', bottom: -5, right: -5, width: selectedFrame.id === 'mew_dream' ? 84 : 54, imageRendering: 'pixelated', pointerEvents: 'none' } } />
                                     </>
                                 ) }
                             </div>
