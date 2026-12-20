@@ -29,8 +29,9 @@ const GAME_CONTROLS: { [ gameNameId: string ]: { action: string; keys: string }[
         { action: 'Estabilizar al centro', keys: 'Espacio' }
     ],
     slotcar: [
-        { action: 'Acelerar (suelta en curvas cerradas)', keys: 'Espacio / W / ↑' },
-        { action: 'Activar poderes equipados', keys: '1 / 2 / 3 o Clic' },
+        { action: 'Acelerar / Frenar', keys: 'Espacio / W / ↑  ·  S / ↓' },
+        { action: 'Girar izquierda / derecha por la vía', keys: 'A / D o ← / →' },
+        { action: 'Activar poderes (equipados o en pista)', keys: '1 / 2 / 3 o Clic' },
         { action: 'Tocar la bocina', keys: 'H / Botón bocina' }
     ],
     battleball: [

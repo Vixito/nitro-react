@@ -13,6 +13,7 @@ import iconHornTrainImg from '../../../assets/images/gamecenter/speedway/icon_hw
 import iconNoneImg from '../../../assets/images/gamecenter/speedway/icon_none.png';
 import iconSoundImg from '../../../assets/images/gamecenter/speedway/icon_sound.png';
 import flagCheckeredImg from '../../../assets/images/gamecenter/speedway/flag_checkered.png';
+import flagHabbtenImg from '../../../assets/images/gamecenter/speedway/flag_habbten.png';
 import flagStarImg from '../../../assets/images/gamecenter/speedway/flag_star.png';
 import flagHeartImg from '../../../assets/images/gamecenter/speedway/flag_heart.png';
 import flagSkullImg from '../../../assets/images/gamecenter/speedway/flag_skull.png';
@@ -136,14 +137,108 @@ const PARTICLE_OPTIONS: Array<{ id: ParticleId; label: string; color: string; ic
     { id: 'none',    label: 'Ninguno',      color: '#4b5563', icon: iconNoneImg }
 ];
 
-const FLAG_OPTIONS: Array<{ id: FlagId; label: string; icon: string | null }> = [
+const FLAG_OPTIONS: Array<{ id: FlagId; label: string; icon: string }> = [
     { id: 'checkered', label: 'Cuadros',  icon: flagCheckeredImg },
-    { id: 'habbten',   label: 'Habbten',  icon: null },
+    { id: 'habbten',   label: 'Habbten',  icon: flagHabbtenImg },
     { id: 'star',      label: 'Estrella', icon: flagStarImg },
     { id: 'heart',     label: 'Corazón',  icon: flagHeartImg },
     { id: 'skull',     label: 'Calavera', icon: flagSkullImg },
     { id: 'none',      label: 'Ninguna',  icon: iconNoneImg }
 ];
+
+const SPRITE_CACHE = new Map<string, HTMLImageElement>();
+function getCachedSprite(src: string): HTMLImageElement
+{
+    let im = SPRITE_CACHE.get(src);
+    if(!im)
+    {
+        im = new Image();
+        im.src = src;
+        SPRITE_CACHE.set(src, im);
+    }
+    return im;
+}
+
+const PARTICLE_SPRITE_SRC: Partial<Record<ParticleId, string>> = {
+    smoke: ptSmokeImg,
+    stars: ptStarsImg,
+    ice: ptIceImg,
+    rainbow: ptRainbowImg
+};
+
+const RAINBOW_COLORS = [ '#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7' ];
+
+function drawParticleEffect(
+    ctx: CanvasRenderingContext2D,
+    sx: number,
+    sy: number,
+    kind: ParticleId | 'spin' | 'grass',
+    size: number,
+    alpha: number,
+    rot: number,
+    color = '#e2e8f0',
+    bandIdx = 0
+): void
+{
+    if(alpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.translate(sx, sy);
+
+    if(kind === 'rainbow')
+    {
+        const w = Math.max(10, size * 1.1);
+        const h = Math.max(14, size * 1.15);
+        const stripeH = h / RAINBOW_COLORS.length;
+        ctx.rotate(rot * 0.25);
+        for(let i = 0; i < RAINBOW_COLORS.length; i++)
+        {
+            ctx.fillStyle = RAINBOW_COLORS[(i + bandIdx) % RAINBOW_COLORS.length];
+            ctx.fillRect(-w * 0.5, -h * 0.5 + i * stripeH, w, stripeH + 0.6);
+        }
+        const im = getCachedSprite(ptRainbowImg);
+        if(im.complete && im.naturalWidth > 0 && bandIdx % 2 === 0)
+        {
+            ctx.imageSmoothingEnabled = false;
+            ctx.globalAlpha = Math.max(0, Math.min(1, alpha * 0.92));
+            const s = Math.max(14, size * 1.25);
+            ctx.drawImage(im, -s * 0.5, -s * 0.5, s, s);
+        }
+    }
+    else if(kind === 'smoke' || kind === 'stars' || kind === 'ice')
+    {
+        const src = PARTICLE_SPRITE_SRC[kind];
+        const im = src ? getCachedSprite(src) : null;
+        if(im && im.complete && im.naturalWidth > 0)
+        {
+            ctx.imageSmoothingEnabled = false;
+            if(kind === 'stars') ctx.rotate(rot);
+            else if(kind === 'ice')
+            {
+                ctx.rotate(rot * 0.4);
+                ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 5;
+            }
+            const s = Math.max(12, size * (kind === 'smoke' ? 1.55 : 1.35));
+            ctx.drawImage(im, -s * 0.5, -s * 0.5, s, s);
+        }
+        else
+        {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.max(3, size * 0.45), 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    else
+    {
+        ctx.fillStyle = kind === 'grass' ? '#65a30d' : color;
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(3, size * 0.45), 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+}
 
 const HORN_OPTIONS: Array<{ id: HornId; label: string; icon: string }> = [
     { id: 'none',    label: 'Ninguna',   icon: iconNoneImg },
@@ -272,6 +367,12 @@ interface Racer
     flag: FlagId;
     horn: HornId;
     slot: number;
+    wx: number;
+    wy: number;
+    heading: number;
+    steerVisual: number;
+    splineIdx: number;
+    lastTrackDist: number;
     s: number;
     speed: number;
     visualAngle: number;
@@ -283,21 +384,43 @@ interface Racer
     spinTimer: number;
     spinAngle: number;
     spinGrace: number;
+    collideCooldown: number;
     overSpeedTime: number;
     boostTimer: number;
     slowTimer: number;
     hornTimer: number;
     powerups: Array<PowerupType | null>;
     aiSkill: number;
+    aiTargetLat: number;
+    aiLatTimer: number;
 }
 
 interface Hazard
 {
     id: number;
-    s: number;
-    slot: number;
+    wx: number;
+    wy: number;
     ownerId: string;
     life: number;
+}
+
+interface TrackPickup
+{
+    id: number;
+    wx: number;
+    wy: number;
+    type: PowerupType;
+    respawnTimer: number;
+    phase: number;
+}
+
+interface SkidMark
+{
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    alpha: number;
 }
 
 interface ExhaustParticle
@@ -308,6 +431,9 @@ interface ExhaustParticle
     r: number;
     alpha: number;
     color: string;
+    kind: ParticleId | 'spin' | 'grass';
+    rot: number;
+    bandIdx: number;
 }
 
 interface AvatarSpriteBundle
@@ -419,11 +545,68 @@ function sampleAt(samples: SampledPoint[], totalLen: number, s: number): Sampled
     };
 }
 
+function normalizeAngle(diff: number): number
+{
+    let a = ((diff + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if(a < -Math.PI) a += Math.PI * 2;
+    return a;
+}
+
 function lerpAngle(a: number, b: number, t: number): number
 {
-    let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
-    if(diff < -Math.PI) diff += Math.PI * 2;
-    return a + diff * t;
+    return a + normalizeAngle(b - a) * t;
+}
+
+function findNearestSpline(
+    samples: SampledPoint[],
+    wx: number,
+    wy: number,
+    hintIdx: number
+): { idx: number; sp: SampledPoint; lat: number; along: number }
+{
+    const n = samples.length;
+    let bestIdx = ((hintIdx % n) + n) % n;
+    let bestD2 = Infinity;
+
+    for(let d = -22; d <= 36; d++)
+    {
+        const i = ((hintIdx + d) % n + n) % n;
+        const s = samples[i];
+        const dx = wx - s.wx;
+        const dy = wy - s.wy;
+        const d2 = dx * dx + dy * dy;
+        if(d2 < bestD2)
+        {
+            bestD2 = d2;
+            bestIdx = i;
+        }
+    }
+
+    if(bestD2 > 260 * 260)
+    {
+        for(let i = 0; i < n; i++)
+        {
+            const s = samples[i];
+            const dx = wx - s.wx;
+            const dy = wy - s.wy;
+            const d2 = dx * dx + dy * dy;
+            if(d2 < bestD2)
+            {
+                bestD2 = d2;
+                bestIdx = i;
+            }
+        }
+    }
+
+    const sp = samples[bestIdx];
+    const rx = wx - sp.wx;
+    const ry = wy - sp.wy;
+    return {
+        idx: bestIdx,
+        sp,
+        lat: rx * sp.nx + ry * sp.ny,
+        along: rx * sp.tx + ry * sp.ty
+    };
 }
 
 function shadeHex(hex: string, factor: number): string
@@ -436,7 +619,11 @@ function shadeHex(hex: string, factor: number): string
     return `rgb(${ r },${ g },${ b })`;
 }
 
-function playSfx(kind: 'beep' | 'countdown' | 'go' | 'tick' | 'win' | 'spin' | 'boost' | 'lap_cheer' | 'finish_cheer', muted: boolean, hornType: HornId = 'classic'): void
+function playSfx(
+    kind: 'beep' | 'countdown' | 'go' | 'tick' | 'win' | 'spin' | 'boost' | 'lap_cheer' | 'finish_cheer' | 'pickup' | 'bump',
+    muted: boolean,
+    hornType: HornId = 'classic'
+): void
 {
     if(muted) return;
     try
@@ -460,7 +647,7 @@ function playSfx(kind: 'beep' | 'countdown' | 'go' | 'tick' | 'win' | 'spin' | '
             osc.stop(now + delay + dur + 0.02);
         };
 
-        const noiseBurst = (dur: number, filterFreq: number, q: number, vol: number, freqEnd?: number) =>
+        const noiseBurst = (dur: number, filterFreq: number, q: number, vol: number, freqEnd?: number, delay = 0) =>
         {
             const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * dur));
             const buf = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
@@ -471,26 +658,46 @@ function playSfx(kind: 'beep' | 'countdown' | 'go' | 'tick' | 'win' | 'spin' | '
 
             const filt = ctx.createBiquadFilter();
             filt.type = 'bandpass';
-            filt.frequency.setValueAtTime(filterFreq, now);
-            if(freqEnd) filt.frequency.exponentialRampToValueAtTime(freqEnd, now + dur);
-            filt.Q.setValueAtTime(q, now);
+            filt.frequency.setValueAtTime(filterFreq, now + delay);
+            if(freqEnd) filt.frequency.exponentialRampToValueAtTime(freqEnd, now + delay + dur);
+            filt.Q.setValueAtTime(q, now + delay);
 
             const g = ctx.createGain();
-            g.gain.setValueAtTime(0.001, now);
-            g.gain.linearRampToValueAtTime(vol, now + Math.min(0.12, dur * 0.2));
-            g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            g.gain.setValueAtTime(0.001, now + delay);
+            g.gain.linearRampToValueAtTime(vol, now + delay + Math.min(0.12, dur * 0.2));
+            g.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
 
             src.connect(filt);
             filt.connect(g);
             g.connect(ctx.destination);
-            src.start(now);
-            src.stop(now + dur + 0.02);
+            src.start(now + delay);
+            src.stop(now + delay + dur + 0.02);
         };
 
         if(kind === 'tick') tone(680, 0.045, 'square', 0.035);
         else if(kind === 'countdown') tone(520, 0.16, 'triangle', 0.08);
         else if(kind === 'go') { tone(784, 0.22, 'sawtooth', 0.07); tone(1046, 0.30, 'triangle', 0.07, 0.06); }
         else if(kind === 'win') { tone(523, 0.12, 'triangle', 0.07, 0); tone(659, 0.12, 'triangle', 0.07, 0.10); tone(784, 0.25, 'triangle', 0.08, 0.20); }
+        else if(kind === 'pickup')
+        {
+            tone(740, 0.09, 'triangle', 0.08, 0);
+            tone(1108.73, 0.17, 'triangle', 0.09, 0.07);
+        }
+        else if(kind === 'bump')
+        {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(148, now);
+            osc.frequency.exponentialRampToValueAtTime(46, now + 0.14);
+            g.gain.setValueAtTime(0.14, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.18);
+            noiseBurst(0.14, 950, 2.2, 0.09, 420);
+        }
         else if(kind === 'boost')
         {
             tone(320, 0.18, 'sawtooth', 0.06);
@@ -537,10 +744,133 @@ function playSfx(kind: 'beep' | 'countdown' | 'go' | 'tick' | 'win' | 'spin' | '
         }
         else if(kind === 'beep')
         {
-            if(hornType === 'duck') { tone(620, 0.10, 'sawtooth', 0.07); tone(510, 0.12, 'sawtooth', 0.07, 0.09); }
-            else if(hornType === 'train') { tone(277, 0.34, 'sawtooth', 0.06); tone(349, 0.34, 'sawtooth', 0.06); }
-            else if(hornType === 'sport') { tone(587, 0.16, 'sawtooth', 0.06); tone(740, 0.18, 'sawtooth', 0.06); }
-            else { tone(440, 0.22, 'sawtooth', 0.06); tone(554, 0.22, 'sawtooth', 0.06); }
+            if(hornType === 'duck')
+            {
+                // Classic Habbo yellow rubber duck nasal "CUAC-CUAC!" formant quack
+                const quack = (delay: number, pitchStart: number, pitchEnd: number, dur: number) =>
+                {
+                    const osc = ctx.createOscillator();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(pitchStart, now + delay);
+                    osc.frequency.exponentialRampToValueAtTime(pitchEnd, now + delay + dur * 0.68);
+                    osc.frequency.exponentialRampToValueAtTime(pitchEnd * 0.86, now + delay + dur);
+
+                    const f1 = ctx.createBiquadFilter();
+                    f1.type = 'bandpass';
+                    f1.frequency.setValueAtTime(1080, now + delay);
+                    f1.frequency.linearRampToValueAtTime(860, now + delay + dur);
+                    f1.Q.setValueAtTime(5.2, now + delay);
+
+                    const f2 = ctx.createBiquadFilter();
+                    f2.type = 'bandpass';
+                    f2.frequency.setValueAtTime(2220, now + delay);
+                    f2.frequency.linearRampToValueAtTime(1740, now + delay + dur);
+                    f2.Q.setValueAtTime(6.0, now + delay);
+
+                    const g1 = ctx.createGain();
+                    const g2 = ctx.createGain();
+                    g1.gain.setValueAtTime(0.001, now + delay);
+                    g1.gain.linearRampToValueAtTime(0.24, now + delay + 0.015);
+                    g1.gain.exponentialRampToValueAtTime(0.0008, now + delay + dur);
+
+                    g2.gain.setValueAtTime(0.001, now + delay);
+                    g2.gain.linearRampToValueAtTime(0.15, now + delay + 0.015);
+                    g2.gain.exponentialRampToValueAtTime(0.0008, now + delay + dur);
+
+                    osc.connect(f1);
+                    osc.connect(f2);
+                    f1.connect(g1);
+                    f2.connect(g2);
+                    g1.connect(ctx.destination);
+                    g2.connect(ctx.destination);
+                    osc.start(now + delay);
+                    osc.stop(now + delay + dur + 0.02);
+                };
+                quack(0.0, 580, 355, 0.13);
+                quack(0.16, 540, 330, 0.15);
+            }
+            else if(hornType === 'train')
+            {
+                // Classic Habbo locomotive horn triad + steam hiss
+                const lp = ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(920, now);
+                lp.connect(ctx.destination);
+                for(const freq of [ 220, 277.18, 329.63 ])
+                {
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now);
+                    osc.frequency.linearRampToValueAtTime(freq * 0.96, now + 0.48);
+                    g.gain.setValueAtTime(0.001, now);
+                    g.gain.linearRampToValueAtTime(0.048, now + 0.04);
+                    g.gain.setValueAtTime(0.046, now + 0.34);
+                    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.50);
+                    osc.connect(g);
+                    g.connect(lp);
+                    osc.start(now);
+                    osc.stop(now + 0.52);
+                }
+                noiseBurst(0.26, 2600, 1.5, 0.055, 1600, 0.18);
+            }
+            else if(hornType === 'sport')
+            {
+                // Classic Habbo sports referee pea-whistle with crisp 28Hz trill!
+                const osc = ctx.createOscillator();
+                const lfo = ctx.createOscillator();
+                const lfoGain = ctx.createGain();
+                const g = ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(2680, now);
+                lfo.type = 'sine';
+                lfo.frequency.setValueAtTime(28, now);
+                lfoGain.gain.setValueAtTime(145, now);
+
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc.frequency);
+
+                g.gain.setValueAtTime(0.001, now);
+                g.gain.linearRampToValueAtTime(0.085, now + 0.02);
+                g.gain.setValueAtTime(0.082, now + 0.24);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+
+                osc.connect(g);
+                g.connect(ctx.destination);
+                osc.start(now);
+                lfo.start(now);
+                osc.stop(now + 0.36);
+                lfo.stop(now + 0.36);
+            }
+            else
+            {
+                // Classic Habbo dual-tone car horn ("BEEP-BEEP!")
+                const honk = (delay: number, dur: number) =>
+                {
+                    const lp = ctx.createBiquadFilter();
+                    lp.type = 'lowpass';
+                    lp.frequency.setValueAtTime(1480, now + delay);
+                    lp.connect(ctx.destination);
+                    for(const freq of [ 392.0, 493.88 ])
+                    {
+                        const osc = ctx.createOscillator();
+                        const g = ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(freq, now + delay);
+                        g.gain.setValueAtTime(0.001, now + delay);
+                        g.gain.linearRampToValueAtTime(0.052, now + delay + 0.012);
+                        g.gain.setValueAtTime(0.048, now + delay + dur * 0.72);
+                        g.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+                        osc.connect(g);
+                        g.connect(lp);
+                        osc.start(now + delay);
+                        osc.stop(now + delay + dur + 0.02);
+                    }
+                };
+                honk(0.0, 0.11);
+                honk(0.15, 0.22);
+            }
         }
     }
     catch {}
@@ -767,6 +1097,7 @@ interface IsoBoxPart
     outline?: string;
     alpha?: number;
     decal?: 'num1';
+    isFrontWheel?: boolean;
 }
 
 function getCarBoxParts(carId: string, color: string): { parts: IsoBoxPart[]; seatX: number; seatZ: number }
@@ -779,9 +1110,9 @@ function getCarBoxParts(carId: string, color: string): { parts: IsoBoxPart[]; se
     const accent = shadeHex(color, 1.24);
     const deep = shadeHex(color, 0.72);
 
-    const makeWheel = (wx: number, wy: number, size: number, width: number): IsoBoxPart[] => [
-        { x: wx, y: wy, z: size * 0.5, lx: size, ly: width, lz: size, color: tire, topColor: '#252a34', sideColorA: '#111419', sideColorB: '#0c0e12' },
-        { x: wx, y: wy + (wy >= 0 ? width * 0.42 : -width * 0.42), z: size * 0.5, lx: size * 0.52, ly: 2, lz: size * 0.52, color: rim, topColor: '#f3f4f6', sideColorA: '#cbd5e1', sideColorB: '#94a3b8' }
+    const makeWheel = (wx: number, wy: number, size: number, width: number, isFront = false): IsoBoxPart[] => [
+        { x: wx, y: wy, z: size * 0.5, lx: size, ly: width, lz: size, color: tire, topColor: '#252a34', sideColorA: '#111419', sideColorB: '#0c0e12', isFrontWheel: isFront },
+        { x: wx, y: wy + (wy >= 0 ? width * 0.42 : -width * 0.42), z: size * 0.5, lx: size * 0.52, ly: 2, lz: size * 0.52, color: rim, topColor: '#f3f4f6', sideColorA: '#cbd5e1', sideColorB: '#94a3b8', isFrontWheel: isFront }
     ];
 
     if(carId === 'c2')
@@ -790,7 +1121,7 @@ function getCarBoxParts(carId: string, color: string): { parts: IsoBoxPart[]; se
             seatX: -2,
             seatZ: 14,
             parts: [
-                ...makeWheel(19, -15, 11, 6), ...makeWheel(19, 15, 11, 6),
+                ...makeWheel(19, -15, 11, 6, true), ...makeWheel(19, 15, 11, 6, true),
                 ...makeWheel(-19, -15, 11, 6), ...makeWheel(-19, 15, 11, 6),
                 { x: 0, y: 0, z: 9, lx: 58, ly: 26, lz: 11, color },
                 { x: 30, y: 0, z: 7, lx: 4, ly: 27, lz: 6, color: chrome },
@@ -812,7 +1143,7 @@ function getCarBoxParts(carId: string, color: string): { parts: IsoBoxPart[]; se
             seatX: -2,
             seatZ: 15,
             parts: [
-                ...makeWheel(16, -15, 11, 6), ...makeWheel(16, 15, 11, 6),
+                ...makeWheel(16, -15, 11, 6, true), ...makeWheel(16, 15, 11, 6, true),
                 ...makeWheel(-16, -15, 11, 6), ...makeWheel(-16, 15, 11, 6),
                 { x: 0, y: 0, z: 10, lx: 48, ly: 27, lz: 13, color },
                 { x: 15, y: -5, z: 17, lx: 18, ly: 4, lz: 2, color: '#ffffff' },
@@ -833,7 +1164,7 @@ function getCarBoxParts(carId: string, color: string): { parts: IsoBoxPart[]; se
             seatX: -10,
             seatZ: 21,
             parts: [
-                ...makeWheel(19, -14, 11, 6), ...makeWheel(19, 14, 11, 6),
+                ...makeWheel(19, -14, 11, 6, true), ...makeWheel(19, 14, 11, 6, true),
                 ...makeWheel(-12, -18, 21, 9), ...makeWheel(-12, 18, 21, 9),
                 { x: 6, y: 0, z: 14, lx: 36, ly: 18, lz: 13, color },
                 { x: 24.5, y: 0, z: 13, lx: 3, ly: 14, lz: 10, color: '#1f2937' },
@@ -868,7 +1199,7 @@ function getCarBoxParts(carId: string, color: string): { parts: IsoBoxPart[]; se
             seatX: 4,
             seatZ: 17,
             parts: [
-                ...makeWheel(17, -15, 11, 6), ...makeWheel(17, 15, 11, 6),
+                ...makeWheel(17, -15, 11, 6, true), ...makeWheel(17, 15, 11, 6, true),
                 ...makeWheel(-17, -15, 11, 6), ...makeWheel(-17, 15, 11, 6),
                 { x: 0, y: 0, z: 11, lx: 52, ly: 27, lz: 13, color },
                 { x: -12, y: 0, z: 21, lx: 26, ly: 25, lz: 10, color: '#f8fafc' },
@@ -886,7 +1217,7 @@ function getCarBoxParts(carId: string, color: string): { parts: IsoBoxPart[]; se
             seatX: -4,
             seatZ: 16,
             parts: [
-                ...makeWheel(14, -15, 11, 6), ...makeWheel(14, 15, 11, 6),
+                ...makeWheel(14, -15, 11, 6, true), ...makeWheel(14, 15, 11, 6, true),
                 ...makeWheel(-14, -15, 11, 6), ...makeWheel(-14, 15, 11, 6),
                 { x: -2, y: 0, z: 11, lx: 44, ly: 26, lz: 13, color },
                 { x: -4, y: -15, z: 13, lx: 22, ly: 5, lz: 8, color: accent },
@@ -906,7 +1237,7 @@ function getCarBoxParts(carId: string, color: string): { parts: IsoBoxPart[]; se
         seatX: -3,
         seatZ: 13,
         parts: [
-            ...makeWheel(21, -17, 12, 7), ...makeWheel(21, 17, 12, 7),
+            ...makeWheel(21, -17, 12, 7, true), ...makeWheel(21, 17, 12, 7, true),
             ...makeWheel(-20, -18, 14, 8), ...makeWheel(-20, 18, 14, 8),
             { x: 31, y: 0, z: 6, lx: 8, ly: 32, lz: 4, color: accent },
             { x: 19, y: 0, z: 9, lx: 22, ly: 13, lz: 8, color },
@@ -922,7 +1253,7 @@ function getCarBoxParts(carId: string, color: string): { parts: IsoBoxPart[]; se
     };
 }
 
-function drawIsoBox(ctx: CanvasRenderingContext2D, sx: number, sy: number, cosA: number, sinA: number, p: IsoBoxPart, scale = 1)
+function drawIsoBox(ctx: CanvasRenderingContext2D, sx: number, sy: number, cosA: number, sinA: number, p: IsoBoxPart, scale = 1, steerAngle = 0)
 {
     const hx = p.lx * 0.5 * scale;
     const hy = p.ly * 0.5 * scale;
@@ -930,11 +1261,16 @@ function drawIsoBox(ctx: CanvasRenderingContext2D, sx: number, sy: number, cosA:
     const px0 = p.x * scale;
     const py0 = p.y * scale;
     const pz0 = p.z * scale;
+    const useSteer = Boolean(p.isFrontWheel && Math.abs(steerAngle) > 0.01);
+    const cosS = useSteer ? Math.cos(steerAngle) : 1;
+    const sinS = useSteer ? Math.sin(steerAngle) : 0;
 
     const proj = (dx: number, dy: number, dz: number) =>
     {
-        const lx = px0 + dx;
-        const ly = py0 + dy;
+        const sdx = useSteer ? (dx * cosS - dy * sinS) : dx;
+        const sdy = useSteer ? (dx * sinS + dy * cosS) : dy;
+        const lx = px0 + sdx;
+        const ly = py0 + sdy;
         const lz = pz0 + dz;
         const rx = lx * cosA - ly * sinA;
         const ry = lx * sinA + ly * cosA;
@@ -968,8 +1304,10 @@ function drawIsoBox(ctx: CanvasRenderingContext2D, sx: number, sy: number, cosA:
     ctx.save();
     if(p.alpha !== undefined) ctx.globalAlpha = p.alpha;
 
-    const visPosX = (cosA + sinA) >= 0;
-    const visPosY = (cosA - sinA) >= 0;
+    const effCos = useSteer ? (cosA * cosS - sinA * sinS) : cosA;
+    const effSin = useSteer ? (sinA * cosS + cosA * sinS) : sinA;
+    const visPosX = (effCos + effSin) >= 0;
+    const visPosY = (effCos - effSin) >= 0;
 
     if(visPosX) drawQuad([ proj(hx, -hy, -hz), proj(hx, hy, -hz), proj(hx, hy, hz), proj(hx, -hy, hz) ], sideA);
     else drawQuad([ proj(-hx, -hy, -hz), proj(-hx, hy, -hz), proj(-hx, hy, hz), proj(-hx, -hy, hz) ], sideB);
@@ -1009,13 +1347,16 @@ function drawIsoHabboCar(
         hornTimer?: number;
         showDriver?: boolean;
         wavePhase?: number;
+        steerVisual?: number;
     } = {}
 )
 {
     const scale = opts.scale ?? 0.92;
+    const steerVisual = opts.steerVisual ?? 0;
+    const wheelSteerAngle = steerVisual * 0.56;
     const cosA = Math.cos(worldAngle);
     const sinA = Math.sin(worldAngle);
-    const habboDir = ((Math.round((worldAngle * 4) / Math.PI) + 2) % 8 + 8) % 8;
+    const habboDir = ((Math.round(((worldAngle + steerVisual * 0.42) * 4) / Math.PI) + 2) % 8 + 8) % 8;
 
     // Ground drop shadow
     ctx.save();
@@ -1059,7 +1400,7 @@ function drawIsoHabboCar(
         const ry = p.x * scale * sinA + p.y * scale * cosA;
         return {
             depth: rx + ry + p.z * scale * 0.45,
-            run: () => drawIsoBox(ctx, sx, sy, cosA, sinA, p, scale)
+            run: () => drawIsoBox(ctx, sx, sy, cosA, sinA, p, scale, wheelSteerAngle)
         };
     });
 
@@ -1105,44 +1446,37 @@ function drawIsoHabboCar(
                 }
                 else if(flag === 'habbten')
                 {
-                    // Official Habbten Racing Flag: royal blue + crimson red diagonal split with golden border and bold pixel "H"
-                    ctx.beginPath();
-                    ctx.moveTo(fx, fy);
-                    ctx.lineTo(fx - fw, fy + 1 + wv);
-                    ctx.lineTo(fx - fw, fy + fh + 1 + wv);
-                    ctx.lineTo(fx, fy + fh);
-                    ctx.closePath();
-                    ctx.fillStyle = '#1d4ed8';
-                    ctx.fill();
-
-                    ctx.beginPath();
-                    ctx.moveTo(fx, fy);
-                    ctx.lineTo(fx - fw, fy + fh + 1 + wv);
-                    ctx.lineTo(fx, fy + fh);
-                    ctx.closePath();
-                    ctx.fillStyle = '#dc2626';
-                    ctx.fill();
-
-                    ctx.strokeStyle = '#facc15';
-                    ctx.lineWidth = 1.6;
-                    ctx.beginPath();
-                    ctx.moveTo(fx, fy);
-                    ctx.lineTo(fx - fw, fy + 1 + wv);
-                    ctx.lineTo(fx - fw, fy + fh + 1 + wv);
-                    ctx.lineTo(fx, fy + fh);
-                    ctx.closePath();
-                    ctx.stroke();
-
-                    ctx.strokeStyle = '#0f172a';
-                    ctx.lineWidth = 0.9;
-                    ctx.stroke();
-
-                    // Crisp golden "H" emblem in center
-                    ctx.fillStyle = '#fef08a';
-                    ctx.font = `900 ${ Math.max(8, Math.round(9.5 * scale)) }px Ubuntu, sans-serif`;
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText('H', fx - fw * 0.5, fy + fh * 0.54 + wv * 0.45);
+                    const flagIm = getCachedSprite(flagHabbtenImg);
+                    const hw = 26 * scale;
+                    const hh = 15 * scale;
+                    if(flagIm.complete && flagIm.naturalWidth > 0)
+                    {
+                        ctx.imageSmoothingEnabled = false;
+                        const slices = 4;
+                        const srcSliceW = flagIm.naturalWidth / slices;
+                        const dstSliceW = hw / slices;
+                        for(let s = 0; s < slices; s++)
+                        {
+                            const distFromPole = (slices - 1 - s) / slices;
+                            const dy = Math.sin((opts.wavePhase || 0) * 6 + distFromPole * 2.4) * 2.2 * distFromPole;
+                            ctx.drawImage(
+                                flagIm,
+                                s * srcSliceW,
+                                0,
+                                srcSliceW,
+                                flagIm.naturalHeight,
+                                fx - hw + s * dstSliceW,
+                                fy + dy,
+                                dstSliceW + 0.6,
+                                hh
+                            );
+                        }
+                    }
+                    else
+                    {
+                        ctx.fillStyle = '#0f2744';
+                        ctx.fillRect(fx - hw, fy, hw, hh);
+                    }
                 }
                 else
                 {
@@ -1346,8 +1680,8 @@ export const SpeedwayGameView: FC<{}> = () =>
     const garagePreviewRef = useRef<HTMLCanvasElement | null>(null);
     const trackPreviewRef = useRef<HTMLCanvasElement | null>(null);
     const raceCanvasRef = useRef<HTMLCanvasElement | null>(null);
-    const keysRef = useRef<{ gas: boolean; useSlot: number; horn: boolean; pressedSpaceOnce: boolean }>({
-        gas: false, useSlot: -1, horn: false, pressedSpaceOnce: false
+    const keysRef = useRef<{ gas: boolean; brake: boolean; left: boolean; right: boolean; useSlot: number; horn: boolean; pressedSpaceOnce: boolean }>({
+        gas: false, brake: false, left: false, right: false, useSlot: -1, horn: false, pressedSpaceOnce: false
     });
     const mutedRef = useRef<boolean>(false);
     mutedRef.current = muted;
@@ -1773,7 +2107,8 @@ export const SpeedwayGameView: FC<{}> = () =>
         if(!ctx) return;
 
         let raf = 0;
-        const puffs: Array<{ x: number; y: number; r: number; a: number }> = [];
+        const puffs: Array<{ x: number; y: number; size: number; a: number; rot: number; kind: ParticleId; bandIdx: number }> = [];
+        let bandSeq = 0;
         let last = performance.now();
 
         const loop = (now: number) =>
@@ -1799,26 +2134,29 @@ export const SpeedwayGameView: FC<{}> = () =>
             const cy = h * 0.58;
 
             // Animated exhaust particle trail matching Garage particle option!
-            if(activeSlot.particle !== 'none' && Math.random() < 0.45)
+            if(activeSlot.particle !== 'none' && Math.random() < (activeSlot.particle === 'rainbow' ? 0.65 : 0.42))
             {
-                puffs.push({ x: cx - 34, y: cy + 12 + (Math.random() - 0.5) * 6, r: 4 + Math.random() * 4, a: 0.92 });
+                puffs.push({
+                    x: cx - 34,
+                    y: cy + 12 + (Math.random() - 0.5) * (activeSlot.particle === 'rainbow' ? 4 : 10),
+                    size: activeSlot.particle === 'rainbow' ? 16 : (14 + Math.random() * 6),
+                    a: 0.96,
+                    rot: (Math.random() - 0.5) * 1.6,
+                    kind: activeSlot.particle,
+                    bandIdx: bandSeq++
+                });
             }
             const pCol = PARTICLE_OPTIONS.find(p => p.id === activeSlot.particle)?.color || '#bae6fd';
             for(let i = puffs.length - 1; i >= 0; i--)
             {
                 const pf = puffs[i];
-                pf.x -= dt * 78;
-                pf.y += dt * 36;
-                pf.r += dt * 8;
-                pf.a -= dt * 0.95;
+                pf.x -= dt * 84;
+                pf.y += dt * 38;
+                pf.size += dt * (pf.kind === 'smoke' ? 12 : 6);
+                pf.rot += dt * (pf.kind === 'stars' ? 3.2 : 0.6);
+                pf.a -= dt * 0.92;
                 if(pf.a <= 0) { puffs.splice(i, 1); continue; }
-                ctx.save();
-                ctx.globalAlpha = pf.a;
-                ctx.fillStyle = pCol;
-                ctx.beginPath();
-                ctx.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
+                drawParticleEffect(ctx, pf.x, pf.y, pf.kind, pf.size, pf.a, pf.rot, pCol, pf.bandIdx);
             }
 
             // Gentle idle engine vibration + full 3D car preview with flag!
@@ -1956,7 +2294,7 @@ export const SpeedwayGameView: FC<{}> = () =>
             setFinishReward(null);
             setFinalStandings([]);
             setStartBanner('3');
-            keysRef.current = { gas: false, useSlot: -1, horn: false, pressedSpaceOnce: false };
+            keysRef.current = { gas: false, brake: false, left: false, right: false, useSlot: -1, horn: false, pressedSpaceOnce: false };
             setScreen('racing');
         }, 650);
     }, [ equippedPowers ]);
@@ -2009,6 +2347,21 @@ export const SpeedwayGameView: FC<{}> = () =>
                 keysRef.current.gas = true;
                 keysRef.current.pressedSpaceOnce = true;
             }
+            if(e.code === 'ArrowDown' || e.code === 'KeyS')
+            {
+                e.preventDefault();
+                keysRef.current.brake = true;
+            }
+            if(e.code === 'ArrowLeft' || e.code === 'KeyA')
+            {
+                e.preventDefault();
+                keysRef.current.left = true;
+            }
+            if(e.code === 'ArrowRight' || e.code === 'KeyD')
+            {
+                e.preventDefault();
+                keysRef.current.right = true;
+            }
             if(e.code === 'Digit1' || e.code === 'Numpad1') { e.preventDefault(); keysRef.current.useSlot = 0; }
             if(e.code === 'Digit2' || e.code === 'Numpad2') { e.preventDefault(); keysRef.current.useSlot = 1; }
             if(e.code === 'Digit3' || e.code === 'Numpad3') { e.preventDefault(); keysRef.current.useSlot = 2; }
@@ -2021,6 +2374,18 @@ export const SpeedwayGameView: FC<{}> = () =>
             {
                 keysRef.current.gas = false;
             }
+            if(e.code === 'ArrowDown' || e.code === 'KeyS')
+            {
+                keysRef.current.brake = false;
+            }
+            if(e.code === 'ArrowLeft' || e.code === 'KeyA')
+            {
+                keysRef.current.left = false;
+            }
+            if(e.code === 'ArrowRight' || e.code === 'KeyD')
+            {
+                keysRef.current.right = false;
+            }
         };
         window.addEventListener('keydown', onDown);
         window.addEventListener('keyup', onUp);
@@ -2028,7 +2393,7 @@ export const SpeedwayGameView: FC<{}> = () =>
         {
             window.removeEventListener('keydown', onDown);
             window.removeEventListener('keyup', onUp);
-            keysRef.current = { gas: false, useSlot: -1, horn: false, pressedSpaceOnce: false };
+            keysRef.current = { gas: false, brake: false, left: false, right: false, useSlot: -1, horn: false, pressedSpaceOnce: false };
         };
     }, [ screen ]);
 
@@ -2044,8 +2409,37 @@ export const SpeedwayGameView: FC<{}> = () =>
         const { samples, totalLen } = buildSpline(selectedTrack.points, WORLD_W, WORLD_H);
         const startSp = sampleAt(samples, totalLen, 20);
         const initAngle = Math.atan2(startSp.ty, startSp.tx);
+        const BARRIER_HALF_W = ROAD_HALF_W + 46;
+        const CAR_COLLIDE_DIST = 42;
+        const PICKUP_TYPES: PowerupType[] = [ 'boost', 'glue', 'missile' ];
+
+        const spawnPickup = (id: number, minIdx = 22): TrackPickup =>
+        {
+            const idx = minIdx + Math.floor(Math.random() * Math.max(10, samples.length - minIdx - 18));
+            const sp = samples[idx % samples.length];
+            const lat = (Math.random() * 2 - 1) * (ROAD_HALF_W - 28);
+            return {
+                id,
+                wx: sp.wx + sp.nx * lat,
+                wy: sp.wy + sp.ny * lat,
+                type: PICKUP_TYPES[Math.floor(Math.random() * PICKUP_TYPES.length)],
+                respawnTimer: 0,
+                phase: Math.random() * Math.PI * 2
+            };
+        };
 
         const chosenCar = CARS.find(c => c.id === activeSlot.carId) || CARS[0];
+        const makeGridPos = (slot: number) =>
+        {
+            const off = SLOT_OFFSETS[slot] || 0;
+            return {
+                wx: startSp.wx + startSp.nx * off,
+                wy: startSp.wy + startSp.ny * off,
+                off
+            };
+        };
+
+        const meGrid = makeGridPos(2);
         const racers: Racer[] = [
             {
                 id: 'me',
@@ -2058,6 +2452,12 @@ export const SpeedwayGameView: FC<{}> = () =>
                 flag: activeSlot.flag,
                 horn: activeSlot.horn,
                 slot: 2,
+                wx: meGrid.wx,
+                wy: meGrid.wy,
+                heading: initAngle,
+                steerVisual: 0,
+                splineIdx: 0,
+                lastTrackDist: startSp.dist,
                 s: 16,
                 speed: 0,
                 visualAngle: initAngle,
@@ -2069,47 +2469,67 @@ export const SpeedwayGameView: FC<{}> = () =>
                 spinTimer: 0,
                 spinAngle: 0,
                 spinGrace: 0,
+                collideCooldown: 0,
                 overSpeedTime: 0,
                 boostTimer: 0,
                 slowTimer: 0,
                 hornTimer: 0,
                 powerups: [ ...equippedPowers ],
-                aiSkill: 1
+                aiSkill: 1,
+                aiTargetLat: 0,
+                aiLatTimer: 0
             },
-            ...(practiceMode ? AI_PILOTS.slice(0, 2) : AI_PILOTS).map((ai, idx) => ({
-                id: `ai-${ idx }`,
-                name: ai.name,
-                figure: ai.figure,
-                isHuman: false,
-                color: ai.color,
-                carId: ai.carId,
-                particle: 'smoke' as ParticleId,
-                flag: (idx === 0 ? 'checkered' : 'none') as FlagId,
-                horn: 'classic' as HornId,
-                slot: idx < 2 ? idx : idx + 1,
-                s: 16,
-                speed: 0,
-                visualAngle: initAngle,
-                lap: 1,
-                lapStartMs: 0,
-                bestLapMs: 0,
-                finished: false,
-                finishMs: 0,
-                spinTimer: 0,
-                spinAngle: 0,
-                spinGrace: 0,
-                overSpeedTime: 0,
-                boostTimer: 0,
-                slowTimer: 0,
-                hornTimer: 0,
-                powerups: [ 'boost', null, null ] as Array<PowerupType | null>,
-                aiSkill: ai.skill
-            }))
+            ...(practiceMode ? AI_PILOTS.slice(0, 2) : AI_PILOTS).map((ai, idx) =>
+            {
+                const slot = idx < 2 ? idx : idx + 1;
+                const grid = makeGridPos(slot);
+                return {
+                    id: `ai-${ idx }`,
+                    name: ai.name,
+                    figure: ai.figure,
+                    isHuman: false,
+                    color: ai.color,
+                    carId: ai.carId,
+                    particle: 'smoke' as ParticleId,
+                    flag: (idx === 0 ? 'checkered' : 'none') as FlagId,
+                    horn: 'classic' as HornId,
+                    slot,
+                    wx: grid.wx,
+                    wy: grid.wy,
+                    heading: initAngle,
+                    steerVisual: 0,
+                    splineIdx: 0,
+                    lastTrackDist: startSp.dist,
+                    s: 16,
+                    speed: 0,
+                    visualAngle: initAngle,
+                    lap: 1,
+                    lapStartMs: 0,
+                    bestLapMs: 0,
+                    finished: false,
+                    finishMs: 0,
+                    spinTimer: 0,
+                    spinAngle: 0,
+                    spinGrace: 0,
+                    collideCooldown: 0,
+                    overSpeedTime: 0,
+                    boostTimer: 0,
+                    slowTimer: 0,
+                    hornTimer: 0,
+                    powerups: [ 'boost', null, null ] as Array<PowerupType | null>,
+                    aiSkill: ai.skill,
+                    aiTargetLat: grid.off * 0.7,
+                    aiLatTimer: 1.5 + idx * 0.6
+                };
+            })
         ];
 
+        const pickups: TrackPickup[] = Array.from({ length: 10 }, (_, idx) => spawnPickup(idx + 1, 20));
+        const skidMarks: SkidMark[] = [];
         const hazards: Hazard[] = [];
         const particles: ExhaustParticle[] = [];
         let nextHazardId = 1;
+        let particleBandSeq = 0;
         let powerupsUsed = 0;
         let countdownLeft = 3.1;
         let lastDigit = 4;
@@ -2138,6 +2558,11 @@ export const SpeedwayGameView: FC<{}> = () =>
         const pineIm = loadIm(propPineImg);
         const barrelIm = loadIm(propBarrelImg);
         const gar1Im = loadIm(propGarage1Img);
+        const pickupImgs: Record<PowerupType, HTMLImageElement> = {
+            boost: loadIm(puBoostImg),
+            glue: loadIm(puGlueImg),
+            missile: loadIm(puMissileImg)
+        };
 
         // Roadside props safely outside track + start-line tree cluster & billboards (Images 3 & 4!)
         const props: Array<{ wx: number; wy: number; ix: number; iy: number; im: HTMLImageElement; scale?: number }> = [];
@@ -2145,7 +2570,7 @@ export const SpeedwayGameView: FC<{}> = () =>
         {
             const wx = 90 + ((i * 467) % (WORLD_W - 180));
             const wy = 90 + ((i * 337) % (WORLD_H - 180));
-            const tooClose = samples.some(sp => Math.hypot(sp.wx - wx, sp.wy - wy) < ROAD_HALF_W + 76);
+            const tooClose = samples.some(sp => Math.hypot(sp.wx - wx, sp.wy - wy) < BARRIER_HALF_W + 46);
             if(!tooClose)
             {
                 const iso = toIso(wx, wy);
@@ -2160,13 +2585,22 @@ export const SpeedwayGameView: FC<{}> = () =>
         }
         // Iconic brick garage near start/finish plaza
         const s0 = samples[0];
-        const garWx = s0.wx - s0.nx * (ROAD_HALF_W + 115) - s0.tx * 95;
-        const garWy = s0.wy - s0.ny * (ROAD_HALF_W + 115) - s0.ty * 95;
+        const garWx = s0.wx - s0.nx * (ROAD_HALF_W + 125) - s0.tx * 95;
+        const garWy = s0.wy - s0.ny * (ROAD_HALF_W + 125) - s0.ty * 95;
         const garIso = toIso(garWx, garWy);
         props.push({ wx: garWx, wy: garWy, ix: garIso.ix, iy: garIso.iy, im: gar1Im, scale: 0.72 });
 
-        const maxSpeedBase = 620 * chosenCar.topSpeed;
+        const maxSpeedBase = 590 * chosenCar.topSpeed;
         const gripMul = (selectedTrack.id === 'arctic' ? 0.88 : 1.0) * chosenCar.grip;
+
+        const triggerSpinout = (r: Racer, dur = 0.92, speedMul = 0.48) =>
+        {
+            r.spinTimer = Math.max(r.spinTimer, dur);
+            r.spinAngle = 0;
+            r.overSpeedTime = 0;
+            r.speed *= speedMul;
+            if(r.isHuman) playSfx('spin', mutedRef.current);
+        };
 
         const firePowerup = (r: Racer, slotIdx: number) =>
         {
@@ -2183,7 +2617,13 @@ export const SpeedwayGameView: FC<{}> = () =>
             }
             else if(pu === 'glue')
             {
-                hazards.push({ id: nextHazardId++, s: Math.max(0, r.s - 55), slot: r.slot, ownerId: r.id, life: 18 });
+                hazards.push({
+                    id: nextHazardId++,
+                    wx: r.wx - Math.cos(r.heading) * 40,
+                    wy: r.wy - Math.sin(r.heading) * 40,
+                    ownerId: r.id,
+                    life: 20
+                });
                 if(r.isHuman) playSfx('tick', mutedRef.current);
             }
             else if(pu === 'missile')
@@ -2193,8 +2633,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                     .sort((a, b) => a.s - b.s)[0];
                 if(ahead)
                 {
-                    ahead.spinTimer = 1.1;
-                    ahead.speed *= 0.35;
+                    triggerSpinout(ahead, 1.1, 0.35);
                 }
                 if(r.isHuman) playSfx('spin', mutedRef.current);
             }
@@ -2331,10 +2770,31 @@ export const SpeedwayGameView: FC<{}> = () =>
                 }
                 for(let i = particles.length - 1; i >= 0; i--)
                 {
-                    particles[i].r += dt * 16;
+                    particles[i].r += dt * (particles[i].kind === 'rainbow' ? 7 : 14);
                     particles[i].wz += dt * 10;
-                    particles[i].alpha -= dt * 1.35;
+                    particles[i].rot += dt * (particles[i].kind === 'stars' ? 3.5 : 0.7);
+                    particles[i].alpha -= dt * (particles[i].kind === 'rainbow' ? 1.05 : 1.32);
                     if(particles[i].alpha <= 0) particles.splice(i, 1);
+                }
+                for(let i = skidMarks.length - 1; i >= 0; i--)
+                {
+                    skidMarks[i].alpha -= dt * 0.14;
+                    if(skidMarks[i].alpha <= 0) skidMarks.splice(i, 1);
+                }
+                for(const pk of pickups)
+                {
+                    pk.phase += dt * 3.8;
+                    if(pk.respawnTimer > 0)
+                    {
+                        pk.respawnTimer = Math.max(0, pk.respawnTimer - dt);
+                        if(pk.respawnTimer <= 0)
+                        {
+                            const fresh = spawnPickup(pk.id, 18);
+                            pk.wx = fresh.wx;
+                            pk.wy = fresh.wy;
+                            pk.type = fresh.type;
+                        }
+                    }
                 }
 
                 for(const r of racers)
@@ -2343,36 +2803,45 @@ export const SpeedwayGameView: FC<{}> = () =>
                     if(r.slowTimer > 0) r.slowTimer = Math.max(0, r.slowTimer - dt);
                     if(r.hornTimer > 0) r.hornTimer = Math.max(0, r.hornTimer - dt);
                     if(r.spinGrace > 0) r.spinGrace = Math.max(0, r.spinGrace - dt);
+                    if(r.collideCooldown > 0) r.collideCooldown = Math.max(0, r.collideCooldown - dt);
 
-                    const sp = sampleAt(samples, totalLen, r.s);
-                    const spAhead = sampleAt(samples, totalLen, r.s + 170);
+                    const nearest = findNearestSpline(samples, r.wx, r.wy, r.splineIdx);
+                    r.splineIdx = nearest.idx;
+                    const sp = nearest.sp;
+                    const spAhead = sampleAt(samples, totalLen, sp.dist + 165);
                     const maxCurv = Math.max(sp.curvature, spAhead.curvature * 0.78);
+                    const offRoad = Math.abs(nearest.lat) > ROAD_HALF_W - 4;
+                    const prevWx = r.wx;
+                    const prevWy = r.wy;
 
-                    // Playable, responsive Habbo Speedway curve grip
-                    const safeCurveSpeed = maxCurv > 0.0031
-                        ? Math.max(350, (2.05 / Math.max(0.0031, maxCurv)) * 0.72 * gripMul)
-                        : maxSpeedBase * 1.6;
+                    let steerInput = 0;
 
                     if(r.spinTimer > 0)
                     {
                         r.spinTimer = Math.max(0, r.spinTimer - dt);
-                        r.spinAngle += dt * 15.0;
-                        r.speed = Math.max(135, r.speed * Math.pow(0.32, dt));
+                        r.spinAngle += dt * 15.5;
+                        r.steerVisual *= Math.pow(0.05, dt);
+                        r.speed = Math.max(70, r.speed * Math.pow(0.28, dt));
                         if(r.spinTimer <= 0)
                         {
-                            r.spinGrace = 1.5;
+                            r.spinGrace = 1.25;
                             r.overSpeedTime = 0;
+                            // Gently realign nose somewhat toward track forward direction after trompo recovery
+                            const trackAng = Math.atan2(sp.ty, sp.tx);
+                            r.heading = lerpAngle(r.heading, trackAng, 0.55);
                         }
-                        if(Math.random() < 0.7)
+                        if(Math.random() < 0.75)
                         {
-                            const off = SLOT_OFFSETS[r.slot];
                             particles.push({
-                                wx: sp.wx + sp.nx * off + (Math.random() - 0.5) * 16,
-                                wy: sp.wy + sp.ny * off + (Math.random() - 0.5) * 16,
+                                wx: r.wx + (Math.random() - 0.5) * 18,
+                                wy: r.wy + (Math.random() - 0.5) * 18,
                                 wz: 4,
-                                r: 5 + Math.random() * 5,
-                                alpha: 0.85,
-                                color: '#e2e8f0'
+                                r: 12 + Math.random() * 6,
+                                alpha: 0.88,
+                                color: '#e2e8f0',
+                                kind: 'spin',
+                                rot: Math.random() * 6,
+                                bandIdx: 0
                             });
                         }
                     }
@@ -2380,72 +2849,213 @@ export const SpeedwayGameView: FC<{}> = () =>
                     {
                         r.spinAngle = 0;
                         let gas = false;
+                        let brake = false;
+
                         if(r.finished)
                         {
-                            // Keep cruising smoothly past finish line while Podium overlay is visible (like Image 5!)
+                            // Auto-cruise gently along the track after crossing finish while Podium is open
                             gas = r.speed < 210;
+                            const aimSp = sampleAt(samples, totalLen, sp.dist + 150);
+                            const desiredAng = Math.atan2(aimSp.wy - r.wy, aimSp.wx - r.wx);
+                            steerInput = Math.max(-1, Math.min(1, normalizeAngle(desiredAng - r.heading) * 2.2));
                         }
                         else if(r.isHuman)
                         {
                             gas = keysRef.current.gas;
+                            brake = keysRef.current.brake;
+                            steerInput = (keysRef.current.right ? 1 : 0) - (keysRef.current.left ? 1 : 0);
                         }
                         else
                         {
-                            const aiTarget = Math.min(maxSpeedBase * r.aiSkill, safeCurveSpeed * (0.94 + Math.random() * 0.05));
-                            gas = r.speed < aiTarget;
-                            if(r.powerups.some(Boolean) && Math.random() < dt * 0.14)
+                            // Free-steering AI pilot: adjusts lane, hunts nearby pickups, avoids glue!
+                            r.aiLatTimer -= dt;
+                            if(r.aiLatTimer <= 0)
+                            {
+                                r.aiLatTimer = 1.6 + Math.random() * 2.2;
+                                r.aiTargetLat = (Math.random() * 2 - 1) * (ROAD_HALF_W - 34);
+                            }
+
+                            // Steer toward a nearby road power-up if AI has a free slot
+                            if(r.powerups.some(p => p === null))
+                            {
+                                for(const pk of pickups)
+                                {
+                                    if(pk.respawnTimer > 0) continue;
+                                    const d = Math.hypot(pk.wx - r.wx, pk.wy - r.wy);
+                                    if(d < 210)
+                                    {
+                                        const toPkDot = (pk.wx - r.wx) * sp.tx + (pk.wy - r.wy) * sp.ty;
+                                        if(toPkDot > 25)
+                                        {
+                                            r.aiTargetLat = Math.max(-(ROAD_HALF_W - 24), Math.min(ROAD_HALF_W - 24, (pk.wx - sp.wx) * sp.nx + (pk.wy - sp.wy) * sp.ny));
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+
+                            const lookAhead = 125 + Math.min(85, r.speed * 0.16);
+                            const aimSp = sampleAt(samples, totalLen, sp.dist + lookAhead);
+                            const txW = aimSp.wx + aimSp.nx * r.aiTargetLat;
+                            const tyW = aimSp.wy + aimSp.ny * r.aiTargetLat;
+                            const desiredAng = Math.atan2(tyW - r.wy, txW - r.wx);
+                            const angErr = normalizeAngle(desiredAng - r.heading);
+                            steerInput = Math.max(-1, Math.min(1, angErr * 2.45));
+
+                            const aiCurveCap = maxCurv > 0.0030
+                                ? Math.max(290, (1.85 / Math.max(0.0030, maxCurv)) * 0.72 * gripMul)
+                                : maxSpeedBase;
+                            const aiTargetSpd = Math.min(maxSpeedBase * r.aiSkill, aiCurveCap * (0.94 + Math.random() * 0.05));
+                            gas = r.speed < aiTargetSpd && Math.abs(angErr) < 1.15;
+                            brake = r.speed > aiTargetSpd + 95;
+
+                            if(r.powerups.some(Boolean) && Math.random() < dt * 0.18)
                             {
                                 const pi = r.powerups.findIndex(Boolean);
                                 if(pi >= 0) firePowerup(r, pi);
                             }
                         }
 
-                        const topSpd = maxSpeedBase * (r.boostTimer > 0 ? 1.28 : 1) * (r.slowTimer > 0 ? 0.56 : 1);
-                        if(gas) r.speed = Math.min(topSpd, r.speed + 470 * dt);
-                        else r.speed = Math.max(0, r.speed - 680 * dt);
+                        r.steerVisual += (steerInput - r.steerVisual) * Math.min(1, dt * 13);
 
-                        // Exhaust trail particles behind moving cars (like Image 5!)
-                        if(r.speed > 130 && r.particle !== 'none' && Math.random() < 0.36)
+                        const surfaceMul = offRoad ? 0.62 : 1.0;
+                        const topSpd = maxSpeedBase * surfaceMul * (r.boostTimer > 0 ? 1.28 : 1) * (r.slowTimer > 0 ? 0.56 : 1);
+                        if(gas)
                         {
-                            const off = SLOT_OFFSETS[r.slot];
-                            const pColor = PARTICLE_OPTIONS.find(p => p.id === r.particle)?.color || '#bae6fd';
-                            particles.push({
-                                wx: sp.wx + sp.nx * off - sp.tx * 24,
-                                wy: sp.wy + sp.ny * off - sp.ty * 24,
-                                wz: 6,
-                                r: 4 + Math.random() * 3,
-                                alpha: 0.78,
-                                color: pColor
-                            });
+                            r.speed = Math.min(topSpd, r.speed + (offRoad ? 310 : 470) * dt);
+                        }
+                        else if(brake)
+                        {
+                            r.speed = Math.max(-135, r.speed - 740 * dt);
+                        }
+                        else
+                        {
+                            if(r.speed > 0) r.speed = Math.max(0, r.speed - (offRoad ? 540 : 340) * dt);
+                            else if(r.speed < 0) r.speed = Math.min(0, r.speed + 520 * dt);
                         }
 
-                        const overLimit = !r.finished && sp.curvature > 0.0032 && r.speed > safeCurveSpeed * 1.14 && gas && r.boostTimer <= 0 && r.spinGrace <= 0;
-                        if(overLimit)
+                        // True free steering: turning left/right physically rotates car heading across the whole track!
+                        if(Math.abs(r.speed) > 10 && Math.abs(steerInput) > 0.01)
+                        {
+                            const speedFactor = Math.min(1, Math.abs(r.speed) / 135);
+                            const agility = (2.35 + 0.55 * (1 - Math.min(1, Math.abs(r.speed) / maxSpeedBase))) * gripMul;
+                            const dirSign = r.speed >= 0 ? 1 : -1;
+                            r.heading = normalizeAngle(r.heading + steerInput * agility * speedFactor * dt * dirSign);
+                        }
+
+                        // Extreme over-speed hard steering on tight curves triggers a drift trompo!
+                        const sharpDriftOver = !r.finished
+                            && Math.abs(steerInput) > 0.65
+                            && r.speed > maxSpeedBase * 0.94
+                            && maxCurv > 0.0038
+                            && r.boostTimer <= 0
+                            && r.spinGrace <= 0;
+                        if(sharpDriftOver)
                         {
                             r.overSpeedTime += dt;
-                            if(r.overSpeedTime >= 0.28)
+                            if(r.overSpeedTime >= 0.52)
                             {
-                                r.spinTimer = 0.90;
-                                r.spinAngle = 0;
-                                r.overSpeedTime = 0;
-                                if(r.isHuman) playSfx('spin', mutedRef.current);
+                                triggerSpinout(r, 0.85, 0.52);
                             }
                         }
                         else
                         {
-                            r.overSpeedTime = Math.max(0, r.overSpeedTime - dt * 2.5);
+                            r.overSpeedTime = Math.max(0, r.overSpeedTime - dt * 2.2);
+                        }
+
+                        // Exhaust trail particles matching Garage icon (real sprites + 6-color rainbow!)
+                        if(Math.abs(r.speed) > 100 && r.particle !== 'none' && Math.random() < (r.particle === 'rainbow' ? 0.65 : 0.42))
+                        {
+                            const pColor = PARTICLE_OPTIONS.find(p => p.id === r.particle)?.color || '#bae6fd';
+                            const cosH = Math.cos(r.heading);
+                            const sinH = Math.sin(r.heading);
+                            particles.push({
+                                wx: r.wx - cosH * 28 + (Math.random() - 0.5) * 4,
+                                wy: r.wy - sinH * 28 + (Math.random() - 0.5) * 4,
+                                wz: 6,
+                                r: r.particle === 'rainbow' ? 15 : (13 + Math.random() * 5),
+                                alpha: 0.92,
+                                color: pColor,
+                                kind: r.particle,
+                                rot: (Math.random() - 0.5) * 1.4,
+                                bandIdx: particleBandSeq++
+                            });
+                        }
+
+                        // Off-road grass puffs when straying onto grass shoulder
+                        if(offRoad && Math.abs(r.speed) > 90 && Math.random() < 0.45)
+                        {
+                            particles.push({
+                                wx: r.wx - Math.cos(r.heading) * 18 + (Math.random() - 0.5) * 12,
+                                wy: r.wy - Math.sin(r.heading) * 18 + (Math.random() - 0.5) * 12,
+                                wz: 3,
+                                r: 9 + Math.random() * 5,
+                                alpha: 0.72,
+                                color: '#65a30d',
+                                kind: 'grass',
+                                rot: 0,
+                                bandIdx: 0
+                            });
                         }
                     }
 
+                    // Advance world coordinates freely along car heading
+                    r.wx += Math.cos(r.heading) * r.speed * dt;
+                    r.wy += Math.sin(r.heading) * r.speed * dt;
+
+                    // Leave visible twin tire skid marks on hard turns or trompo spinouts!
+                    if((Math.abs(r.steerVisual) > 0.42 && Math.abs(r.speed) > 230) || r.spinTimer > 0)
+                    {
+                        const cosH = Math.cos(r.heading);
+                        const sinH = Math.sin(r.heading);
+                        const sideX = -sinH * 13;
+                        const sideY = cosH * 13;
+                        skidMarks.push(
+                            { x1: prevWx - cosH * 14 + sideX, y1: prevWy - sinH * 14 + sideY, x2: r.wx - cosH * 14 + sideX, y2: r.wy - sinH * 14 + sideY, alpha: 0.46 },
+                            { x1: prevWx - cosH * 14 - sideX, y1: prevWy - sinH * 14 - sideY, x2: r.wx - cosH * 14 - sideX, y2: r.wy - sinH * 14 - sideY, alpha: 0.46 }
+                        );
+                        if(skidMarks.length > 220) skidMarks.splice(0, skidMarks.length - 220);
+                    }
+
+                    // Track boundary collision: going straight into a curve hits the outer barrier & bounces/spins out!
+                    const postNear = findNearestSpline(samples, r.wx, r.wy, r.splineIdx);
+                    r.splineIdx = postNear.idx;
+                    const pSp = postNear.sp;
+                    if(Math.abs(postNear.lat) > BARRIER_HALF_W)
+                    {
+                        const signLat = Math.sign(postNear.lat);
+                        r.wx = pSp.wx + pSp.nx * (signLat * BARRIER_HALF_W);
+                        r.wy = pSp.wy + pSp.ny * (signLat * BARRIER_HALF_W);
+
+                        const impactDot = (Math.cos(r.heading) * pSp.nx + Math.sin(r.heading) * pSp.ny) * signLat;
+                        const trackAng = Math.atan2(pSp.ty, pSp.tx);
+                        r.heading = lerpAngle(r.heading, trackAng, 0.38);
+
+                        if(r.speed > 300 && impactDot > 0.28 && r.spinTimer <= 0 && r.spinGrace <= 0)
+                        {
+                            triggerSpinout(r, 0.82, 0.48);
+                        }
+                        else
+                        {
+                            r.speed *= 0.78;
+                            if(r.isHuman && impactDot > 0.25) playSfx('bump', mutedRef.current);
+                        }
+                    }
+
+                    // Visual angle tracks actual steering heading directly
+                    r.visualAngle = r.heading;
+
+                    // Monotonic lap & progress calculation from track projection
                     const prevLapIdx = Math.floor(r.s / totalLen);
-                    r.s += r.speed * dt;
-                    const nextSp = sampleAt(samples, totalLen, r.s);
-                    const targetAng = Math.atan2(nextSp.ty, nextSp.tx);
-                    // Smooth continuous car rotation following every bend of the track!
-                    r.visualAngle = lerpAngle(r.visualAngle, targetAng, 1 - Math.pow(0.0001, dt));
+                    const rawDist = ((pSp.dist + postNear.along) % totalLen + totalLen) % totalLen;
+                    let deltaDist = rawDist - r.lastTrackDist;
+                    if(deltaDist < -totalLen * 0.5) deltaDist += totalLen;
+                    else if(deltaDist > totalLen * 0.5) deltaDist -= totalLen;
+                    r.lastTrackDist = rawDist;
+                    r.s += deltaDist;
 
                     const newLapIdx = Math.floor(r.s / totalLen);
-                    if(!r.finished && newLapIdx > prevLapIdx)
+                    if(!r.finished && newLapIdx > prevLapIdx && r.s > totalLen * 0.85)
                     {
                         const lapMs = now - r.lapStartMs;
                         if(r.bestLapMs === 0 || lapMs < r.bestLapMs) r.bestLapMs = lapMs;
@@ -2464,22 +3074,139 @@ export const SpeedwayGameView: FC<{}> = () =>
                         }
                         else if(r.isHuman)
                         {
-                            // Stadium crowd cheer & lap chime on completing each lap!
                             playSfx('lap_cheer', mutedRef.current);
                         }
                     }
 
-                    // Hazard collision
-                    const wrappedS = ((r.s % totalLen) + totalLen) % totalLen;
+                    // Random road power-up pickup collection
+                    if(!r.finished)
+                    {
+                        for(const pk of pickups)
+                        {
+                            if(pk.respawnTimer > 0) continue;
+                            if(Math.hypot(r.wx - pk.wx, r.wy - pk.wy) < 36)
+                            {
+                                const freeIdx = r.powerups.findIndex(slot => slot === null);
+                                if(freeIdx >= 0)
+                                {
+                                    r.powerups[freeIdx] = pk.type;
+                                    pk.respawnTimer = 6.5;
+                                    if(r.isHuman) playSfx('pickup', mutedRef.current);
+                                    for(let k = 0; k < 5; k++)
+                                    {
+                                        particles.push({
+                                            wx: pk.wx + (Math.random() - 0.5) * 20,
+                                            wy: pk.wy + (Math.random() - 0.5) * 20,
+                                            wz: 10 + Math.random() * 8,
+                                            r: 14,
+                                            alpha: 0.95,
+                                            color: '#fde047',
+                                            kind: 'stars',
+                                            rot: Math.random() * 6,
+                                            bandIdx: 0
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // World-coordinate glue hazard collision
                     for(let i = hazards.length - 1; i >= 0; i--)
                     {
                         const hz = hazards[i];
                         if(hz.ownerId === r.id) continue;
-                        const hzS = ((hz.s % totalLen) + totalLen) % totalLen;
-                        if(hz.slot === r.slot && Math.abs(hzS - wrappedS) < 38)
+                        if(Math.hypot(r.wx - hz.wx, r.wy - hz.wy) < 34)
                         {
                             r.slowTimer = 2.4;
                             hazards.splice(i, 1);
+                            if(r.isHuman) playSfx('bump', mutedRef.current);
+                        }
+                    }
+                }
+
+                // Car-to-car collisions: clean separation + situational trompo spin-outs!
+                for(let i = 0; i < racers.length; i++)
+                {
+                    for(let j = i + 1; j < racers.length; j++)
+                    {
+                        const a = racers[i];
+                        const b = racers[j];
+                        const dx = b.wx - a.wx;
+                        const dy = b.wy - a.wy;
+                        const dist = Math.hypot(dx, dy);
+                        if(dist < CAR_COLLIDE_DIST)
+                        {
+                            const nx = dist > 0.01 ? dx / dist : 1;
+                            const ny = dist > 0.01 ? dy / dist : 0;
+                            const push = (CAR_COLLIDE_DIST - dist) * 0.54;
+                            a.wx -= nx * push;
+                            a.wy -= ny * push;
+                            b.wx += nx * push;
+                            b.wy += ny * push;
+
+                            if(a.collideCooldown <= 0 && b.collideCooldown <= 0)
+                            {
+                                a.collideCooldown = 0.65;
+                                b.collideCooldown = 0.65;
+
+                                const avx = Math.cos(a.heading) * a.speed;
+                                const avy = Math.sin(a.heading) * a.speed;
+                                const bvx = Math.cos(b.heading) * b.speed;
+                                const bvy = Math.sin(b.heading) * b.speed;
+                                const relSpeed = Math.hypot(avx - bvx, avy - bvy);
+
+                                const aPush = avx * nx + avy * ny;
+                                const bPush = -(bvx * nx + bvy * ny);
+                                const aBoostEdge = a.boostTimer > 0 && b.boostTimer <= 0;
+                                const bBoostEdge = b.boostTimer > 0 && a.boostTimer <= 0;
+
+                                // Burst impact smoke/stars at contact midpoint
+                                const midX = (a.wx + b.wx) * 0.5;
+                                const midY = (a.wy + b.wy) * 0.5;
+                                for(let k = 0; k < 4; k++)
+                                {
+                                    particles.push({
+                                        wx: midX + (Math.random() - 0.5) * 14,
+                                        wy: midY + (Math.random() - 0.5) * 14,
+                                        wz: 8,
+                                        r: 13,
+                                        alpha: 0.9,
+                                        color: '#fde047',
+                                        kind: k % 2 === 0 ? 'stars' : 'spin',
+                                        rot: Math.random() * 6,
+                                        bandIdx: 0
+                                    });
+                                }
+
+                                if(aBoostEdge || (aPush > bPush + 70 && a.speed > 210))
+                                {
+                                    // A rams B hard -> B spins out!
+                                    if(b.spinTimer <= 0) triggerSpinout(b, 0.92, 0.46);
+                                    a.speed *= 0.88;
+                                    if(a.isHuman) playSfx('bump', mutedRef.current);
+                                }
+                                else if(bBoostEdge || (bPush > aPush + 70 && b.speed > 210))
+                                {
+                                    // B rams A hard -> A spins out!
+                                    if(a.spinTimer <= 0) triggerSpinout(a, 0.92, 0.46);
+                                    b.speed *= 0.88;
+                                    if(b.isHuman) playSfx('bump', mutedRef.current);
+                                }
+                                else if(relSpeed > 145 || (a.speed > 310 && b.speed > 310))
+                                {
+                                    // High-speed side-by-side or head-on collision -> BOTH cars spin out!
+                                    if(a.spinTimer <= 0) triggerSpinout(a, 0.85, 0.54);
+                                    if(b.spinTimer <= 0) triggerSpinout(b, 0.85, 0.54);
+                                }
+                                else
+                                {
+                                    // Gentle fender bump at lower speed -> knock apart without spinning
+                                    a.speed *= 0.84;
+                                    b.speed *= 0.84;
+                                    if(a.isHuman || b.isHuman) playSfx('bump', mutedRef.current);
+                                }
+                            }
                         }
                     }
                 }
@@ -2498,9 +3225,9 @@ export const SpeedwayGameView: FC<{}> = () =>
                     });
                     const totalRaceDist = totalLen * TOTAL_LAPS;
                     setRaceHud({
-                        lap: Math.min(TOTAL_LAPS, me.lap),
+                        lap: Math.min(TOTAL_LAPS, Math.max(1, me.lap)),
                         pos: sorted.findIndex(x => x.isHuman) + 1,
-                        speedPct: Math.min(100, Math.round((me.speed / (maxSpeedBase * 1.12)) * 100)),
+                        speedPct: Math.min(100, Math.round((Math.abs(me.speed) / (maxSpeedBase * 1.12)) * 100)),
                         powerups: [ ...me.powerups ],
                         standings: sorted.map(r => ({
                             id: r.id,
@@ -2515,17 +3242,15 @@ export const SpeedwayGameView: FC<{}> = () =>
 
             // Update live dynamic car engine hum matching speed, boost & spinout
             const me = racers[0];
-            engineAudio.update(me.speed / maxSpeedBase, me.boostTimer > 0, me.spinTimer > 0, mutedRef.current || humanFinished);
+            engineAudio.update(Math.abs(me.speed) / maxSpeedBase, me.boostTimer > 0, me.spinTimer > 0, mutedRef.current || humanFinished);
 
-            // Smooth isometric camera tracking player car (Images 3, 4, 5)
-            const meSp = sampleAt(samples, totalLen, me.s);
-            const meOff = SLOT_OFFSETS[me.slot];
-            const lookDist = humanFinished ? 20 : 85;
-            const targetIso = toIso(meSp.wx + meSp.nx * meOff + meSp.tx * lookDist, meSp.wy + meSp.ny * meOff + meSp.ty * lookDist);
+            // Smooth isometric camera tracking player's true free-roaming position & heading!
+            const lookDist = humanFinished ? 20 : 88;
+            const targetIso = toIso(me.wx + Math.cos(me.heading) * lookDist, me.wy + Math.sin(me.heading) * lookDist);
             if(!camInit) { camIx = targetIso.ix; camIy = targetIso.iy; camInit = true; }
             else
             {
-                const sm = 1 - Math.pow(0.005, dt);
+                const sm = 1 - Math.pow(0.004, dt);
                 camIx += (targetIso.ix - camIx) * sm;
                 camIy += (targetIso.iy - camIy) * sm;
             }
@@ -2601,7 +3326,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                 ctx.fill();
             }
 
-            // 3. White road border lines + subtle lane rails
+            // 3. White road border lines + dashed racing center line
             for(const edge of [ -(ROAD_HALF_W - 9), ROAD_HALF_W - 9 ])
             {
                 ctx.beginPath();
@@ -2617,19 +3342,35 @@ export const SpeedwayGameView: FC<{}> = () =>
                 ctx.stroke();
             }
 
-            for(const off of SLOT_OFFSETS)
+            ctx.save();
+            ctx.setLineDash([ 14, 16 ]);
+            ctx.beginPath();
+            samples.forEach((sp, i) =>
             {
+                const p = toIso(sp.wx, sp.wy);
+                if(i === 0) ctx.moveTo(p.ix, p.iy);
+                else ctx.lineTo(p.ix, p.iy);
+            });
+            ctx.closePath();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+
+            // 3B. Tire skid marks left on hard turns and spinouts
+            for(const sk of skidMarks)
+            {
+                const p1 = toIso(sk.x1, sk.y1);
+                const p2 = toIso(sk.x2, sk.y2);
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, sk.alpha);
+                ctx.strokeStyle = '#18181b';
+                ctx.lineWidth = 3;
                 ctx.beginPath();
-                samples.forEach((sp, i) =>
-                {
-                    const p = toIso(sp.wx + sp.nx * off, sp.wy + sp.ny * off);
-                    if(i === 0) ctx.moveTo(p.ix, p.iy);
-                    else ctx.lineTo(p.ix, p.iy);
-                });
-                ctx.closePath();
-                ctx.strokeStyle = 'rgba(28, 24, 20, 0.28)';
-                ctx.lineWidth = 1.6;
+                ctx.moveTo(p1.ix, p1.iy);
+                ctx.lineTo(p2.ix, p2.iy);
                 ctx.stroke();
+                ctx.restore();
             }
 
             // 4. Wide Checkered Start/Finish Line (Images 3, 4, 5!)
@@ -2656,32 +3397,55 @@ export const SpeedwayGameView: FC<{}> = () =>
                 }
             }
 
-            // 5. Glue hazards
+            // 5. World-positioned glue hazards
             for(const hz of hazards)
             {
-                const sp = sampleAt(samples, totalLen, hz.s);
-                const off = SLOT_OFFSETS[hz.slot];
-                const iso = toIso(sp.wx + sp.nx * off, sp.wy + sp.ny * off);
+                const iso = toIso(hz.wx, hz.wy);
                 if(fxGlueIm.complete && fxGlueIm.naturalWidth > 0)
                 {
                     ctx.drawImage(fxGlueIm, iso.ix - 20, iso.iy - 15, 40, 30);
                 }
             }
 
-            // 6. Exhaust & spinout smoke puffs
-            for(const pt of particles)
+            // 5B. Random glowing track power-up pickups!
+            for(const pk of pickups)
             {
-                const iso = toIso(pt.wx, pt.wy);
+                if(pk.respawnTimer > 0) continue;
+                const iso = toIso(pk.wx, pk.wy);
+                const bob = Math.sin(pk.phase) * 4;
+                const pulse = 0.72 + Math.sin(pk.phase * 1.4) * 0.24;
                 ctx.save();
-                ctx.globalAlpha = Math.max(0, pt.alpha);
-                ctx.fillStyle = pt.color;
+                // Isometric glowing pad on asphalt
+                ctx.translate(iso.ix, iso.iy);
                 ctx.beginPath();
-                ctx.arc(iso.ix, iso.iy - pt.wz, pt.r, 0, Math.PI * 2);
+                ctx.moveTo(0, -13);
+                ctx.lineTo(24, 0);
+                ctx.lineTo(0, 13);
+                ctx.lineTo(-24, 0);
+                ctx.closePath();
+                ctx.fillStyle = `rgba(56, 189, 248, ${ (0.28 * pulse).toFixed(2) })`;
                 ctx.fill();
+                ctx.strokeStyle = `rgba(250, 204, 21, ${ pulse.toFixed(2) })`;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                const pim = pickupImgs[pk.type];
+                if(pim.complete && pim.naturalWidth > 0)
+                {
+                    ctx.imageSmoothingEnabled = false;
+                    ctx.drawImage(pim, -16, -34 + bob, 32, 32);
+                }
                 ctx.restore();
             }
 
-            // 7. Depth-sorted Props, Sponsor Billboards, & Turning 2.5D Habbo Cars!
+            // 6. Real sprite exhaust particles (smoke, stars, ice, 6-color rainbow!) + spinout/grass puffs
+            for(const pt of particles)
+            {
+                const iso = toIso(pt.wx, pt.wy);
+                drawParticleEffect(ctx, iso.ix, iso.iy - pt.wz, pt.kind, pt.r, pt.alpha, pt.rot, pt.color, pt.bandIdx);
+            }
+
+            // 7. Depth-sorted Props, Sponsor Billboards, & Free-Steering 2.5D Habbo Cars!
             const rankedIds = [ ...racers ].sort((a, b) => b.s - a.s).map(r => r.id);
             type RenderEntity = { iy: number; draw: () => void };
             const entities: RenderEntity[] = [];
@@ -2742,9 +3506,7 @@ export const SpeedwayGameView: FC<{}> = () =>
 
             for(const r of racers)
             {
-                const sp = sampleAt(samples, totalLen, r.s);
-                const off = SLOT_OFFSETS[r.slot];
-                const iso = toIso(sp.wx + sp.nx * off, sp.wy + sp.ny * off);
+                const iso = toIso(r.wx, r.wy);
                 const drawWorldAngle = r.spinTimer > 0 ? (r.visualAngle + r.spinAngle) : r.visualAngle;
                 const rank = rankedIds.indexOf(r.id) + 1;
 
@@ -2766,7 +3528,8 @@ export const SpeedwayGameView: FC<{}> = () =>
                             rankBadge: rank,
                             isHuman: r.isHuman,
                             hornTimer: r.hornTimer,
-                            wavePhase: now * 0.0025
+                            wavePhase: now * 0.0025,
+                            steerVisual: r.spinTimer > 0 ? 0 : r.steerVisual
                         }
                     )
                 });
@@ -2792,16 +3555,6 @@ export const SpeedwayGameView: FC<{}> = () =>
     const selectedHornMeta = HORN_OPTIONS.find(h => h.id === activeSlot.horn) || HORN_OPTIONS[0];
     const raceHornIcon = activeSlot.horn === 'none' ? iconHornClassicImg : selectedHornMeta.icon;
     void avatarTick;
-
-    // Mini Habbten pixel flag icon for Garage "Banderas" list
-    const habbtenMiniFlag = (
-        <svg viewBox="0 0 36 24" style={ { width: 38, height: 26, imageRendering: 'pixelated' } }>
-            <rect x="1" y="1" width="34" height="22" fill="#1d4ed8" stroke="#facc15" strokeWidth="2" />
-            <polygon points="35,1 35,23 1,23" fill="#dc2626" />
-            <rect x="0.5" y="0.5" width="35" height="23" fill="none" stroke="#000000" strokeWidth="1" />
-            <text x="18" y="16" textAnchor="middle" fill="#fef08a" fontSize="13" fontWeight="900" fontFamily="Ubuntu, sans-serif">H</text>
-        </svg>
-    );
 
     const soundToggleBtn = (extraClass = '') => (
         <button
@@ -2937,9 +3690,10 @@ export const SpeedwayGameView: FC<{}> = () =>
                                 <h3>Controles de Habbten Speedway</h3>
                                 <img src={ speedwayHowtoImg } alt="Controles de Speedway" />
                                 <ul>
-                                    <li><code>Espacio</code>: Mantén pulsado para acelerar en las rectas.</li>
-                                    <li><b>Curvas cerradas:</b> Suelta <code>Espacio</code> al entrar en curvas fuertes para no hacer un trompo.</li>
-                                    <li><code>1</code>, <code>2</code>, <code>3</code> (o clic en las casillas): Activa tus poderes equipados.</li>
+                                    <li><code>Espacio</code> / <code>W</code> / <code>↑</code>: Acelerar; <code>S</code> / <code>↓</code>: Frenar o dar marcha atrás.</li>
+                                    <li><code>A</code> / <code>D</code> o <code>←</code> / <code>→</code>: Girar libremente hacia la izquierda o derecha por toda la pista.</li>
+                                    <li><b>Choques y curvas:</b> Tomar curvas a máxima velocidad o chocar fuerte contra otro vehículo provoca trompos.</li>
+                                    <li><code>1</code>, <code>2</code>, <code>3</code> (o clic en las casillas): Activa tus poderes equipados o recogidos en la vía.</li>
                                     <li><code>H</code> (o botón inferior derecho): Tocar la bocina.</li>
                                 </ul>
                                 <div style={ { display: 'flex', justifyContent: 'center' } }>
@@ -3102,7 +3856,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                                             className={ `sw-option-tile ${ activeSlot.flag === fl.id ? 'is-selected' : '' }` }
                                             onClick={ () => updateActiveSlot({ flag: fl.id }) }
                                         >
-                                            { fl.icon ? <img src={ fl.icon } alt={ fl.label } style={ { width: 36, height: 30 } } /> : habbtenMiniFlag }
+                                            <img src={ fl.icon } alt={ fl.label } style={ { width: 38, height: 28, objectFit: 'contain' } } />
                                             <span>{ fl.label }</span>
                                         </button>
                                     )) }
