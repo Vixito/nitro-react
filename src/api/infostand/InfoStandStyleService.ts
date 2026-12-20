@@ -60,6 +60,7 @@ export interface InfoStandPlateDef
     id: string;
     name: string;
     price: number;
+    staffOnly?: boolean;
     accentColor: string;
     borderColor: string;
     bgStyle: string;
@@ -361,6 +362,102 @@ export const INFOSTAND_PLATES: InfoStandPlateDef[] = [
             { slot: 'br', furniId: 1527, size: 44 }  // Silla Majestic HC
         ],
         pattern: 'diamond'
+    },
+    {
+        id: 'habbten_staff',
+        name: 'Habbten Staff',
+        price: 0,
+        staffOnly: true,
+        accentColor: '#0e4d6c',
+        borderColor: '#ffd43b',
+        bgStyle: 'linear-gradient(180deg, #164e63 0%, #0b2838 55%, #071924 100%)',
+        emblemColor: '#facc15',
+        emblemImg: '/game/swf/c_images/album1584/ADM.gif',
+        emblemLabel: 'STAFF',
+        topTrim: 'wired_bar',
+        decors: [
+            { slot: 'bl', furniId: 230, size: 44 },  // Trono Clásico
+            { slot: 'br', img: '/game/swf/c_images/album1584/ADM.gif', size: 32 }
+        ],
+        pattern: 'crest'
+    },
+    {
+        id: 'origins_pod_white',
+        name: 'Pod Blanco Clásico',
+        price: 400,
+        accentColor: '#64748b',
+        borderColor: '#f8fafc',
+        bgStyle: 'linear-gradient(180deg, #64748b 0%, #334155 100%)',
+        emblemColor: '#e2e8f0',
+        emblemFurniId: 121,
+        decors: [
+            { slot: 'bl', furniId: 121, size: 38 },
+            { slot: 'br', furniId: 1581, size: 38 }
+        ],
+        pattern: 'stripe'
+    },
+    {
+        id: 'origins_ducks',
+        name: 'Patos Clásicos',
+        price: 550,
+        accentColor: '#d97706',
+        borderColor: '#fde047',
+        bgStyle: 'linear-gradient(180deg, #0284c7 0%, #0369a1 58%, #075985 100%)',
+        emblemColor: '#facc15',
+        emblemFurniId: 179, // El Pato
+        decors: [
+            { slot: 'bl', furniId: 179, size: 38 },
+            { slot: 'br', furniId: 179, size: 38 }
+        ],
+        pattern: 'wave'
+    },
+    {
+        id: 'origins_harvest',
+        name: 'Campos de la Cosecha',
+        price: 500,
+        accentColor: '#c2410c',
+        borderColor: '#fdba74',
+        bgStyle: 'linear-gradient(180deg, #9a3412 0%, #581c0c 100%)',
+        emblemColor: '#fb923c',
+        emblemFurniId: 206, // La Calabaza
+        topTrim: 'garland',
+        decors: [
+            { slot: 'bl', furniId: 206, size: 40 },
+            { slot: 'br', furniId: 206, size: 40 }
+        ],
+        pattern: 'diamond'
+    },
+    {
+        id: 'origins_frostmere_silver',
+        name: 'Espumillón Plata',
+        price: 500,
+        accentColor: '#64748b',
+        borderColor: '#e2e8f0',
+        bgStyle: 'linear-gradient(180deg, #475569 0%, #1e293b 100%)',
+        emblemColor: '#cbd5e1',
+        emblemImg: ssIceSmallImg,
+        topTrim: 'icicles',
+        decors: [
+            { slot: 'bl', furniId: 2967, size: 44 },
+            { slot: 'br', img: ssSnowballImg, size: 32 }
+        ],
+        pattern: 'frost'
+    },
+    {
+        id: 'origins_frostmere_gold',
+        name: 'Espumillón Dorado',
+        price: 650,
+        accentColor: '#b45309',
+        borderColor: '#fef08a',
+        bgStyle: 'linear-gradient(180deg, #a16207 0%, #5c3305 100%)',
+        emblemColor: '#fde047',
+        emblemFurniId: 2971,
+        topTrim: 'garland',
+        decors: [
+            { slot: 'bl', furniId: 2971, size: 40 },
+            { slot: 'br', furniId: 230, size: 44 }
+        ],
+        pattern: 'starlight'
     }
 ];
 

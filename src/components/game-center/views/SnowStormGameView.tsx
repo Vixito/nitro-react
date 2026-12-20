@@ -1146,6 +1146,7 @@ export const SnowStormGameView: FC = () =>
     const [ rematchCountdown, setRematchCountdown ] = useState<number>(20);
     const [ rematchBusy, setRematchBusy ] = useState<boolean>(false);
     const [ rematchError, setRematchError ] = useState<string | null>(null);
+    const autoRematchFiredRef = useRef<boolean>(false);
     const [ finishData, setFinishData ] = useState<MatchFinishResponse | null>(null);
     const [ finalFighters, setFinalFighters ] = useState<Fighter[]>([]);
     const [ finalBlueScore, setFinalBlueScore ] = useState<number>(0);
@@ -1589,15 +1590,6 @@ export const SnowStormGameView: FC = () =>
         return () => clearTimeout(t);
     }, [ stage, lobbyCountdown, selectedArena, spawnMatch ]);
 
-    // Stage C: Rematch 20s countdown
-    useEffect(() =>
-    {
-        if (stage !== 'results') return;
-        if (rematchCountdown <= 0) return;
-        const t = setTimeout(() => setRematchCountdown(c => Math.max(0, c - 1)), 1000);
-        return () => clearTimeout(t);
-    }, [ stage, rematchCountdown ]);
-
     const handleFinishMatch = useCallback(async (eng: NonNullable<typeof engineRef.current>) =>
     {
         if (eng.finished) return;
@@ -1618,6 +1610,9 @@ export const SnowStormGameView: FC = () =>
         setFinalFighters(fightersCopy);
         setFinalBlueScore(blueScore);
         setFinalRedScore(redScore);
+        autoRematchFiredRef.current = false;
+        setRematchError(null);
+        setRematchCountdown(20);
         setStage('results');
 
         try
@@ -1697,6 +1692,23 @@ export const SnowStormGameView: FC = () =>
             setRematchBusy(false);
         }
     }, [ selectedArenaId ]);
+
+    // Stage C: Rematch 20s countdown -> automatically triggers rematch at 0
+    useEffect(() =>
+    {
+        if (stage !== 'results') return;
+        if (rematchCountdown <= 0)
+        {
+            if (!autoRematchFiredRef.current && !rematchBusy)
+            {
+                autoRematchFiredRef.current = true;
+                handleRematch();
+            }
+            return;
+        }
+        const t = setTimeout(() => setRematchCountdown(c => Math.max(0, c - 1)), 1000);
+        return () => clearTimeout(t);
+    }, [ stage, rematchCountdown, rematchBusy, handleRematch ]);
 
     const handleQuickBuy10 = useCallback(async () =>
     {
@@ -3226,29 +3238,69 @@ export const SnowStormGameView: FC = () =>
                 ctx.restore();
             }
 
-            // 7. Official Habbo SnowStorm 3-slice team speech bubbles with knit beanie & chevron notch
-            for (const ch of eng.chats)
+            // 7. Official Habbo SnowStorm 3-slice team speech bubbles with vertical collision stacking (newest below, older pushed up)
+            const leftCapW = 34;
+            const rightCapW = 10;
+            const bh = 35;
+            const placedBubbles: Array<{
+                ch: typeof eng.chats[number];
+                namePart: string;
+                msgPart: string;
+                nameW: number;
+                midW: number;
+                bx: number;
+                by: number;
+                bw: number;
+            }> = [];
+
+            for (let i = eng.chats.length - 1; i >= 0; i--)
             {
+                const ch = eng.chats[i];
                 const speaker = eng.fighters.find(f => f.id === ch.fighterId);
                 if (!speaker) continue;
                 const pos = isoToScreen(speaker.x, speaker.y, eng);
                 const namePart = `${ ch.name }: `;
                 const msgPart = ch.text;
-                ctx.save();
+
                 ctx.font = 'bold 12px Ubuntu, Verdana, sans-serif';
                 const nameW = ctx.measureText(namePart).width;
                 ctx.font = '12px Ubuntu, Verdana, sans-serif';
                 const msgW = ctx.measureText(msgPart).width;
                 const textTotalW = Math.max(24, Math.ceil(nameW + msgW));
-
-                const bubSpr = ch.team === 'blue' ? spritesRef.current.chatBubbleBlue : spritesRef.current.chatBubbleRed;
-                const leftCapW = 34;
-                const rightCapW = 10;
-                const bh = 35;
                 const midW = textTotalW + 8;
                 const bw = leftCapW + midW + rightCapW;
                 const bx = Math.round(Math.max(66, Math.min(cssW - bw - 14, pos.sx - bw / 2)));
-                const by = Math.round(Math.max(48, pos.sy - 104 * sc));
+                let by = Math.round(Math.max(48, pos.sy - 104 * sc));
+
+                // Push older bubbles upward whenever they collide horizontally/vertically with any newer bubble
+                let moved = true;
+                let guard = 0;
+                while (moved && guard < 16)
+                {
+                    moved = false;
+                    guard++;
+                    for (const newer of placedBubbles)
+                    {
+                        const horizOverlap = bx < (newer.bx + newer.bw + 6) && (bx + bw + 6) > newer.bx;
+                        const vertOverlap = by < (newer.by + bh + 4) && (by + bh + 4) > newer.by;
+                        if (horizOverlap && vertOverlap)
+                        {
+                            by = newer.by - bh - 4;
+                            moved = true;
+                        }
+                    }
+                }
+
+                if (by + bh < 6) continue;
+                placedBubbles.push({ ch, namePart, msgPart, nameW, midW, bx, by, bw });
+            }
+
+            // Draw oldest first so newer bubbles stay crisply in front if ever near edges
+            for (let i = placedBubbles.length - 1; i >= 0; i--)
+            {
+                const { ch, namePart, msgPart, nameW, midW, bx, by, bw } = placedBubbles[i];
+                ctx.save();
+                const bubSpr = ch.team === 'blue' ? spritesRef.current.chatBubbleBlue : spritesRef.current.chatBubbleRed;
 
                 ctx.imageSmoothingEnabled = false;
                 if (bubSpr && bubSpr.complete && bubSpr.naturalWidth >= 53)

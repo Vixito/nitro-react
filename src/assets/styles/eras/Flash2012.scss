@@ -4092,11 +4092,16 @@ body[data-era="flash2012"] {
         }
     }
 
-    // 7B. INVENTARIO 2012 (Ubuntu Blue sin rayas + botón rojo cerrar + buscador + botón plateado colocar)
+    // 7B. INVENTARIO 2012 (Diseño clásico Habbo 2012: cabecera azul petróleo, pestañas carpeta, barra completa con 2 selectores, rejilla gris/blanca, contador blanco y preview limpio)
     .inventory-flash2012,
     .nitro-inventory,
     .nitro-card[data-window-key="inventory"] {
+        background-color: #ffffff !important;
+
         .nitro-card-header {
+            background: #007694 !important;
+            border-bottom: 1px solid #000000 !important;
+
             .shockwave-header-dots {
                 display: none !important;
             }
@@ -4110,24 +4115,67 @@ body[data-era="flash2012"] {
             }
         }
 
+        .nitro-card-tabs {
+            background: #e9e9e1 !important;
+            border-bottom: 1px solid #000000 !important;
+            padding: 6px 10px 0 10px !important;
+            gap: 2px !important;
+            align-items: flex-end !important;
+
+            .nav-item {
+                background: #cfcfca !important;
+                border: 1px solid #555550 !important;
+                border-bottom: none !important;
+                border-radius: 6px 6px 0 0 !important;
+                color: #1c1c1a !important;
+                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                font-size: 12px !important;
+                font-weight: 500 !important;
+                padding: 4px 12px !important;
+                margin-bottom: 0 !important;
+
+                &:hover:not(.active) {
+                    background: #dcdcd6 !important;
+                }
+
+                &.active {
+                    background: #ffffff !important;
+                    border: 2px solid #000000 !important;
+                    border-bottom: none !important;
+                    color: #000000 !important;
+                    font-weight: 600 !important;
+                    margin-bottom: -1px !important;
+                    padding-bottom: 5px !important;
+                    z-index: 2 !important;
+                }
+            }
+        }
+
+        .content-area,
+        .nitro-card-content {
+            background: #ffffff !important;
+            padding: 8px 10px 10px !important;
+        }
+
         .inventory-search-bar-2012 {
             display: flex !important;
             align-items: center !important;
-            gap: 5px !important;
-            margin-bottom: 6px !important;
+            gap: 6px !important;
+            margin-bottom: 2px !important;
+            width: 100% !important;
 
             .inventory-search-input {
-                flex: 1 1 auto !important;
-                min-width: 0 !important;
-                height: 26px !important;
+                flex: 1 1 38% !important;
+                min-width: 120px !important;
+                height: 24px !important;
                 background: #ffffff !important;
                 border: 1px solid #000000 !important;
-                border-radius: 5px !important;
+                border-radius: 6px !important;
                 color: #111111 !important;
                 font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
                 font-size: 12px !important;
-                padding: 2px 8px !important;
-                box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+                padding: 1px 8px !important;
+                box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.08) !important;
 
                 &::placeholder {
                     font-style: italic !important;
@@ -4135,48 +4183,27 @@ body[data-era="flash2012"] {
                 }
             }
 
+            .inventory-status-select,
             .inventory-type-select {
-                width: 122px !important;
-                flex: 0 0 122px !important;
-                height: 26px !important;
+                flex: 1 1 30% !important;
+                min-width: 112px !important;
+                width: auto !important;
+                height: 24px !important;
                 background-color: #ffffff !important;
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4z' fill='%23000000'/%3E%3C/svg%3E") !important;
+                background-repeat: no-repeat !important;
+                background-position: right 7px center !important;
+                background-size: 9px 5px !important;
                 border: 1px solid #000000 !important;
-                border-radius: 4px !important;
+                border-radius: 3px !important;
                 color: #111111 !important;
                 font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
                 font-size: 11.5px !important;
-                padding: 2px 22px 2px 7px !important;
-                box-shadow: none !important;
+                padding: 1px 22px 1px 8px !important;
+                box-shadow: inset -20px 0 0 0 #ffffff, inset -21px 0 0 0 #d5d5d5 !important;
                 cursor: pointer !important;
-            }
-
-            .inventory-search-btn {
-                width: 30px !important;
-                min-width: 30px !important;
-                height: 26px !important;
-                padding: 0 !important;
-                display: inline-flex !important;
-                align-items: center !important;
-                justify-content: center !important;
-                background: #e6e6e6 !important;
-                border: 1px solid #000000 !important;
-                border-radius: 3px !important;
-                box-shadow: inset 0 0 0 1px #ffffff !important;
-                color: #000000 !important;
-
-                .fa-icon,
-                svg {
-                    color: #000000 !important;
-                    font-size: 12px !important;
-                }
-
-                &:hover {
-                    background: #f4f4f4 !important;
-                }
-
-                &:active {
-                    background: #d6d6d6 !important;
-                }
+                appearance: none !important;
+                -webkit-appearance: none !important;
             }
         }
 
@@ -4231,36 +4258,73 @@ body[data-era="flash2012"] {
         }
 
         .layout-grid-item {
-            background-color: #dcdcdc !important;
+            background-color: #d6d6d6 !important;
             background-repeat: no-repeat !important;
             background-position: center !important;
             border: 1px solid #000000 !important;
-            border-radius: 3px !important;
-            box-shadow: inset 0 0 0 2px #f2f2f2 !important;
+            border-radius: 5px !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+            min-height: 44px !important;
 
             &:hover {
-                background-color: #eaeaea !important;
+                background-color: #e4e4e4 !important;
             }
 
             &.active {
                 background-color: #ffffff !important;
                 border: 2px solid #000000 !important;
-                box-shadow: inset 0 0 0 1px #4591b2 !important;
+                box-shadow: inset 0 0 0 1px #d6d6d6 !important;
+            }
+
+            .badge.bg-danger,
+            .item-count-badge {
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                border: 1px solid #3c7490 !important;
+                border-radius: 2px !important;
+                color: #1d5773 !important;
+                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                font-size: 10px !important;
+                font-weight: 700 !important;
+                line-height: 1 !important;
+                padding: 1px 3px !important;
+                top: 2px !important;
+                right: 2px !important;
+                box-shadow: none !important;
+            }
+
+            .inventory-untradeable-lock {
+                position: absolute !important;
+                left: 2px !important;
+                bottom: 2px !important;
+                width: 14px !important;
+                height: 14px !important;
+                image-rendering: pixelated !important;
+                pointer-events: none !important;
+                z-index: 3 !important;
             }
         }
 
+        .inventory-trade-count {
+            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            color: #1c1c1a !important;
+            line-height: 1 !important;
+        }
+
         .room-preview-container {
-            background-color: #eda800 !important;
-            border: 1px solid #000000 !important;
-            border-radius: 3px !important;
-            box-shadow: inset 0 0 0 2px #ffd042 !important;
+            background-color: #ffffff !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
             overflow: hidden !important;
 
             .room-preview-image {
-                background-color: #eda800 !important;
+                background-color: #ffffff !important;
                 border: none !important;
                 border-radius: 0 !important;
-                box-shadow: inset 0 0 0 2px #d49200 !important;
+                box-shadow: none !important;
 
                 &::before,
                 &::after {
@@ -8816,6 +8880,36 @@ body[data-era="flash2012"] {
         .hs-board-row,
         .hs-pager-label {
             font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+        }
+
+        .hs-pager-btn {
+            width: 28px !important;
+            height: 24px !important;
+            padding: 0 !important;
+            border: 1px solid #000000 !important;
+            border-radius: 3px !important;
+            background: #e6e6e6 !important;
+            box-shadow: inset 0 0 0 1px #ffffff !important;
+            color: #111111 !important;
+
+            svg {
+                width: 13px !important;
+                height: 13px !important;
+                color: #111111 !important;
+            }
+
+            &:hover:not(:disabled) {
+                background: #f5f5f5 !important;
+            }
+
+            &:active:not(:disabled) {
+                background: #d5d5d5 !important;
+            }
+
+            &:disabled {
+                opacity: 0.45 !important;
+                border-color: #555555 !important;
+            }
         }
     }
 

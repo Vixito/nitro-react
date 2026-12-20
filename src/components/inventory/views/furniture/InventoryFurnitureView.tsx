@@ -60,12 +60,12 @@ export const InventoryFurnitureView: FC<InventoryFurnitureViewProps> = props =>
         {
             wallType = '101';
             floorType = '101';
-            roomPreviewer.backgroundColor = 0xEDA800;
+            roomPreviewer.backgroundColor = 0xFFFFFF;
         }
 
         roomPreviewer.reset(false);
         roomPreviewer.updateObjectRoom(floorType, wallType, landscapeType);
-        roomPreviewer.updateRoomWallsAndFloorVisibility(true, true);
+        roomPreviewer.updateRoomWallsAndFloorVisibility(currentEra !== 'flash2012', true);
 
         if((furnitureItem.category === FurniCategory.WALL_PAPER) || (furnitureItem.category === FurniCategory.FLOOR) || (furnitureItem.category === FurniCategory.LANDSCAPE))
         {
@@ -122,77 +122,91 @@ export const InventoryFurnitureView: FC<InventoryFurnitureViewProps> = props =>
 
     if(!groupItems || !groupItems.length) return <InventoryCategoryEmptyView title={ LocalizeText('inventory.empty.title') } desc={ LocalizeText('inventory.empty.desc') } />;
 
+    const isFlash2012 = currentEra === 'flash2012';
+
     return (
-        <Grid>
-            <Column size={ 7 } overflow="hidden">
+        <Column fullHeight gap={ 2 } overflow="hidden">
+            { isFlash2012 && (
                 <InventoryFurnitureSearchView groupItems={ groupItems } setGroupItems={ setFilteredGroupItems } />
-                <AutoGrid columnCount={ 5 }>
-                    { filteredGroupItems && (filteredGroupItems.length > 0) && filteredGroupItems.map((item, index) => <InventoryFurnitureItemView key={ index } groupItem={ item } />) }
-                </AutoGrid>
-            </Column>
-            <Column size={ 5 } overflow="auto">
-                <Column overflow="hidden" position="relative">
-                    <LayoutRoomPreviewerView roomPreviewer={ roomPreviewer } height={ 140 } />
-                    { selectedItem && selectedItem.stuffData.isUnique &&
-                        <LayoutLimitedEditionCompactPlateView className="top-2 end-2" position="absolute" uniqueNumber={ selectedItem.stuffData.uniqueNumber } uniqueSeries={ selectedItem.stuffData.uniqueSeries } /> }
-                    { (selectedItem && selectedItem.stuffData.rarityLevel > -1) &&
-                        <LayoutRarityLevelView className="top-2 end-2" position="absolute" level={ selectedItem.stuffData.rarityLevel } /> }
-                    { selectedItem && (
-                        <div
-                            className="position-absolute top-1 start-1 d-flex flex-column align-items-start"
-                            style={ { zIndex: 5, gap: 2, pointerEvents: 'auto' } }
-                        >
-                            { selectedItem.isTradeable ? (
-                                <img
-                                    src={ invTradeableImg }
-                                    alt="Se puede tradear"
-                                    title="Se puede tradear"
-                                    style={ { width: 31, height: 15, imageRendering: 'pixelated', display: 'block' } }
-                                />
-                            ) : (
-                                <span
-                                    title="No se puede tradear"
-                                    className="position-relative d-inline-block"
-                                    style={ { width: 31, height: 16 } }
-                                >
-                                    <img
-                                        src={ invTradeableImg }
-                                        alt="No se puede tradear"
-                                        style={ { width: 31, height: 15, imageRendering: 'pixelated', display: 'block' } }
-                                    />
-                                    <img
-                                        src={ invProhibitedImg }
-                                        alt=""
-                                        style={ { position: 'absolute', right: 0, top: 0, width: 16, height: 16, imageRendering: 'pixelated' } }
-                                    />
-                                </span>
-                            ) }
-                            { !selectedItem.isRecyclable && (
-                                <img
-                                    src={ invNoRecycleImg }
-                                    alt="No se puede reciclar en el Ecotrón"
-                                    title="No se puede reciclar en el Ecotrón"
-                                    style={ { width: 27, height: 16, imageRendering: 'pixelated', display: 'block' } }
-                                />
-                            ) }
-                        </div>
+            ) }
+            <Grid overflow="hidden" className="flex-grow-1">
+                <Column size={ isFlash2012 ? 8 : 7 } overflow="hidden">
+                    { !isFlash2012 && (
+                        <InventoryFurnitureSearchView groupItems={ groupItems } setGroupItems={ setFilteredGroupItems } />
                     ) }
+                    <AutoGrid columnCount={ isFlash2012 ? 6 : 5 }>
+                        { filteredGroupItems && (filteredGroupItems.length > 0) && filteredGroupItems.map((item, index) => <InventoryFurnitureItemView key={ index } groupItem={ item } />) }
+                    </AutoGrid>
                 </Column>
-                { selectedItem &&
-                    <Column grow justifyContent="between" gap={ 2 }>
-                        <Text grow truncate>{ selectedItem.name }</Text>
-                        <Column gap={ 1 }>
-                            { !!roomSession &&
-                                <Button variant="success" onClick={ event => attemptItemPlacement(selectedItem) }>
-                                    { LocalizeText('inventory.furni.placetoroom') }
-                                </Button> }
-                            { (selectedItem && selectedItem.isSellable) &&
-                                <Button onClick={ event => attemptPlaceMarketplaceOffer(selectedItem) }>
-                                    { LocalizeText('inventory.marketplace.sell') }
-                                </Button> }
-                        </Column>
-                    </Column> }
-            </Column>
-        </Grid>
+                <Column size={ isFlash2012 ? 4 : 5 } overflow="auto">
+                    <Column overflow="hidden" position="relative">
+                        <LayoutRoomPreviewerView roomPreviewer={ roomPreviewer } height={ 140 } />
+                        { selectedItem && selectedItem.stuffData.isUnique &&
+                            <LayoutLimitedEditionCompactPlateView className="top-2 end-2" position="absolute" uniqueNumber={ selectedItem.stuffData.uniqueNumber } uniqueSeries={ selectedItem.stuffData.uniqueSeries } /> }
+                        { (selectedItem && selectedItem.stuffData.rarityLevel > -1) &&
+                            <LayoutRarityLevelView className="top-2 end-2" position="absolute" level={ selectedItem.stuffData.rarityLevel } /> }
+                        { selectedItem && (
+                            <div
+                                className="position-absolute top-1 start-1 d-flex flex-column align-items-start inventory-preview-badges"
+                                style={ { zIndex: 5, gap: 3, pointerEvents: 'auto' } }
+                            >
+                                <div className="d-flex align-items-center" style={ { gap: 4 } }>
+                                    { selectedItem.isTradeable ? (
+                                        <img
+                                            src={ invTradeableImg }
+                                            alt="Se puede tradear"
+                                            title="Se puede tradear"
+                                            style={ { width: 31, height: 15, imageRendering: 'pixelated', display: 'block' } }
+                                        />
+                                    ) : (
+                                        <span
+                                            title="No se puede tradear"
+                                            className="position-relative d-inline-block"
+                                            style={ { width: 31, height: 16 } }
+                                        >
+                                            <img
+                                                src={ invTradeableImg }
+                                                alt="No se puede tradear"
+                                                style={ { width: 31, height: 15, imageRendering: 'pixelated', display: 'block' } }
+                                            />
+                                            <img
+                                                src={ invProhibitedImg }
+                                                alt=""
+                                                style={ { position: 'absolute', right: 0, top: 0, width: 16, height: 16, imageRendering: 'pixelated' } }
+                                            />
+                                        </span>
+                                    ) }
+                                    { isFlash2012 && (
+                                        <span className="inventory-trade-count">{ selectedItem.getTotalCount() }</span>
+                                    ) }
+                                </div>
+                                { !selectedItem.isRecyclable && (
+                                    <img
+                                        src={ invNoRecycleImg }
+                                        alt="No se puede reciclar en el Ecotrón"
+                                        title="No se puede reciclar en el Ecotrón"
+                                        style={ { width: 27, height: 16, imageRendering: 'pixelated', display: 'block' } }
+                                    />
+                                ) }
+                            </div>
+                        ) }
+                    </Column>
+                    { selectedItem &&
+                        <Column grow justifyContent="between" gap={ 2 }>
+                            <Text grow truncate>{ selectedItem.name }</Text>
+                            <Column gap={ 1 }>
+                                { !!roomSession &&
+                                    <Button variant="success" onClick={ event => attemptItemPlacement(selectedItem) }>
+                                        { LocalizeText('inventory.furni.placetoroom') }
+                                    </Button> }
+                                { (selectedItem && selectedItem.isSellable) &&
+                                    <Button onClick={ event => attemptPlaceMarketplaceOffer(selectedItem) }>
+                                        { LocalizeText('inventory.marketplace.sell') }
+                                    </Button> }
+                            </Column>
+                        </Column> }
+                </Column>
+            </Grid>
+        </Column>
     );
 }

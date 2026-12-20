@@ -136,7 +136,7 @@ export const InfoStandEditorView: FC<{}> = () =>
         return previewAction;
     }, [ activeCategory, previewPlate, previewFurni, previewAction ]);
 
-    const isSelectedUnlocked = unlocks[activeCategory]?.includes(selectedItem.id) || selectedItem.price === 0;
+    const isSelectedUnlocked = unlocks[activeCategory]?.includes(selectedItem.id) || (selectedItem.price === 0 && !(selectedItem as { staffOnly?: boolean }).staffOnly);
     const isSelectedEquipped =
         (activeCategory === 'plates' && equipped.plateId === selectedItem.id) ||
         (activeCategory === 'furnis' && equipped.furniId === selectedItem.id) ||

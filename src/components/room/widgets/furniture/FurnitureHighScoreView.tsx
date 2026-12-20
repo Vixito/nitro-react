@@ -1,5 +1,6 @@
 import { HighScoreDataType, RoomObjectCategory } from '@nitrots/nitro-renderer';
 import { FC, useEffect, useMemo, useState } from 'react';
+import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { LocalizeText } from '../../../../api';
 import { useFurnitureHighScoreWidget } from '../../../../hooks';
 import { ObjectLocationView } from '../object-location/ObjectLocationView';
@@ -111,7 +112,7 @@ const HighScoreBoardCard: FC<HighScoreCardProps> = ({ objectId, stuffData, title
                             onClick={ () => setPage(p => Math.max(1, p - 1)) }
                             aria-label="Página anterior"
                         >
-                            &lt;
+                            <FaArrowLeft />
                         </button>
                         <span className="hs-pager-label">Página { safePage } / { totalPages }</span>
                         <button
@@ -121,7 +122,7 @@ const HighScoreBoardCard: FC<HighScoreCardProps> = ({ objectId, stuffData, title
                             onClick={ () => setPage(p => Math.min(totalPages, p + 1)) }
                             aria-label="Página siguiente"
                         >
-                            &gt;
+                            <FaArrowRight />
                         </button>
                     </div>
                 </div>
