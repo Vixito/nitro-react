@@ -2340,14 +2340,27 @@ export const SpeedwayGameView: FC<{}> = () =>
         setScreen('loading');
         try
         {
-            await fetch('/api/games/speedway/start', { method: 'POST', credentials: 'include' });
-            if(usedPowers.length > 0)
+            if(!practiceMode)
             {
-                await fetch('/api/games/speedway/consume-powerups', {
-                    method: 'POST',
-                    credentials: 'include',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ powerups: usedPowers })
+                await fetch('/api/games/speedway/start', { method: 'POST', credentials: 'include' });
+                if(usedPowers.length > 0)
+                {
+                    await fetch('/api/games/speedway/consume-powerups', {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ powerups: usedPowers })
+                    });
+                }
+            }
+            else if(usedPowers.length > 0)
+            {
+                // Practice mode does not consume paid powerups from stash
+                setStash(prev =>
+                {
+                    const restored = { ...prev };
+                    for(const pu of usedPowers) restored[pu] = (restored[pu] || 0) + 1;
+                    return restored;
                 });
             }
         }
@@ -2361,7 +2374,7 @@ export const SpeedwayGameView: FC<{}> = () =>
             keysRef.current = { gas: false, brake: false, left: false, right: false, useSlot: -1, horn: false, pressedSpaceOnce: false };
             setScreen('racing');
         }, 650);
-    }, [ equippedPowers ]);
+    }, [ equippedPowers, practiceMode ]);
 
     useEffect(() =>
     {
@@ -2754,6 +2767,9 @@ export const SpeedwayGameView: FC<{}> = () =>
             setFinalStandings(podiumRows);
             setRaceFinished(true);
             playSfx('win', mutedRef.current);
+
+            // Practice mode grants no points, no economy rewards, and no achievements
+            if(practiceMode) return;
 
             const meRow = podiumRows.find(x => x.isHuman);
             const me = racers[0];
@@ -4587,7 +4603,11 @@ export const SpeedwayGameView: FC<{}> = () =>
                                             </div>
                                         )) }
                                     </div>
-                                    { finishReward && (
+                                    { practiceMode ? (
+                                        <div className="sw-podium-rewards">
+                                            <span>Modo práctica · Sin puntos ni premios</span>
+                                        </div>
+                                    ) : finishReward && (
                                         <div className="sw-podium-rewards">
                                             <span>+{ finishReward.score } pts</span>
                                             <span className="sw-cur-val">+{ finishReward.credits } <LayoutCurrencyIcon type={ -1 } /></span>
