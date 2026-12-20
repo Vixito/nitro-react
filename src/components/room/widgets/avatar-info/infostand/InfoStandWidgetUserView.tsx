@@ -5,6 +5,7 @@ import close2012Img from '../../../../../assets/images/infostand/close-2012.png'
 import pencilIconImg from '../../../../../assets/images/infostand/pencil-icon.png';
 import { AvatarInfoUser, CloneObject, CreateLinkEvent, GetConfiguration, GetGroupInformation, GetSessionDataManager, GetUserProfile, LocalizeText, SendMessageComposer } from '../../../../../api';
 import { getActionDef, getFurniDef, getPlateDef, useInfoStandFurniSprite, useUserInfoStandStyle } from '../../../../../api/infostand/InfoStandStyleService';
+import { getProfileSkinAvatarBg, useUserProfileSkin } from '../../../../../api/profile/ProfileSkinService';
 import { InfoStandPlateDecor, PlateEmblemIcon } from './InfoStandPlateDecor';
 import { Column, Flex, LayoutAvatarImageView, LayoutBadgeImageView, Text, UserProfileIconView } from '../../../../../common';
 import { useEraTheme, useMessageEvent, useRoom, useRoomSessionManagerEvent } from '../../../../../hooks';
@@ -32,6 +33,12 @@ export const InfoStandWidgetUserView: FC<InfoStandWidgetUserViewProps> = props =
     const isMobile = useIsMobile();
     const isFlash2012 = !isMobile && (currentEra === 'flash2012');
     const customStyle = useUserInfoStandStyle(avatarInfo?.webID);
+    const profileSkin = useUserProfileSkin(avatarInfo?.webID);
+    const profileSkinAvatarBg = useMemo(() =>
+        (!profileSkin.hideFrame && profileSkin.skinId && profileSkin.skinId !== 'none')
+            ? getProfileSkinAvatarBg(profileSkin.skinId)
+            : null,
+    [ profileSkin.hideFrame, profileSkin.skinId ]);
     const customPlate = useMemo(() => getPlateDef(customStyle.plateId), [ customStyle.plateId ]);
     const customFurni = useMemo(() => getFurniDef(customStyle.furniId), [ customStyle.furniId ]);
     const customAction = useMemo(() => getActionDef(customStyle.actionId), [ customStyle.actionId ]);
@@ -266,7 +273,13 @@ export const InfoStandWidgetUserView: FC<InfoStandWidgetUserViewProps> = props =
                 </Column>
                 <Column gap={ 1 }>
                     <Flex gap={ 1 } alignItems="center" className="infostand-user-main">
-                        <Column fullWidth pointer className="body-image infostand-custom-stage cursor-pointer" onClick={ event => GetUserProfile(avatarInfo.webID) }>
+                        <Column
+                            fullWidth
+                            pointer
+                            className={ `body-image infostand-custom-stage cursor-pointer${ profileSkinAvatarBg ? ` has-profile-skin-bg profile-skin-${ profileSkin.skinId }` : '' }` }
+                            style={ profileSkinAvatarBg ? ({ '--is-profile-skin-bg': `url(${ profileSkinAvatarBg })` } as CSSProperties) : undefined }
+                            onClick={ event => GetUserProfile(avatarInfo.webID) }
+                        >
                             { customFurniSprite && (
                                 <img src={ customFurniSprite } alt={ customFurni.name } className="infostand-furni-bg" />
                             ) }

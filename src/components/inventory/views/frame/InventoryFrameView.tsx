@@ -26,7 +26,7 @@ const PROFILE_FRAMES: ProfileFrameDef[] = [
     {
         id: 'habbten_nocturno',
         name: 'Nocturno Estelar',
-        description: 'Marco pixel-art completo con luna, cristales, nubes nocturnas, farola, trofeo y fondo de río estelar.',
+        description: 'Marco pixel-art con luna, cristales, nubes nocturnas y fondo de río estelar para perfil e InfoStand.',
         previewBg: skinNocturnoAvatarBgImg,
         thumbImg: skinNocturnoCornerTlImg
     }
@@ -91,49 +91,54 @@ export const InventoryFrameView: FC<{}> = () =>
     };
 
     return (
-        <Grid columnCount={ 7 } overflow="hidden" fullHeight>
-            <Column size={ 4 } overflow="auto" gap={ 1 }>
-                <div style={ { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 } }>
+        <Grid columnCount={ 7 } overflow="hidden" fullHeight className="inventory-frame-view">
+            <Column size={ 4 } overflow="auto" gap={ 1 } className="inventory-frame-list-col">
+                <div className="inventory-frame-grid" style={ { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 } }>
                     { unlockedFrames.map(frame => (
                         <LayoutGridItem
                             key={ frame.id }
                             itemActive={ selectedId === frame.id }
                             itemCount={ equippedId === frame.id ? 1 : 0 }
                             onClick={ () => setSelectedId(frame.id) }
-                            style={ { height: 54, position: 'relative', overflow: 'hidden' } }
+                            className="inventory-frame-tile"
+                            style={ { height: 50, position: 'relative', overflow: 'hidden' } }
                         >
                             { frame.previewBg ? (
                                 <img
                                     src={ frame.previewBg }
                                     alt={ frame.name }
-                                    style={ { width: 34, height: 46, objectFit: 'cover', imageRendering: 'pixelated', border: '1px solid #161d34' } }
+                                    className="inventory-frame-thumb"
+                                    style={ { width: 30, height: 42, objectFit: 'cover', imageRendering: 'pixelated', border: '1px solid #161d34' } }
                                 />
                             ) : (
-                                <Text small bold center>Clásico</Text>
+                                <Text small bold center className="inventory-frame-classic-lbl">Clásico</Text>
                             ) }
                         </LayoutGridItem>
                     )) }
                 </div>
             </Column>
-            <Column justifyContent="between" size={ 3 } overflow="auto" gap={ 2 }>
+            <Column justifyContent="between" size={ 3 } overflow="hidden" gap={ 2 } className="inventory-frame-detail-col">
                 { selectedFrame && (
                     <>
-                        <Column gap={ 2 }>
+                        <Column gap={ 2 } className="inventory-frame-detail-top">
                             <div
+                                className="inventory-frame-preview-card"
                                 style={ {
                                     position: 'relative',
                                     width: '100%',
-                                    height: 150,
-                                    borderRadius: 6,
-                                    border: selectedFrame.id === 'habbten_nocturno' ? '2px solid #182346' : '1px solid #999',
+                                    height: 112,
+                                    borderRadius: 4,
+                                    border: selectedFrame.id === 'habbten_nocturno' ? '2px solid #182346' : '1px solid #666',
                                     background: selectedFrame.id === 'habbten_nocturno' ? '#ecece7' : '#e2e2dc',
                                     overflow: 'hidden',
-                                    boxShadow: selectedFrame.id === 'habbten_nocturno' ? '0 0 0 2px #e6b83e' : 'none'
+                                    boxShadow: selectedFrame.id === 'habbten_nocturno' ? '0 0 0 1px #e6b83e' : 'none',
+                                    flexShrink: 0
                                 } }
                             >
                                 <div
+                                    className="inventory-frame-preview-hdr"
                                     style={ {
-                                        height: 22,
+                                        height: 20,
                                         backgroundImage: selectedFrame.id === 'habbten_nocturno' ? `url(${ skinNocturnoHeaderImg })` : undefined,
                                         backgroundColor: '#367897',
                                         backgroundSize: '100% 100%',
@@ -147,38 +152,45 @@ export const InventoryFrameView: FC<{}> = () =>
                                 >
                                     Perfil del usuario
                                 </div>
-                                <div style={ { padding: 10, display: 'flex', alignItems: 'center', gap: 10 } }>
+                                <div className="inventory-frame-preview-body" style={ { padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 8 } }>
                                     <div
                                         style={ {
-                                            width: 52,
-                                            height: 82,
+                                            width: 44,
+                                            height: 70,
                                             backgroundImage: selectedFrame.previewBg ? `url(${ selectedFrame.previewBg })` : undefined,
                                             backgroundSize: 'cover',
                                             backgroundColor: '#cfcfc9',
-                                            border: '1px solid #555',
-                                            imageRendering: 'pixelated'
+                                            border: '1px solid #444',
+                                            imageRendering: 'pixelated',
+                                            flexShrink: 0
                                         } }
                                     />
-                                    <div style={ { flex: 1, fontSize: 10, color: '#333' } }>
-                                        <div style={ { fontWeight: 700, marginBottom: 4 } }>{ selectedFrame.name }</div>
-                                        <div style={ { opacity: 0.8 } }>{ selectedFrame.description }</div>
+                                    <div style={ { flex: 1, display: 'flex', flexDirection: 'column', gap: 5 } }>
+                                        <div style={ { height: 7, width: '78%', background: '#9da5b0', borderRadius: 2 } } />
+                                        <div style={ { height: 5, width: '58%', background: '#c4c9d0', borderRadius: 2 } } />
+                                        <div style={ { height: 5, width: '68%', background: '#c4c9d0', borderRadius: 2 } } />
+                                        <div style={ { display: 'flex', gap: 4, marginTop: 4 } }>
+                                            <div style={ { width: 16, height: 16, background: '#cfd4da', borderRadius: 2 } } />
+                                            <div style={ { width: 16, height: 16, background: '#cfd4da', borderRadius: 2 } } />
+                                            <div style={ { width: 16, height: 16, background: '#cfd4da', borderRadius: 2 } } />
+                                        </div>
                                     </div>
                                 </div>
                                 { selectedFrame.id === 'habbten_nocturno' && (
                                     <>
-                                        <img src={ skinNocturnoCornerTlImg } alt="" style={ { position: 'absolute', top: -6, left: -6, width: 54, imageRendering: 'pixelated', pointerEvents: 'none' } } />
-                                        <img src={ skinNocturnoCornerTrImg } alt="" style={ { position: 'absolute', top: -6, right: -6, width: 58, imageRendering: 'pixelated', pointerEvents: 'none' } } />
-                                        <img src={ skinNocturnoCornerBlImg } alt="" style={ { position: 'absolute', bottom: -5, left: -5, width: 62, imageRendering: 'pixelated', pointerEvents: 'none' } } />
-                                        <img src={ skinNocturnoCornerBrImg } alt="" style={ { position: 'absolute', bottom: -5, right: -5, width: 64, imageRendering: 'pixelated', pointerEvents: 'none' } } />
+                                        <img src={ skinNocturnoCornerTlImg } alt="" style={ { position: 'absolute', top: -6, left: -6, width: 46, imageRendering: 'pixelated', pointerEvents: 'none' } } />
+                                        <img src={ skinNocturnoCornerTrImg } alt="" style={ { position: 'absolute', top: -6, right: -6, width: 50, imageRendering: 'pixelated', pointerEvents: 'none' } } />
+                                        <img src={ skinNocturnoCornerBlImg } alt="" style={ { position: 'absolute', bottom: -5, left: -5, width: 52, imageRendering: 'pixelated', pointerEvents: 'none' } } />
+                                        <img src={ skinNocturnoCornerBrImg } alt="" style={ { position: 'absolute', bottom: -5, right: -5, width: 54, imageRendering: 'pixelated', pointerEvents: 'none' } } />
                                     </>
                                 ) }
                             </div>
-                            <Column gap={ 1 }>
-                                <Text bold>{ selectedFrame.name }</Text>
-                                <Text small>{ selectedFrame.description }</Text>
+                            <Column gap={ 1 } className="inventory-frame-meta">
+                                <Text bold className="inventory-frame-title">{ selectedFrame.name }</Text>
+                                <Text small className="inventory-frame-desc">{ selectedFrame.description }</Text>
                             </Column>
                         </Column>
-                        <Flex gap={ 2 }>
+                        <Flex gap={ 2 } className="inventory-frame-actions" style={ { flexShrink: 0 } }>
                             { isSelectedEquipped && selectedFrame.id !== 'none' ? (
                                 <Button fullWidth variant="danger" disabled={ busy } onClick={ () => applySkin('none') }>
                                     Quitar marco

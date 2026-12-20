@@ -41,13 +41,23 @@ export const ChatInputView: FC<{}> = props =>
         return true;
     }, [ inputRef ]);
 
+    const isGameCenterOrOverlayActive = useCallback(() =>
+    {
+        return document.body.classList.contains('lido-diving-active')
+            || Boolean(document.querySelector('.game-center-root, .speedway-game-root, .snowstorm-game-root, .battleball-game-root, .fastfood-game-root, .wobble-game-root, .snowstorm-lobby-window, .game-center-stage, .game-stage-container, .lido-fullscreen-camera'));
+    }, []);
+
     const setInputFocus = useCallback(() =>
     {
-        if(document.body.classList.contains('lido-diving-active') || document.querySelector('.lido-fullscreen-camera')) return;
+        if(isGameCenterOrOverlayActive())
+        {
+            inputRef.current?.blur();
+            return;
+        }
         inputRef.current.focus();
 
         inputRef.current.setSelectionRange((inputRef.current.value.length * 2), (inputRef.current.value.length * 2));
-    }, [ inputRef ]);
+    }, [ inputRef, isGameCenterOrOverlayActive ]);
 
     const checkSpecialKeywordForInput = useCallback(() =>
     {
@@ -121,7 +131,11 @@ export const ChatInputView: FC<{}> = props =>
 
     const updateChatInput = useCallback((value: string) =>
     {
-        if(document.body.classList.contains('lido-diving-active') || document.querySelector('.lido-fullscreen-camera')) return;
+        if(isGameCenterOrOverlayActive())
+        {
+            inputRef.current?.blur();
+            return;
+        }
 
         if(!value || !value.length)
         {
@@ -134,11 +148,18 @@ export const ChatInputView: FC<{}> = props =>
         }
 
         setChatValue(StripControlCharacters(value));
-    }, [ setIsTyping, setIsIdle ]);
+    }, [ setIsTyping, setIsIdle, isGameCenterOrOverlayActive ]);
 
     const onKeyDownEvent = useCallback((event: KeyboardEvent) =>
     {
-        if(document.body.classList.contains('habbten-rp-client') || document.body.classList.contains('lido-diving-active') || document.querySelector('.snowstorm-game-root, .battleball-game-root, .game-center-stage, .game-stage-container, .lido-fullscreen-camera')) return;
+        if(document.body.classList.contains('habbten-rp-client') || isGameCenterOrOverlayActive())
+        {
+            if(inputRef.current && (document.activeElement === inputRef.current))
+            {
+                inputRef.current.blur();
+            }
+            return;
+        }
         if(floodBlocked || !inputRef.current || anotherInputHasFocus()) return;
 
         if(document.activeElement !== inputRef.current) setInputFocus();
@@ -168,7 +189,7 @@ export const ChatInputView: FC<{}> = props =>
                 return;
         }
 
-    }, [ floodBlocked, inputRef, chatModeIdWhisper, anotherInputHasFocus, setInputFocus, checkSpecialKeywordForInput, sendChatValue ]);
+    }, [ floodBlocked, inputRef, chatModeIdWhisper, anotherInputHasFocus, setInputFocus, checkSpecialKeywordForInput, sendChatValue, isGameCenterOrOverlayActive ]);
 
     useUiEvent<RoomWidgetUpdateChatInputContentEvent>(RoomWidgetUpdateChatInputContentEvent.CHAT_INPUT_CONTENT, event =>
     {
@@ -253,9 +274,17 @@ export const ChatInputView: FC<{}> = props =>
     {
         document.body.addEventListener('keydown', onKeyDownEvent);
 
+        const onMinigameState = (e: Event) =>
+        {
+            const active = Boolean((e as CustomEvent<{ active?: boolean }>)?.detail?.active);
+            if(active && inputRef.current) inputRef.current.blur();
+        };
+        window.addEventListener('habbten-minigame-state', onMinigameState);
+
         return () =>
         {
             document.body.removeEventListener('keydown', onKeyDownEvent);
+            window.removeEventListener('habbten-minigame-state', onMinigameState);
         }
     }, [ onKeyDownEvent ]);
 

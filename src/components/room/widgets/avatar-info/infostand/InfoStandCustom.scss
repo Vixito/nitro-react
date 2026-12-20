@@ -378,6 +378,40 @@ body .nitro-infostand-container .nitro-infostand.has-custom-plate,
         justify-content: center !important;
         padding: 4px 2px !important;
 
+        &.has-profile-skin-bg {
+            background-color: #161d34 !important;
+            background-image: var(--is-profile-skin-bg) !important;
+            background-size: 100% 100% !important;
+            background-position: center center !important;
+            background-repeat: no-repeat !important;
+            image-rendering: pixelated !important;
+            border: 1px solid #12182b !important;
+            box-shadow: inset 0 0 0 1px #e6b83e !important;
+            border-radius: 2px !important;
+        }
+    }
+}
+
+// High-specificity override so active Profile Frame backdrop always shows in Modern, Flash 2012, Retro 2006 & Mobile InfoStands
+body[data-era] .nitro-infostand-container .nitro-infostand .body-image.infostand-custom-stage.has-profile-skin-bg,
+body.era-flash-2012 .nitro-infostand-container .nitro-infostand .body-image.infostand-custom-stage.has-profile-skin-bg,
+body.era-shockwave-2006 .nitro-infostand-container .nitro-infostand .body-image.infostand-custom-stage.has-profile-skin-bg,
+body.is-mobile-ui .nitro-infostand-container .nitro-infostand .body-image.infostand-custom-stage.has-profile-skin-bg {
+    background-color: #161d34 !important;
+    background-image: var(--is-profile-skin-bg) !important;
+    background-size: 100% 100% !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+    image-rendering: pixelated !important;
+    border: 1px solid #12182b !important;
+    box-shadow: inset 0 0 0 1px #e6b83e !important;
+    border-radius: 2px !important;
+}
+
+.nitro-infostand-container .nitro-infostand,
+.nitro-infostand {
+    .body-image.infostand-custom-stage {
+
         .infostand-furni-bg {
             position: absolute !important;
             bottom: 4px !important;

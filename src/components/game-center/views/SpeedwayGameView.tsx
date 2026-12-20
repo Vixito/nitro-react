@@ -1,5 +1,6 @@
+import { AvatarScaleType, AvatarSetType } from '@nitrots/nitro-renderer';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { GetSessionDataManager } from '../../../api';
+import { GetAvatarRenderManager, GetSessionDataManager } from '../../../api';
 import { useGameCenter } from '../../../hooks';
 import groundGrassImg from '../../../assets/images/gamecenter/speedway/ground_grass.png';
 import groundSandImg from '../../../assets/images/gamecenter/speedway/ground_sand.png';
@@ -156,10 +157,16 @@ const TRACKS: TrackDef[] = [
 ];
 
 const TOTAL_LAPS = 3;
-const WORLD_W = 1900;
-const WORLD_H = 1480;
-const ROAD_HALF_W = 76;
-const SLOT_OFFSETS = [ -42, -14, 14, 42 ]; // 4 fixed slot-car rails!
+const WORLD_W = 2400;
+const WORLD_H = 1860;
+const ROAD_HALF_W = 116;
+const SLOT_OFFSETS = [ -66, -22, 22, 66 ]; // 4 fixed slot-car rails scaled for large Habbo cars!
+
+const AI_FIGURES = [
+    'hr-155-31.hd-180-1.ch-255-66.lg-275-82.sh-290-62.ea-1404-64',
+    'hr-515-33.hd-600-1.ch-635-70.lg-716-66.sh-730-62.ha-1012-70',
+    'hr-893-45.hd-209-1.ch-210-66.lg-285-82.sh-305-62.ea-1406-62'
+];
 
 const PU_ICONS: Record<PowerupType, string> = {
     boost: puBoostImg,
@@ -191,6 +198,7 @@ interface Racer
 {
     id: string;
     name: string;
+    figure: string;
     isHuman: boolean;
     color: string;
     carId: string;
@@ -361,12 +369,373 @@ function playHornBeep(): void
     catch {}
 }
 
-function drawIsoCar(
+interface AvatarHeadSet
+{
+    dirs: Array<HTMLImageElement | null>;
+}
+
+function loadHabboHeadSet(figure: string, onUpdate?: () => void): AvatarHeadSet
+{
+    const set: AvatarHeadSet = { dirs: [ null, null, null, null, null, null, null, null ] };
+    const safeFig = (figure && figure.trim().length > 0)
+        ? figure.trim()
+        : 'hr-100-61.hd-180-1.ch-210-66.lg-270-82.sh-290-62';
+
+    const build = (attempt: number) =>
+    {
+        try
+        {
+            const manager = GetAvatarRenderManager();
+            if(!manager) return;
+
+            const avatarImg = manager.createAvatarImage(safeFig, AvatarScaleType.LARGE, 'M', {
+                resetFigure: () =>
+                {
+                    if(attempt < 4) window.setTimeout(() => build(attempt + 1), 120);
+                },
+                dispose: () => {},
+                disposed: false
+            }, null);
+
+            if(!avatarImg) return;
+
+            const isPh = avatarImg.isPlaceholder();
+            for(let dir = 0; dir < 8; dir++)
+            {
+                avatarImg.setDirection(AvatarSetType.FULL, dir);
+                avatarImg.setDirection(AvatarSetType.HEAD, dir);
+                const cropped = avatarImg.getCroppedImage(AvatarSetType.HEAD);
+                if(cropped && cropped.src)
+                {
+                    const im = new Image();
+                    im.onload = () => { set.dirs[dir] = im; if(onUpdate) onUpdate(); };
+                    im.src = cropped.src;
+                }
+            }
+
+            if(isPh && attempt < 5)
+            {
+                window.setTimeout(() => build(attempt + 1), 400);
+            }
+        }
+        catch {}
+    };
+
+    build(0);
+    return set;
+}
+
+interface IsoBoxPart
+{
+    // Local car-space center (x = forward, y = right, z = up) and full dimensions
+    x: number;
+    y: number;
+    z: number;
+    lx: number;
+    ly: number;
+    lz: number;
+    color: string;
+    topColor?: string;
+    sideColorA?: string;
+    sideColorB?: string;
+    outline?: string;
+    alpha?: number;
+    decal?: 'num1' | 'stripe' | 'headlight' | 'taillight';
+}
+
+function getCarBoxParts(carId: string, color: string): { parts: IsoBoxPart[]; seatX: number; seatZ: number }
+{
+    const dark = '#1b1f27';
+    const tire = '#15181e';
+    const rim = '#d1d5db';
+    const chrome = '#e5e7eb';
+    const glass = '#93c5fd';
+    const accent = shadeHex(color, 1.24);
+    const deep = shadeHex(color, 0.72);
+
+    const makeWheel = (wx: number, wy: number, size: number, width: number): IsoBoxPart[] => [
+        { x: wx, y: wy, z: size * 0.5, lx: size, ly: width, lz: size, color: tire, topColor: '#252a34', sideColorA: '#111419', sideColorB: '#0c0e12' },
+        { x: wx, y: wy + (wy >= 0 ? width * 0.42 : -width * 0.42), z: size * 0.5, lx: size * 0.52, ly: 2, lz: size * 0.52, color: rim, topColor: '#f3f4f6', sideColorA: '#cbd5e1', sideColorB: '#94a3b8' }
+    ];
+
+    if(carId === 'c2')
+    {
+        // Classic 1950s Habbo Convertible with tailfins, chrome bumper & open cabin
+        return {
+            seatX: -2,
+            seatZ: 14,
+            parts: [
+                ...makeWheel(18, -16, 12, 6), ...makeWheel(18, 16, 12, 6),
+                ...makeWheel(-18, -16, 12, 6), ...makeWheel(-18, 16, 12, 6),
+                // Main lower body
+                { x: 0, y: 0, z: 9, lx: 56, ly: 28, lz: 12, color },
+                // Chrome front & rear bumpers
+                { x: 29, y: 0, z: 7, lx: 4, ly: 29, lz: 6, color: chrome },
+                { x: -29, y: 0, z: 7, lx: 4, ly: 29, lz: 6, color: chrome },
+                // Hood top
+                { x: 17, y: 0, z: 16, lx: 20, ly: 24, lz: 4, color: accent },
+                // Left & right tailfins
+                { x: -20, y: -12, z: 18, lx: 18, ly: 4, lz: 8, color: accent },
+                { x: -20, y: 12, z: 18, lx: 18, ly: 4, lz: 8, color: accent },
+                // Cabin dark interior
+                { x: -3, y: 0, z: 15, lx: 20, ly: 20, lz: 4, color: dark },
+                // Windshield
+                { x: 8, y: 0, z: 20, lx: 3, ly: 24, lz: 9, color: glass, alpha: 0.85 },
+                // Headlights
+                { x: 28, y: -10, z: 13, lx: 3, ly: 5, lz: 4, color: '#fef08a' },
+                { x: 28, y: 10, z: 13, lx: 3, ly: 5, lz: 4, color: '#fef08a' }
+            ]
+        };
+    }
+
+    if(carId === 'c3')
+    {
+        // Compact Habbo Mini / Sports GT with twin white racing stripes
+        return {
+            seatX: -2,
+            seatZ: 16,
+            parts: [
+                ...makeWheel(15, -15, 12, 6), ...makeWheel(15, 15, 12, 6),
+                ...makeWheel(-15, -15, 12, 6), ...makeWheel(-15, 15, 12, 6),
+                // Chunky compact body
+                { x: 0, y: 0, z: 10, lx: 46, ly: 28, lz: 14, color },
+                // Front hood with twin white racing stripes
+                { x: 14, y: -5, z: 17.5, lx: 16, ly: 4, lz: 2, color: '#ffffff' },
+                { x: 14, y: 5, z: 17.5, lx: 16, ly: 4, lz: 2, color: '#ffffff' },
+                // Front grille + headlights
+                { x: 23.5, y: 0, z: 9, lx: 3, ly: 14, lz: 7, color: '#27272a' },
+                { x: 23.5, y: -10, z: 12, lx: 3, ly: 5, lz: 5, color: '#fef08a' },
+                { x: 23.5, y: 10, z: 12, lx: 3, ly: 5, lz: 5, color: '#fef08a' },
+                // Open top cockpit & rear roll bar
+                { x: -3, y: 0, z: 17, lx: 18, ly: 21, lz: 4, color: dark },
+                { x: 7, y: 0, z: 22, lx: 3, ly: 23, lz: 8, color: glass, alpha: 0.85 },
+                { x: -22, y: 0, z: 20, lx: 5, ly: 24, lz: 4, color: deep }
+            ]
+        };
+    }
+
+    if(carId === 'c10')
+    {
+        // Tractor Turbo: huge rear wheels, tall front hood + smokestack
+        return {
+            seatX: -10,
+            seatZ: 22,
+            parts: [
+                ...makeWheel(18, -14, 11, 6), ...makeWheel(18, 14, 11, 6),
+                ...makeWheel(-12, -18, 22, 9), ...makeWheel(-12, 18, 22, 9),
+                // Chassis & hood
+                { x: 6, y: 0, z: 14, lx: 36, ly: 18, lz: 14, color },
+                { x: 24.5, y: 0, z: 13, lx: 3, ly: 14, lz: 11, color: '#1f2937' },
+                // Exhaust smokestack
+                { x: 15, y: -10, z: 27, lx: 4, ly: 4, lz: 16, color: '#52525b' },
+                // Rear cab seat & fenders
+                { x: -11, y: 0, z: 17, lx: 18, ly: 22, lz: 10, color: deep },
+                { x: -12, y: -14, z: 22, lx: 16, ly: 6, lz: 4, color: accent },
+                { x: -12, y: 14, z: 22, lx: 16, ly: 6, lz: 4, color: accent }
+            ]
+        };
+    }
+
+    if(carId === 'c11')
+    {
+        // OVNI Galáctico: glowing saucer + dome around avatar
+        return {
+            seatX: 0,
+            seatZ: 18,
+            parts: [
+                // Hovering saucer layers
+                { x: 0, y: 0, z: 10, lx: 46, ly: 42, lz: 6, color: '#475569' },
+                { x: 0, y: 0, z: 15, lx: 38, ly: 34, lz: 6, color },
+                // Glowing rim lights
+                { x: 22, y: 0, z: 12, lx: 5, ly: 8, lz: 4, color: '#38bdf8' },
+                { x: -22, y: 0, z: 12, lx: 5, ly: 8, lz: 4, color: '#f43f5e' },
+                { x: 0, y: -20, z: 12, lx: 8, ly: 5, lz: 4, color: '#fde047' },
+                { x: 0, y: 20, z: 12, lx: 8, ly: 5, lz: 4, color: '#fde047' },
+                // Cockpit seat rim
+                { x: 0, y: 0, z: 19, lx: 22, ly: 20, lz: 4, color: dark }
+            ]
+        };
+    }
+
+    if(carId === 'c12')
+    {
+        // Furgoneta Retro: boxy Habbo van with white top & stripe
+        return {
+            seatX: 4,
+            seatZ: 18,
+            parts: [
+                ...makeWheel(16, -15, 12, 6), ...makeWheel(16, 15, 12, 6),
+                ...makeWheel(-16, -15, 12, 6), ...makeWheel(-16, 15, 12, 6),
+                // Lower colored hull
+                { x: 0, y: 0, z: 11, lx: 52, ly: 28, lz: 14, color },
+                // White upper rear cabin + open front sunroof for avatar
+                { x: -12, y: 0, z: 22, lx: 26, ly: 26, lz: 10, color: '#f8fafc' },
+                // Front windshield & headlights
+                { x: 25.5, y: 0, z: 18, lx: 3, ly: 24, lz: 8, color: glass, alpha: 0.85 },
+                { x: 26.5, y: -9, z: 10, lx: 3, ly: 5, lz: 4, color: '#fef08a' },
+                { x: 26.5, y: 9, z: 10, lx: 3, ly: 5, lz: 4, color: '#fef08a' },
+                // Sunroof interior
+                { x: 8, y: 0, z: 18, lx: 16, ly: 20, lz: 4, color: dark }
+            ]
+        };
+    }
+
+    if(carId === 'c13')
+    {
+        // Pato Móvil: classic Habbo Duck car with orange beak & wings!
+        return {
+            seatX: -4,
+            seatZ: 17,
+            parts: [
+                ...makeWheel(14, -15, 11, 6), ...makeWheel(14, 15, 11, 6),
+                ...makeWheel(-14, -15, 11, 6), ...makeWheel(-14, 15, 11, 6),
+                // Duck body
+                { x: -2, y: 0, z: 11, lx: 44, ly: 26, lz: 14, color },
+                // Duck wings on sides
+                { x: -4, y: -15, z: 13, lx: 22, ly: 5, lz: 8, color: accent },
+                { x: -4, y: 15, z: 13, lx: 22, ly: 5, lz: 8, color: accent },
+                // Duck head front + orange bill!
+                { x: 18, y: 0, z: 17, lx: 14, ly: 16, lz: 12, color },
+                { x: 28, y: 0, z: 14, lx: 11, ly: 14, lz: 6, color: '#f97316' },
+                // Duck eyes
+                { x: 21, y: -8.5, z: 20, lx: 4, ly: 2, lz: 4, color: '#111827' },
+                { x: 21, y: 8.5, z: 20, lx: 4, ly: 2, lz: 4, color: '#111827' },
+                // Tail feather
+                { x: -24, y: 0, z: 18, lx: 8, ly: 12, lz: 8, color: accent },
+                // Cockpit seat
+                { x: -4, y: 0, z: 18, lx: 16, ly: 18, lz: 3, color: dark }
+            ]
+        };
+    }
+
+    // Default `c1` — Fórmula Habbten (exact yellow/silver/colored Habbo F1 from Varie/Image 42.png!)
+    return {
+        seatX: -2,
+        seatZ: 14,
+        parts: [
+            // 4 wide exposed F1 racing slicks with whitewall/silver rims
+            ...makeWheel(19, -18, 13, 8), ...makeWheel(19, 18, 13, 8),
+            ...makeWheel(-19, -19, 15, 9), ...makeWheel(-19, 19, 15, 9),
+            // Wide front spoiler wing
+            { x: 29, y: 0, z: 6, lx: 8, ly: 34, lz: 4, color: accent },
+            // Tapered F1 nose cone + racing #1 white pad
+            { x: 18, y: 0, z: 9, lx: 20, ly: 14, lz: 9, color },
+            { x: 20, y: 0, z: 14, lx: 10, ly: 10, lz: 1.5, color: '#ffffff', decal: 'num1' },
+            // Sculpted sidepods
+            { x: -3, y: -12, z: 9, lx: 26, ly: 9, lz: 10, color },
+            { x: -3, y: 12, z: 9, lx: 26, ly: 9, lz: 10, color },
+            // Central chassis & engine cover
+            { x: -6, y: 0, z: 10, lx: 34, ly: 16, lz: 12, color },
+            // Deep cockpit well
+            { x: -2, y: 0, z: 16, lx: 15, ly: 13, lz: 3, color: dark },
+            // Tall rear spoiler struts + wide rear wing!
+            { x: -24, y: -6, z: 17, lx: 4, ly: 3, lz: 10, color: dark },
+            { x: -24, y: 6, z: 17, lx: 4, ly: 3, lz: 10, color: dark },
+            { x: -25, y: 0, z: 23, lx: 9, ly: 32, lz: 4, color: accent }
+        ]
+    };
+}
+
+function drawIsoBox(
     ctx: CanvasRenderingContext2D,
     sx: number,
     sy: number,
-    isoAngle: number,
+    cosA: number,
+    sinA: number,
+    p: IsoBoxPart
+)
+{
+    const hx = p.lx * 0.5;
+    const hy = p.ly * 0.5;
+    const hz = p.lz * 0.5;
+
+    // 8 local corners -> rotated around Z -> isometric 2:1 screen coordinates
+    const proj = (dx: number, dy: number, dz: number) =>
+    {
+        const lx = p.x + dx;
+        const ly = p.y + dy;
+        const lz = p.z + dz;
+        const rx = lx * cosA - ly * sinA;
+        const ry = lx * sinA + ly * cosA;
+        return {
+            x: sx + (rx - ry) * 0.72,
+            y: sy + (rx + ry) * 0.36 - lz
+        };
+    };
+
+    const topC = p.topColor || shadeHex(p.color, 1.15);
+    const sideA = p.sideColorA || shadeHex(p.color, 0.92);
+    const sideB = p.sideColorB || shadeHex(p.color, 0.66);
+    const stroke = p.outline || '#0f1116';
+
+    const drawQuad = (pts: Array<{ x: number; y: number }>, fill: string) =>
+    {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        ctx.lineTo(pts[1].x, pts[1].y);
+        ctx.lineTo(pts[2].x, pts[2].y);
+        ctx.lineTo(pts[3].x, pts[3].y);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.35;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+    };
+
+    ctx.save();
+    if(p.alpha !== undefined) ctx.globalAlpha = p.alpha;
+
+    // Camera looks from (+1, +1, +1) direction in world space, so a face normal (nx, ny) is visible when nx + ny > 0!
+    // Face +X normal in world: (cosA, sinA), dot with (1,1) = cosA + sinA
+    const visPosX = (cosA + sinA) >= 0;
+    // Face +Y normal in world: (-sinA, cosA), dot with (1,1) = cosA - sinA
+    const visPosY = (cosA - sinA) >= 0;
+
+    if(visPosX)
+    {
+        drawQuad([ proj(hx, -hy, -hz), proj(hx, hy, -hz), proj(hx, hy, hz), proj(hx, -hy, hz) ], sideA);
+    }
+    else
+    {
+        drawQuad([ proj(-hx, -hy, -hz), proj(-hx, hy, -hz), proj(-hx, hy, hz), proj(-hx, -hy, hz) ], sideB);
+    }
+
+    if(visPosY)
+    {
+        drawQuad([ proj(-hx, hy, -hz), proj(hx, hy, -hz), proj(hx, hy, hz), proj(-hx, hy, hz) ], sideB);
+    }
+    else
+    {
+        drawQuad([ proj(-hx, -hy, -hz), proj(hx, -hy, -hz), proj(hx, -hy, hz), proj(-hx, -hy, hz) ], sideA);
+    }
+
+    // Top face (+Z) is always visible
+    const topPts = [ proj(-hx, -hy, hz), proj(hx, -hy, hz), proj(hx, hy, hz), proj(-hx, hy, hz) ];
+    drawQuad(topPts, topC);
+
+    if(p.decal === 'num1')
+    {
+        const center = proj(0, 0, hz + 0.5);
+        ctx.fillStyle = '#111827';
+        ctx.font = 'bold 8px Ubuntu, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('1', center.x, center.y);
+    }
+
+    ctx.restore();
+}
+
+function drawIsoHabboCar(
+    ctx: CanvasRenderingContext2D,
+    sx: number,
+    sy: number,
+    worldAngle: number,
+    carId: string,
     color: string,
+    avatarHeads: AvatarHeadSet | undefined,
     isBoost: boolean,
     isSpinning: boolean,
     name: string,
@@ -374,113 +743,122 @@ function drawIsoCar(
     hornTimer: number
 )
 {
-    ctx.save();
-    ctx.translate(sx, sy);
+    const cosA = Math.cos(worldAngle);
+    const sinA = Math.sin(worldAngle);
 
-    // Ground drop shadow (oval)
+    // Map world heading angle to exact Habbo 8-way direction (0..7)
+    const habboDir = ((Math.round((worldAngle * 4) / Math.PI) + 2) % 8 + 8) % 8;
+
+    // 1. Soft oval isometric ground shadow beneath the vehicle
     ctx.save();
-    ctx.scale(1, 0.58);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+    ctx.translate(sx, sy + 2);
+    ctx.scale(1, 0.52);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.beginPath();
-    ctx.arc(2, 12, 22, 0, Math.PI * 2);
+    ctx.arc(0, 4, 34, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    ctx.rotate(isoAngle);
-
-    // 4 chunky Habbo wheels
-    ctx.fillStyle = '#111827';
-    ctx.strokeStyle = '#000000';
-    ctx.lineWidth = 1.5;
-    const wheelRects: Array<[number, number, number, number]> = [
-        [ -16, -13, 10, 5 ], [ 7, -13, 10, 5 ],
-        [ -16, 8, 10, 5 ], [ 7, 8, 10, 5 ]
-    ];
-    for(const [ wx, wy, ww, wh ] of wheelRects)
-    {
-        ctx.fillRect(wx, wy, ww, wh);
-        ctx.strokeRect(wx, wy, ww, wh);
-    }
-
-    // Lower 3D chassis depth skirt
-    ctx.fillStyle = shadeHex(color, 0.62);
-    ctx.strokeStyle = '#000000';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(-20, -8, 40, 20, 5);
-    ctx.fill();
-    ctx.stroke();
-
-    // Main top painted body (lifted slightly for 2.5D Habbo pixel feel)
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.roundRect(-20, -12, 40, 18, 5);
-    ctx.fill();
-    ctx.stroke();
-
-    // Hood highlight & racing stripe
-    ctx.fillStyle = shadeHex(color, 1.25);
-    ctx.fillRect(-14, -10, 28, 4);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(-14, -4, 30, 3);
-
-    // Rear spoiler wing
-    ctx.fillStyle = shadeHex(color, 0.78);
-    ctx.fillRect(-23, -13, 6, 20);
-    ctx.strokeRect(-23, -13, 6, 20);
-
-    // Cockpit opening
-    ctx.fillStyle = '#1e293b';
-    ctx.beginPath();
-    ctx.roundRect(-7, -9, 15, 12, 3);
-    ctx.fill();
-    ctx.stroke();
-
-    // White Habbo racing helmet driver inside cockpit!
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(0, -3, 6.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Visor
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(2, -6, 4, 6);
-
-    // Turbo flame exhaust
+    // 2. Turbo exhaust flames behind rear bumper
     if(isBoost)
     {
-        ctx.fillStyle = '#facc15';
-        ctx.beginPath();
-        ctx.moveTo(-23, -6);
-        ctx.lineTo(-38 - Math.random() * 14, -3);
-        ctx.lineTo(-23, 1);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath();
-        ctx.moveTo(-23, -4);
-        ctx.lineTo(-31 - Math.random() * 8, -3);
-        ctx.lineTo(-23, -1);
-        ctx.closePath();
-        ctx.fill();
-    }
-
-    ctx.restore();
-
-    // Spinning-top ("trompo") motion rings around car when spinning out!
-    if(isSpinning)
-    {
+        const bx = sx + ((-30 * cosA) - (-30 * sinA)) * 0.72;
+        const by = sy + ((-30 * cosA) + (-30 * sinA)) * 0.36 - 9;
+        const fx = sx + ((-52 * cosA) - (-52 * sinA)) * 0.72;
+        const fy = sy + ((-52 * cosA) + (-52 * sinA)) * 0.36 - 9;
         ctx.save();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([ 6, 5 ]);
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.ellipse(sx, sy + 2, 28, 15, 0, 0, Math.PI * 2);
+        ctx.moveTo(bx, by);
+        ctx.lineTo(fx + (Math.random() - 0.5) * 6, fy + (Math.random() - 0.5) * 4);
+        ctx.stroke();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo((bx + fx) * 0.5, (by + fy) * 0.5);
         ctx.stroke();
         ctx.restore();
     }
 
-    // Horn bubble
+    // 3. Build 3D Habbo vehicle parts + Real Habbo Avatar seated in cockpit, depth-sorted!
+    const { parts, seatX, seatZ } = getCarBoxParts(carId, color);
+
+    type DrawItem = { depth: number; run: () => void };
+    const queue: DrawItem[] = parts.map(p =>
+    {
+        const rx = p.x * cosA - p.y * sinA;
+        const ry = p.x * sinA + p.y * cosA;
+        return {
+            depth: rx + ry + p.z * 0.45,
+            run: () => drawIsoBox(ctx, sx, sy, cosA, sinA, p)
+        };
+    });
+
+    // Real Habbo Avatar sitting inside the cockpit!
+    const seatRx = seatX * cosA;
+    const seatRy = seatX * sinA;
+    const seatScreenX = sx + (seatRx - seatRy) * 0.72;
+    const seatScreenY = sy + (seatRx + seatRy) * 0.36 - seatZ;
+
+    queue.push({
+        depth: seatRx + seatRy + seatZ * 0.45 + 6,
+        run: () =>
+        {
+            // Driver shoulders / racing suit collar inside cockpit
+            ctx.save();
+            ctx.fillStyle = isHuman ? '#ffffff' : shadeHex(color, 1.3);
+            ctx.strokeStyle = '#0f1116';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(seatScreenX - 8, seatScreenY - 8, 16, 10, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            // Real Habbo Avatar Head sprite facing exact direction!
+            const headImg = avatarHeads?.dirs[habboDir] || avatarHeads?.dirs[2] || avatarHeads?.dirs.find(Boolean) || null;
+            if(headImg && headImg.complete && headImg.naturalWidth > 0)
+            {
+                ctx.imageSmoothingEnabled = false;
+                const scale = 0.88;
+                const drawW = Math.round(headImg.naturalWidth * scale);
+                const drawH = Math.round(headImg.naturalHeight * scale);
+                ctx.drawImage(headImg, Math.round(seatScreenX - drawW * 0.5), Math.round(seatScreenY - drawH - 2), drawW, drawH);
+            }
+            else
+            {
+                // Clean Habbo-style fallback racing helmet only while avatar asset loads
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(seatScreenX, seatScreenY - 14, 9, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#111827';
+                ctx.fillRect(seatScreenX - 4, seatScreenY - 17, 8, 5);
+            }
+            ctx.restore();
+        }
+    });
+
+    queue.sort((a, b) => a.depth - b.depth);
+    for(const item of queue) item.run();
+
+    // 4. Spinning-top ("trompo") motion rings when spinning out
+    if(isSpinning)
+    {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([ 7, 5 ]);
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + 2, 42, 22, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // 5. Horn speech bubble
     if(hornTimer > 0)
     {
         ctx.save();
@@ -489,23 +867,26 @@ function drawIsoCar(
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(sx - 24, sy - 46, 48, 17, 5);
+        ctx.roundRect(seatScreenX - 24, seatScreenY - 68, 48, 18, 5);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#dc2626';
         ctx.textAlign = 'center';
-        ctx.fillText('¡BEEP!', sx, sy - 34);
+        ctx.fillText('¡BEEP!', seatScreenX, seatScreenY - 55);
         ctx.restore();
     }
 
-    // Driver name plate
+    // 6. Crisp driver nameplate above the avatar head
     ctx.save();
     ctx.font = isHuman ? 'bold 12px Ubuntu, sans-serif' : '11px Ubuntu, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#000000';
-    ctx.fillText(name, sx + 1, sy - 23);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+    const labelW = ctx.measureText(name).width + 10;
+    ctx.beginPath();
+    ctx.roundRect(seatScreenX - labelW * 0.5, seatScreenY - 56, labelW, 15, 3);
+    ctx.fill();
     ctx.fillStyle = isHuman ? '#fde047' : '#ffffff';
-    ctx.fillText(name, sx, sy - 24);
+    ctx.fillText(name, seatScreenX, seatScreenY - 45);
     ctx.restore();
 }
 
@@ -513,6 +894,7 @@ export const SpeedwayGameView: FC<{}> = () =>
 {
     const { setIsSpeedwayPlaying = null } = useGameCenter();
     const myUsername = useMemo(() => GetSessionDataManager()?.userName || 'Piloto', []);
+    const myFigure = useMemo(() => GetSessionDataManager()?.figure || '', []);
 
     const [ stage, setStage ] = useState<Stage>('garage');
     const [ selectedTrackId, setSelectedTrackId ] = useState<string>('classic');
@@ -603,6 +985,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                 {
                     id: 'me',
                     name: myUsername,
+                    figure: myFigure,
                     isHuman: true,
                     color: selectedPaint,
                     carId: selectedCar.id,
@@ -625,6 +1008,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                 ...aiNames.map((n, idx) => ({
                     id: `ai-${ idx }`,
                     name: n,
+                    figure: AI_FIGURES[idx % AI_FIGURES.length],
                     isHuman: false,
                     color: aiColors[idx],
                     carId: CARS[(idx + 1) % CARS.length].id,
@@ -651,7 +1035,7 @@ export const SpeedwayGameView: FC<{}> = () =>
             for (let i = 0; i < 10; i++)
             {
                 pickups.push({
-                    s: 420 + i * 440,
+                    s: 520 + i * 560,
                     slot: i % 4,
                     type: puTypes[i % puTypes.length],
                     cooldown: 0
@@ -686,7 +1070,7 @@ export const SpeedwayGameView: FC<{}> = () =>
         {
             setRematchBusy(false);
         }
-    }, [ myUsername, selectedPaint, selectedCar.id ]);
+    }, [ myUsername, myFigure, selectedPaint, selectedCar.id ]);
 
     // Auto-rematch at 0 on Results screen
     useEffect(() =>
@@ -787,13 +1171,20 @@ export const SpeedwayGameView: FC<{}> = () =>
         const pineIm = loadImg(propPineImg);
         const barrelIm = loadImg(propBarrelImg);
 
+        // Preload real Habbo avatar heads (all 8 directions) for player and AI rivals
+        const avatarHeadMap = new Map<string, AvatarHeadSet>();
+        for(const r of race.racers)
+        {
+            avatarHeadMap.set(r.id, loadHabboHeadSet(r.figure));
+        }
+
         // Place isometric roadside scenery safely outside track
         const props: Array<{ wx: number; wy: number; ix: number; iy: number; im: HTMLImageElement }> = [];
-        for (let i = 0; i < 42; i++)
+        for (let i = 0; i < 48; i++)
         {
-            const wx = 80 + ((i * 397) % (WORLD_W - 160));
-            const wy = 80 + ((i * 271) % (WORLD_H - 160));
-            const tooClose = samples.some(sp => Math.hypot(sp.wx - wx, sp.wy - wy) < ROAD_HALF_W + 58);
+            const wx = 90 + ((i * 457) % (WORLD_W - 180));
+            const wy = 90 + ((i * 331) % (WORLD_H - 180));
+            const tooClose = samples.some(sp => Math.hypot(sp.wx - wx, sp.wy - wy) < ROAD_HALF_W + 72);
             if (!tooClose)
             {
                 const iso = toIso(wx, wy);
@@ -810,7 +1201,7 @@ export const SpeedwayGameView: FC<{}> = () =>
         let raf = 0;
         let lastTs = performance.now();
         let hudAcc = 0;
-        const maxSpeedBase = 480 * selectedCar.topSpeed;
+        const maxSpeedBase = 600 * selectedCar.topSpeed;
         const gripMul = (selectedTrack.id === 'arctic' ? 0.84 : 1.0) * selectedCar.grip;
 
         const finishRace = async () =>
@@ -972,26 +1363,26 @@ export const SpeedwayGameView: FC<{}> = () =>
                     if (r.hornTimer > 0) r.hornTimer = Math.max(0, r.hornTimer - dt);
 
                     const sp = sampleAt(samples, totalLen, r.s);
-                    const spAhead = sampleAt(samples, totalLen, r.s + 135);
+                    const spAhead = sampleAt(samples, totalLen, r.s + 170);
                     const maxCurv = Math.max(sp.curvature, spAhead.curvature * 0.85);
                     // Safe cornering speed — going too fast causes a real slot-car spin-out ("trompo")!
-                    const safeCurveSpeed = maxCurv > 0.0020
-                        ? Math.max(175, (1.18 / Math.max(0.0020, maxCurv)) * 0.56 * gripMul)
+                    const safeCurveSpeed = maxCurv > 0.0016
+                        ? Math.max(220, (1.18 / Math.max(0.0016, maxCurv)) * 0.56 * gripMul)
                         : maxSpeedBase * 1.6;
 
                     if (r.spinTimer > 0)
                     {
                         r.spinTimer = Math.max(0, r.spinTimer - dt);
                         r.spinAngle += dt * 16.5; // Rapid spinning top ("trompo")!
-                        r.speed = Math.max(35, r.speed * Math.pow(0.22, dt));
+                        r.speed = Math.max(40, r.speed * Math.pow(0.22, dt));
                         // Spawn white/grey tire smoke puffs
                         if (Math.random() < 0.75)
                         {
                             const off = SLOT_OFFSETS[r.slot];
                             race.smoke.push({
-                                wx: sp.wx + sp.nx * off + (Math.random() - 0.5) * 14,
-                                wy: sp.wy + sp.ny * off + (Math.random() - 0.5) * 14,
-                                r: 5 + Math.random() * 5,
+                                wx: sp.wx + sp.nx * off + (Math.random() - 0.5) * 18,
+                                wy: sp.wy + sp.ny * off + (Math.random() - 0.5) * 18,
+                                r: 6 + Math.random() * 6,
                                 alpha: 0.85,
                                 dark: Math.random() < 0.25
                             });
@@ -1016,11 +1407,11 @@ export const SpeedwayGameView: FC<{}> = () =>
                         }
 
                         const topSpd = maxSpeedBase * (r.boostTimer > 0 ? 1.32 : 1) * (r.slowTimer > 0 ? 0.52 : 1);
-                        if (gas) r.speed = Math.min(topSpd, r.speed + 360 * dt);
-                        else r.speed = Math.max(0, r.speed - 310 * dt);
+                        if (gas) r.speed = Math.min(topSpd, r.speed + 450 * dt);
+                        else r.speed = Math.max(0, r.speed - 385 * dt);
 
                         // Trigger real Habbo Speedway spin-out ("trompo") when entering sharp curve too fast!
-                        if (sp.curvature > 0.0022 && r.speed > safeCurveSpeed * 1.16 && r.boostTimer <= 0)
+                        if (sp.curvature > 0.0017 && r.speed > safeCurveSpeed * 1.16 && r.boostTimer <= 0)
                         {
                             r.spinTimer = 1.35;
                             r.spinAngle = 0;
@@ -1080,8 +1471,8 @@ export const SpeedwayGameView: FC<{}> = () =>
                     hudAcc = 0;
                     const sorted = [ ...race.racers ].sort((a, b) => b.s - a.s);
                     const myPos = sorted.findIndex(r => r.isHuman) + 1;
-                    const spMe = sampleAt(samples, totalLen, me.s + 150);
-                    const warning = spMe.curvature > 0.0022 && me.speed > 260;
+                    const spMe = sampleAt(samples, totalLen, me.s + 185);
+                    const warning = spMe.curvature > 0.0017 && me.speed > 320;
                     setHud({
                         lap: Math.min(TOTAL_LAPS, me.lap),
                         pos: myPos,
@@ -1241,9 +1632,9 @@ export const SpeedwayGameView: FC<{}> = () =>
             for (let i = 0; i < samples.length; i += 2)
             {
                 const sp = samples[i];
-                if (sp.curvature < 0.0022) continue;
+                if (sp.curvature < 0.0017) continue;
                 const sp2 = samples[(i + 2) % samples.length];
-                for (const off of [ -24, 24 ])
+                for (const off of [ -44, 44 ])
                 {
                     const p1 = toIso(sp.wx + sp.nx * off, sp.wy + sp.ny * off);
                     const p2 = toIso(sp2.wx + sp2.nx * off, sp2.wy + sp2.ny * off);
@@ -1258,12 +1649,12 @@ export const SpeedwayGameView: FC<{}> = () =>
             const s0 = samples[0];
             for (let row = 0; row < 2; row++)
             {
-                for (let col = -4; col < 4; col++)
+                for (let col = -6; col < 6; col++)
                 {
-                    const u0 = row * 12;
-                    const u1 = (row + 1) * 12;
-                    const v0 = col * 16;
-                    const v1 = (col + 1) * 16;
+                    const u0 = row * 14;
+                    const u1 = (row + 1) * 14;
+                    const v0 = col * 18;
+                    const v1 = (col + 1) * 18;
                     const c1 = toIso(s0.wx + s0.tx * u0 + s0.nx * v0, s0.wy + s0.ty * u0 + s0.ny * v0);
                     const c2 = toIso(s0.wx + s0.tx * u0 + s0.nx * v1, s0.wy + s0.ty * u0 + s0.ny * v1);
                     const c3 = toIso(s0.wx + s0.tx * u1 + s0.nx * v1, s0.wy + s0.ty * u1 + s0.ny * v1);
@@ -1346,15 +1737,26 @@ export const SpeedwayGameView: FC<{}> = () =>
                 const wx = sp.wx + sp.nx * off;
                 const wy = sp.wy + sp.ny * off;
                 const iso = toIso(wx, wy);
-                // Project tangent vector into isometric 2:1 screen angle!
-                const isoTx = (sp.tx - sp.ty) * 0.72;
-                const isoTy = (sp.tx + sp.ty) * 0.36;
-                const baseIsoAngle = Math.atan2(isoTy, isoTx);
-                const drawAngle = r.spinTimer > 0 ? (baseIsoAngle + r.spinAngle) : baseIsoAngle;
+                // True world heading angle (stays upright in 2.5D isometric projection!)
+                const baseWorldAngle = Math.atan2(sp.ty, sp.tx);
+                const drawWorldAngle = r.spinTimer > 0 ? (baseWorldAngle + r.spinAngle) : baseWorldAngle;
 
                 entities.push({
                     iy: iso.iy,
-                    draw: () => drawIsoCar(ctx, iso.ix, iso.iy, drawAngle, r.color, r.boostTimer > 0, r.spinTimer > 0, r.name, r.isHuman, r.hornTimer)
+                    draw: () => drawIsoHabboCar(
+                        ctx,
+                        iso.ix,
+                        iso.iy,
+                        drawWorldAngle,
+                        r.carId,
+                        r.color,
+                        avatarHeadMap.get(r.id),
+                        r.boostTimer > 0,
+                        r.spinTimer > 0,
+                        r.name,
+                        r.isHuman,
+                        r.hornTimer
+                    )
                 });
             }
 

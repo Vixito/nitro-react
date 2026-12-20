@@ -967,23 +967,37 @@ body[data-era="shockwave2006"] .wrapped-bubble {
         }
 
         .wrapped-intro-avatar {
-            height: 112px;
+            height: 114px;
             margin: 4px 0;
+            overflow: visible;
 
-            .wrapped-avatar-frame .avatar-image {
-                width: 80px !important;
-                height: 106px !important;
+            .wrapped-avatar-frame {
+                overflow: visible;
+
+                .avatar-image {
+                    width: 96px !important;
+                    height: 126px !important;
+                    transform: scale(0.84) !important;
+                    transform-origin: center bottom !important;
+                }
             }
         }
 
         .wrapped-duo-stage {
-            height: 104px;
+            height: 108px;
             margin: 8px 0 12px 0;
-            gap: 12px;
+            gap: 8px;
+            overflow: visible;
 
-            .wrapped-duo-slot .avatar-image {
-                width: 70px !important;
-                height: 100px !important;
+            .wrapped-duo-slot {
+                overflow: visible;
+
+                .avatar-image {
+                    width: 84px !important;
+                    height: 122px !important;
+                    transform: scale(0.82) !important;
+                    transform-origin: center bottom !important;
+                }
             }
 
             .wrapped-duo-placeholder {
@@ -1093,22 +1107,37 @@ body[data-era="shockwave2006"] .wrapped-bubble {
         }
 
         .wrapped-intro-avatar {
-            height: 82px;
+            height: 88px;
             margin: 2px 0;
+            overflow: visible;
 
-            .wrapped-avatar-frame .avatar-image {
-                width: 64px !important;
-                height: 82px !important;
+            .wrapped-avatar-frame {
+                overflow: visible;
+
+                .avatar-image {
+                    width: 96px !important;
+                    height: 126px !important;
+                    transform: scale(0.68) !important;
+                    transform-origin: center bottom !important;
+                }
             }
         }
 
         .wrapped-duo-stage {
-            height: 80px;
+            height: 86px;
             margin: 4px 0 6px 0;
+            gap: 6px;
+            overflow: visible;
 
-            .wrapped-duo-slot .avatar-image {
-                width: 58px !important;
-                height: 80px !important;
+            .wrapped-duo-slot {
+                overflow: visible;
+
+                .avatar-image {
+                    width: 84px !important;
+                    height: 122px !important;
+                    transform: scale(0.66) !important;
+                    transform-origin: center bottom !important;
+                }
             }
 
             .wrapped-duo-placeholder {

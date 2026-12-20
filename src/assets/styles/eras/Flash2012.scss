@@ -4339,8 +4339,8 @@ body[data-era="flash2012"] {
             border-radius: 3px !important;
             box-shadow: inset 0 0 0 1px #ef7070 !important;
             color: #ffffff !important;
-            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-            font-size: 12px !important;
+            font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', monospace, sans-serif !important;
+            font-size: 9px !important;
             font-weight: 700 !important;
             text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35) !important;
 
@@ -4351,6 +4351,68 @@ body[data-era="flash2012"] {
 
             &:active:not(:disabled) {
                 background: #b12222 !important;
+            }
+        }
+
+        // Pestaña "Marcos" del inventario en estilo Habbo Flash 2012 (Volter2012 9px nítido, sin cortes)
+        .inventory-frame-view {
+            .inventory-frame-grid {
+                grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+                gap: 4px !important;
+            }
+
+            .inventory-frame-tile {
+                height: 44px !important;
+                min-height: 44px !important;
+                padding: 2px !important;
+                border-radius: 4px !important;
+            }
+
+            .inventory-frame-thumb {
+                width: 24px !important;
+                height: 36px !important;
+            }
+
+            .inventory-frame-classic-lbl {
+                font-size: 9px !important;
+                line-height: 11px !important;
+                color: #111111 !important;
+            }
+
+            .inventory-frame-detail-col {
+                gap: 6px !important;
+            }
+
+            .inventory-frame-preview-card {
+                height: 108px !important;
+                border-radius: 3px !important;
+
+                .inventory-frame-preview-hdr {
+                    height: 18px !important;
+                    font-size: 9px !important;
+                    line-height: 11px !important;
+                }
+            }
+
+            .inventory-frame-title {
+                font-size: 9px !important;
+                font-weight: 700 !important;
+                line-height: 12px !important;
+                color: #000000 !important;
+            }
+
+            .inventory-frame-desc {
+                font-size: 9px !important;
+                font-weight: 400 !important;
+                line-height: 12px !important;
+                color: #2c2c2a !important;
+            }
+
+            .inventory-frame-actions .btn {
+                height: 25px !important;
+                padding: 2px 8px !important;
+                font-size: 9px !important;
+                line-height: 1 !important;
             }
         }
 

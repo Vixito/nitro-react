@@ -1002,43 +1002,48 @@ body[data-era="flash2012"] {
         flex-wrap: nowrap;
         gap: 2px;
         padding: 0 3px;
-        border-bottom: 1px solid #8e8e85;
+        border-bottom: 1px solid #000000;
         margin-bottom: 0 !important;
     }
 
     .lido-lb-tab {
         flex: 1 1 0;
         padding: 4px 5px;
-        background: linear-gradient(180deg, #deded6 0%, #cacac0 100%);
-        border: 1px solid #8e8e85;
+        background: #cfcfca;
+        background-image: none;
+        border: 1px solid #555550;
         border-bottom: none;
-        border-radius: 4px 4px 0 0;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-        color: #33332e;
+        border-radius: 5px 5px 0 0;
+        box-shadow: none;
+        color: #1c1c1a;
         font-family: 'Ubuntu2012', 'Ubuntu', sans-serif;
         font-size: 10.5px;
-        font-weight: 700;
+        font-weight: 400;
         white-space: nowrap;
         text-align: center;
 
         &:hover {
-            background: linear-gradient(180deg, #ecece6 0%, #d8d8ce 100%);
-            color: #111111;
+            background: #dcdcd6;
+            background-image: none;
+            color: #000000;
         }
 
         &.is-active {
             background: #ffffff;
-            border-color: #72726a;
-            color: #141414;
+            background-image: none;
+            border: 1px solid #000000;
+            border-bottom: none;
+            color: #000000;
+            font-weight: 700;
             margin-bottom: -1px;
             padding-bottom: 5px;
-            box-shadow: inset 0 1px 0 #ffffff;
+            box-shadow: none;
         }
     }
 
     .lido-lb-list {
         background: #ffffff;
-        border: 1px solid #8e8e85;
+        border: 1px solid #000000;
         border-top: none;
         border-radius: 0 0 4px 4px;
         padding: 3px 0;
