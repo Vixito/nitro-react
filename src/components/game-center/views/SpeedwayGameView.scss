@@ -1322,6 +1322,48 @@
         animation: swFastBlink 0.45s ease-in-out infinite;
     }
 
+    // Wrong-way / Reverse alert banner during race
+    .sw-wrongway-banner {
+        position: absolute;
+        left: 50%;
+        top: 62px;
+        transform: translateX(-50%);
+        z-index: 26;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 8px 22px;
+        background: rgba(127, 29, 29, 0.90);
+        border: 2px solid #facc15;
+        box-shadow: 0 4px 0 #000000, 0 0 18px rgba(220, 38, 38, 0.75);
+        animation: swPulseBlink 0.55s ease-in-out infinite;
+
+        &.is-reverse {
+            background: rgba(154, 52, 18, 0.90);
+        }
+
+        b {
+            font-size: 24px;
+            font-weight: 900;
+            font-style: italic;
+            letter-spacing: 0.04em;
+            color: #fde047;
+            text-shadow: 0 3px 0 #000000, -1px 0 0 #000000, 1px 0 0 #000000;
+            line-height: 1.05;
+            white-space: nowrap;
+        }
+
+        span {
+            font-size: 12px;
+            font-weight: 800;
+            color: #ffffff;
+            text-shadow: 0 1px 0 #000000;
+            white-space: nowrap;
+        }
+    }
+
     // Bottom-left 3 Power-up Buttons (Image 3 — slot_blue.png)
     .sw-race-pu-bar {
         position: absolute;

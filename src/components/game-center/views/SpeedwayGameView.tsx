@@ -6,6 +6,7 @@ import { useGameCenter } from '../../../hooks';
 import speedwayBgmMainUrl from '../../../assets/images/gamecenter/speedway/speedway_bgm_main.ogg';
 import speedwayBgmDesertUrl from '../../../assets/images/gamecenter/speedway/speedway_bgm_desert.ogg';
 import speedwayBgmCustomUrl from '../../../assets/images/gamecenter/speedway/speedway_bgm_custom.ogg';
+import hornDuckUrl from '../../../assets/images/gamecenter/speedway/horn_duck.ogg';
 import iconDuckImg from '../../../assets/images/gamecenter/speedway/icon_duck.png';
 import iconHornClassicImg from '../../../assets/images/gamecenter/speedway/icon_sfx_funkhorn.png';
 import iconHornSportImg from '../../../assets/images/gamecenter/speedway/icon_sfx_whistle.png';
@@ -423,6 +424,27 @@ interface SkidMark
     alpha: number;
 }
 
+interface MissileProjectile
+{
+    id: number;
+    wx: number;
+    wy: number;
+    heading: number;
+    speed: number;
+    ownerId: string;
+    targetId: string | null;
+    life: number;
+    trailAcc: number;
+}
+
+interface ExplosionFx
+{
+    wx: number;
+    wy: number;
+    age: number;
+    maxAge: number;
+}
+
 interface ExhaustParticle
 {
     wx: number;
@@ -620,12 +642,23 @@ function shadeHex(hex: string, factor: number): string
 }
 
 function playSfx(
-    kind: 'beep' | 'countdown' | 'go' | 'tick' | 'win' | 'spin' | 'boost' | 'lap_cheer' | 'finish_cheer' | 'pickup' | 'bump',
+    kind: 'beep' | 'countdown' | 'go' | 'tick' | 'win' | 'spin' | 'boost' | 'lap_cheer' | 'finish_cheer' | 'pickup' | 'bump' | 'missile_launch' | 'explosion',
     muted: boolean,
     hornType: HornId = 'classic'
 ): void
 {
     if(muted) return;
+    if(kind === 'beep' && hornType === 'duck')
+    {
+        try
+        {
+            const a = new Audio(hornDuckUrl);
+            a.volume = 0.85;
+            a.play().catch(() => {});
+            return;
+        }
+        catch {}
+    }
     try
     {
         const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -682,6 +715,36 @@ function playSfx(
         {
             tone(740, 0.09, 'triangle', 0.08, 0);
             tone(1108.73, 0.17, 'triangle', 0.09, 0.07);
+        }
+        else if(kind === 'missile_launch')
+        {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(260, now);
+            osc.frequency.exponentialRampToValueAtTime(980, now + 0.24);
+            g.gain.setValueAtTime(0.08, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.30);
+            noiseBurst(0.32, 900, 1.2, 0.13, 2800);
+        }
+        else if(kind === 'explosion')
+        {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(125, now);
+            osc.frequency.exponentialRampToValueAtTime(30, now + 0.36);
+            g.gain.setValueAtTime(0.20, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.40);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.42);
+            noiseBurst(0.45, 420, 0.9, 0.19, 140);
         }
         else if(kind === 'bump')
         {
@@ -1665,8 +1728,9 @@ export const SpeedwayGameView: FC<{}> = () =>
         pos: number;
         speedPct: number;
         powerups: Array<PowerupType | null>;
+        wrongWay: 'none' | 'reverse' | 'wrong_way';
         standings: Array<{ id: string; name: string; isHuman: boolean; progress: number; headUrl: string }>;
-    }>({ lap: 1, pos: 1, speedPct: 0, powerups: [ null, null, null ], standings: [] });
+    }>({ lap: 1, pos: 1, speedPct: 0, powerups: [ null, null, null ], wrongWay: 'none', standings: [] });
     const [ raceFinished, setRaceFinished ] = useState<boolean>(false);
     const [ finalStandings, setFinalStandings ] = useState<Array<{ id: string; name: string; isHuman: boolean; pos: number; fullUrl: string }>>([]);
     const [ finishReward, setFinishReward ] = useState<{ score: number; credits: number; duckets: number } | null>(null);
@@ -2527,8 +2591,11 @@ export const SpeedwayGameView: FC<{}> = () =>
         const pickups: TrackPickup[] = Array.from({ length: 10 }, (_, idx) => spawnPickup(idx + 1, 20));
         const skidMarks: SkidMark[] = [];
         const hazards: Hazard[] = [];
+        const missiles: MissileProjectile[] = [];
+        const explosions: ExplosionFx[] = [];
         const particles: ExhaustParticle[] = [];
         let nextHazardId = 1;
+        let nextMissileId = 1;
         let particleBandSeq = 0;
         let powerupsUsed = 0;
         let countdownLeft = 3.1;
@@ -2631,11 +2698,40 @@ export const SpeedwayGameView: FC<{}> = () =>
                 const ahead = racers
                     .filter(o => o.id !== r.id && !o.finished && o.s > r.s)
                     .sort((a, b) => a.s - b.s)[0];
-                if(ahead)
+                const fallbackTarget = ahead || racers
+                    .filter(o => o.id !== r.id && !o.finished)
+                    .sort((a, b) => Math.hypot(a.wx - r.wx, a.wy - r.wy) - Math.hypot(b.wx - r.wx, b.wy - r.wy))[0] || null;
+
+                const cosH = Math.cos(r.heading);
+                const sinH = Math.sin(r.heading);
+                const mWx = r.wx + cosH * 36;
+                const mWy = r.wy + sinH * 36;
+                missiles.push({
+                    id: nextMissileId++,
+                    wx: mWx,
+                    wy: mWy,
+                    heading: r.heading,
+                    speed: Math.max(820, Math.abs(r.speed) + 340),
+                    ownerId: r.id,
+                    targetId: fallbackTarget ? fallbackTarget.id : null,
+                    life: 5.5,
+                    trailAcc: 0
+                });
+                for(let k = 0; k < 6; k++)
                 {
-                    triggerSpinout(ahead, 1.1, 0.35);
+                    particles.push({
+                        wx: mWx + (Math.random() - 0.5) * 10,
+                        wy: mWy + (Math.random() - 0.5) * 10,
+                        wz: 12,
+                        r: 14 + Math.random() * 5,
+                        alpha: 0.95,
+                        color: k % 2 === 0 ? '#f97316' : '#e2e8f0',
+                        kind: k % 2 === 0 ? 'spin' : 'smoke',
+                        rot: Math.random() * 6,
+                        bandIdx: 0
+                    });
                 }
-                if(r.isHuman) playSfx('spin', mutedRef.current);
+                if(r.isHuman) playSfx('missile_launch', mutedRef.current);
             }
         };
 
@@ -2767,6 +2863,101 @@ export const SpeedwayGameView: FC<{}> = () =>
                 {
                     hazards[i].life -= dt;
                     if(hazards[i].life <= 0) hazards.splice(i, 1);
+                }
+                for(let i = explosions.length - 1; i >= 0; i--)
+                {
+                    explosions[i].age += dt;
+                    if(explosions[i].age >= explosions[i].maxAge) explosions.splice(i, 1);
+                }
+                for(let i = missiles.length - 1; i >= 0; i--)
+                {
+                    const m = missiles[i];
+                    m.life -= dt;
+
+                    // Home smoothly toward target rival car!
+                    if(m.targetId)
+                    {
+                        const target = racers.find(o => o.id === m.targetId && !o.finished);
+                        if(target)
+                        {
+                            const desired = Math.atan2(target.wy - m.wy, target.wx - m.wx);
+                            const err = normalizeAngle(desired - m.heading);
+                            m.heading = normalizeAngle(m.heading + Math.max(-5.8 * dt, Math.min(5.8 * dt, err * 6.5 * dt)));
+                        }
+                    }
+
+                    m.wx += Math.cos(m.heading) * m.speed * dt;
+                    m.wy += Math.sin(m.heading) * m.speed * dt;
+
+                    // Dense fiery rocket smoke trail behind flying missile
+                    m.trailAcc += dt;
+                    if(m.trailAcc >= 0.018)
+                    {
+                        m.trailAcc = 0;
+                        const cosM = Math.cos(m.heading);
+                        const sinM = Math.sin(m.heading);
+                        particles.push(
+                            {
+                                wx: m.wx - cosM * 16 + (Math.random() - 0.5) * 4,
+                                wy: m.wy - sinM * 16 + (Math.random() - 0.5) * 4,
+                                wz: 15,
+                                r: 12 + Math.random() * 4,
+                                alpha: 0.95,
+                                color: Math.random() < 0.55 ? '#f97316' : '#facc15',
+                                kind: 'spin',
+                                rot: Math.random() * 6,
+                                bandIdx: 0
+                            },
+                            {
+                                wx: m.wx - cosM * 26 + (Math.random() - 0.5) * 6,
+                                wy: m.wy - sinM * 26 + (Math.random() - 0.5) * 6,
+                                wz: 14,
+                                r: 15 + Math.random() * 5,
+                                alpha: 0.78,
+                                color: '#e2e8f0',
+                                kind: 'smoke',
+                                rot: Math.random() * 6,
+                                bandIdx: 0
+                            }
+                        );
+                    }
+
+                    // Impact check against any rival racer
+                    let hit = false;
+                    for(const o of racers)
+                    {
+                        if(o.id === m.ownerId || o.finished) continue;
+                        if(Math.hypot(o.wx - m.wx, o.wy - m.wy) < 38)
+                        {
+                            hit = true;
+                            explosions.push({ wx: o.wx, wy: o.wy, age: 0, maxAge: 0.65 });
+                            triggerSpinout(o, 1.15, 0.34);
+                            for(let k = 0; k < 14; k++)
+                            {
+                                const ang = (k / 14) * Math.PI * 2;
+                                const rad = 10 + Math.random() * 24;
+                                particles.push({
+                                    wx: o.wx + Math.cos(ang) * rad,
+                                    wy: o.wy + Math.sin(ang) * rad,
+                                    wz: 10 + Math.random() * 14,
+                                    r: 15 + Math.random() * 8,
+                                    alpha: 0.98,
+                                    color: k % 3 === 0 ? '#ef4444' : (k % 3 === 1 ? '#facc15' : '#f97316'),
+                                    kind: k % 4 === 0 ? 'stars' : 'spin',
+                                    rot: Math.random() * 6,
+                                    bandIdx: 0
+                                });
+                            }
+                            if(m.ownerId === 'me' || o.isHuman) playSfx('explosion', mutedRef.current);
+                            break;
+                        }
+                    }
+
+                    if(hit || m.life <= 0)
+                    {
+                        if(!hit) explosions.push({ wx: m.wx, wy: m.wy, age: 0, maxAge: 0.45 });
+                        missiles.splice(i, 1);
+                    }
                 }
                 for(let i = particles.length - 1; i >= 0; i--)
                 {
@@ -3224,11 +3415,20 @@ export const SpeedwayGameView: FC<{}> = () =>
                         return b.s - a.s;
                     });
                     const totalRaceDist = totalLen * TOTAL_LAPS;
+                    const meSpNow = samples[me.splineIdx] || samples[0];
+                    const headingDot = Math.cos(me.heading) * meSpNow.tx + Math.sin(me.heading) * meSpNow.ty;
+                    let wrongWay: 'none' | 'reverse' | 'wrong_way' = 'none';
+                    if(!me.finished && me.spinTimer <= 0)
+                    {
+                        if(me.speed < -18) wrongWay = 'reverse';
+                        else if(headingDot < -0.25 && me.speed > 25) wrongWay = 'wrong_way';
+                    }
                     setRaceHud({
                         lap: Math.min(TOTAL_LAPS, Math.max(1, me.lap)),
                         pos: sorted.findIndex(x => x.isHuman) + 1,
                         speedPct: Math.min(100, Math.round((Math.abs(me.speed) / (maxSpeedBase * 1.12)) * 100)),
                         powerups: [ ...me.powerups ],
+                        wrongWay,
                         standings: sorted.map(r => ({
                             id: r.id,
                             name: r.name,
@@ -3509,29 +3709,160 @@ export const SpeedwayGameView: FC<{}> = () =>
                 const iso = toIso(r.wx, r.wy);
                 const drawWorldAngle = r.spinTimer > 0 ? (r.visualAngle + r.spinAngle) : r.visualAngle;
                 const rank = rankedIds.indexOf(r.id) + 1;
+                const isTargeted = missiles.some(m => m.targetId === r.id);
 
                 entities.push({
                     iy: iso.iy,
-                    draw: () => drawIsoHabboCar(
-                        ctx,
-                        iso.ix,
-                        iso.iy,
-                        drawWorldAngle,
-                        r.carId,
-                        r.color,
-                        r.flag,
-                        avatarBundlesRef.current.get(r.id),
+                    draw: () =>
+                    {
+                        if(isTargeted)
                         {
-                            scale: 0.90,
-                            isBoost: r.boostTimer > 0,
-                            isSpinning: r.spinTimer > 0,
-                            rankBadge: rank,
-                            isHuman: r.isHuman,
-                            hornTimer: r.hornTimer,
-                            wavePhase: now * 0.0025,
-                            steerVisual: r.spinTimer > 0 ? 0 : r.steerVisual
+                            ctx.save();
+                            const pulseR = 30 + Math.sin(now * 0.025) * 4;
+                            ctx.strokeStyle = '#ef4444';
+                            ctx.lineWidth = 2.4;
+                            ctx.setLineDash([ 6, 4 ]);
+                            ctx.beginPath();
+                            ctx.ellipse(iso.ix, iso.iy + 2, pulseR, pulseR * 0.52, 0, 0, Math.PI * 2);
+                            ctx.stroke();
+                            ctx.restore();
                         }
-                    )
+                        drawIsoHabboCar(
+                            ctx,
+                            iso.ix,
+                            iso.iy,
+                            drawWorldAngle,
+                            r.carId,
+                            r.color,
+                            r.flag,
+                            avatarBundlesRef.current.get(r.id),
+                            {
+                                scale: 0.90,
+                                isBoost: r.boostTimer > 0,
+                                isSpinning: r.spinTimer > 0,
+                                rankBadge: rank,
+                                isHuman: r.isHuman,
+                                hornTimer: r.hornTimer,
+                                wavePhase: now * 0.0025,
+                                steerVisual: r.spinTimer > 0 ? 0 : r.steerVisual
+                            }
+                        );
+                    }
+                });
+            }
+
+            // Active flying homing missiles!
+            for(const m of missiles)
+            {
+                const iso = toIso(m.wx, m.wy);
+                const cosM = Math.cos(m.heading);
+                const sinM = Math.sin(m.heading);
+                const screenAng = Math.atan2((cosM + sinM) * 0.36, (cosM - sinM) * 0.72);
+                entities.push({
+                    iy: iso.iy + 2,
+                    draw: () =>
+                    {
+                        ctx.save();
+                        // Shadow on track beneath hovering rocket
+                        ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+                        ctx.beginPath();
+                        ctx.ellipse(iso.ix, iso.iy + 3, 14, 7, 0, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Crisp rotating rocket body + tail fins + blazing exhaust flame
+                        ctx.translate(iso.ix, iso.iy - 16);
+                        ctx.rotate(screenAng);
+
+                        // Flame jet behind rocket
+                        const flameLen = 14 + Math.random() * 8;
+                        ctx.fillStyle = '#f97316';
+                        ctx.beginPath();
+                        ctx.moveTo(-13, -4.5);
+                        ctx.lineTo(-13 - flameLen, 0);
+                        ctx.lineTo(-13, 4.5);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.fillStyle = '#fef08a';
+                        ctx.beginPath();
+                        ctx.moveTo(-13, -2.5);
+                        ctx.lineTo(-13 - flameLen * 0.58, 0);
+                        ctx.lineTo(-13, 2.5);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // Tail fins
+                        ctx.fillStyle = '#dc2626';
+                        ctx.strokeStyle = '#0f172a';
+                        ctx.lineWidth = 1.4;
+                        ctx.beginPath();
+                        ctx.moveTo(-12, -3);
+                        ctx.lineTo(-17, -9);
+                        ctx.lineTo(-7, -4);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.beginPath();
+                        ctx.moveTo(-12, 3);
+                        ctx.lineTo(-17, 9);
+                        ctx.lineTo(-7, 4);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Rocket fuselage (silver/olive matching pu_missile.png)
+                        ctx.fillStyle = '#cbd5e1';
+                        ctx.beginPath();
+                        ctx.roundRect(-13, -5, 22, 10, 3);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Yellow hazard band
+                        ctx.fillStyle = '#facc15';
+                        ctx.fillRect(-3, -4.5, 5, 9);
+
+                        // Red warhead nose cone
+                        ctx.fillStyle = '#ef4444';
+                        ctx.beginPath();
+                        ctx.moveTo(8, -5);
+                        ctx.lineTo(18, 0);
+                        ctx.lineTo(8, 5);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.restore();
+                    }
+                });
+            }
+
+            // Missile impact shockwave explosions!
+            for(const ex of explosions)
+            {
+                const iso = toIso(ex.wx, ex.wy);
+                const t = Math.min(1, ex.age / ex.maxAge);
+                const inv = 1 - t;
+                entities.push({
+                    iy: iso.iy + 8,
+                    draw: () =>
+                    {
+                        ctx.save();
+                        ctx.translate(iso.ix, iso.iy - 14);
+                        // Outer fiery shockwave ring
+                        ctx.globalAlpha = inv * 0.92;
+                        ctx.strokeStyle = '#f97316';
+                        ctx.lineWidth = 5 * inv + 1;
+                        ctx.beginPath();
+                        ctx.ellipse(0, 4, 14 + t * 52, (14 + t * 52) * 0.56, 0, 0, Math.PI * 2);
+                        ctx.stroke();
+
+                        // Bright inner blast flash
+                        ctx.fillStyle = t < 0.35 ? '#ffffff' : '#facc15';
+                        ctx.globalAlpha = inv * 0.88;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, (1 - t * 0.5) * 28, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
                 });
             }
 
@@ -4164,6 +4495,14 @@ export const SpeedwayGameView: FC<{}> = () =>
                             <div className="sw-race-sound-wrap">
                                 { soundToggleBtn() }
                             </div>
+                        </div>
+                    ) }
+
+                    {/* Wrong-way / Reverse alert banner */}
+                    { !raceFinished && startBanner !== '3' && startBanner !== '2' && startBanner !== '1' && startBanner !== 'go' && raceHud.wrongWay !== 'none' && (
+                        <div className={ `sw-wrongway-banner ${ raceHud.wrongWay === 'reverse' ? 'is-reverse' : '' }` }>
+                            <b>{ raceHud.wrongWay === 'reverse' ? '¡VAS EN REVERSA!' : '¡SENTIDO CONTRARIO!' }</b>
+                            <span>{ raceHud.wrongWay === 'reverse' ? 'Acelera hacia adelante para avanzar' : 'Da la vuelta y sigue el circuito' }</span>
                         </div>
                     ) }
 
