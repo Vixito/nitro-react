@@ -9,6 +9,7 @@ import { InventoryBotView } from './views/bot/InventoryBotView';
 import { InventoryFurnitureView } from './views/furniture/InventoryFurnitureView';
 import { InventoryTradeView } from './views/furniture/InventoryTradeView';
 import { InventoryPetView } from './views/pet/InventoryPetView';
+import { InventoryFrameView } from './views/frame/InventoryFrameView';
 
 import { HabboHandShockwaveView } from './views/HabboHandShockwaveView';
 
@@ -16,8 +17,9 @@ const TAB_FURNITURE: string = 'inventory.furni';
 const TAB_PETS: string = 'inventory.furni.tab.pets';
 const TAB_BADGES: string = 'inventory.badges';
 const TAB_BOTS: string = 'inventory.bots';
-const TABS = [ TAB_FURNITURE, TAB_PETS, TAB_BADGES, TAB_BOTS ];
-const UNSEEN_CATEGORIES = [ UnseenItemCategory.FURNI, UnseenItemCategory.PET, UnseenItemCategory.BADGE, UnseenItemCategory.BOT ];
+const TAB_FRAMES: string = 'inventory.frames';
+const TABS = [ TAB_FURNITURE, TAB_PETS, TAB_BADGES, TAB_BOTS, TAB_FRAMES ];
+const UNSEEN_CATEGORIES = [ UnseenItemCategory.FURNI, UnseenItemCategory.PET, UnseenItemCategory.BADGE, UnseenItemCategory.BOT, -1 ];
 
 export const InventoryView: FC<{}> = props =>
 {
@@ -189,6 +191,15 @@ export const InventoryView: FC<{}> = props =>
                         setCurrentTab(TAB_PETS);
                         setIsVisible(true);
                         return;
+                    case 'frames':
+                    case 'frame':
+                    case 'marcos':
+                        cancelCloseTimer();
+                        isClosingHandRef.current = false;
+                        setIsClosingHand(false);
+                        setCurrentTab(TAB_FRAMES);
+                        setIsVisible(true);
+                        return;
                 }
             },
             eventUrlPrefix: 'inventory/'
@@ -221,7 +232,7 @@ export const InventoryView: FC<{}> = props =>
 
     if(!isVisible) return null;
 
-    if(currentEra === 'shockwave2006' && !isTrading && (currentTab !== TAB_BADGES))
+    if(currentEra === 'shockwave2006' && !isTrading && (currentTab !== TAB_BADGES) && (currentTab !== TAB_FRAMES))
     {
         return <HabboHandShockwaveView isClosing={ isClosingHand } onClose={ handleClose } />;
     }
@@ -234,9 +245,10 @@ export const InventoryView: FC<{}> = props =>
                     <NitroCardTabsView>
                         { TABS.map((name, index) =>
                         {
+                            const unseenCat = UNSEEN_CATEGORIES[index];
                             return (
-                                <NitroCardTabsItemView key={ index } isActive={ (currentTab === name) } onClick={ event => setCurrentTab(name) } count={ getCount(UNSEEN_CATEGORIES[index]) }>
-                                    { LocalizeText(name) }
+                                <NitroCardTabsItemView key={ index } isActive={ (currentTab === name) } onClick={ event => setCurrentTab(name) } count={ unseenCat >= 0 ? getCount(unseenCat) : 0 }>
+                                    { name === TAB_FRAMES ? 'Marcos' : LocalizeText(name) }
                                 </NitroCardTabsItemView>
                             );
                         }) }
@@ -250,6 +262,8 @@ export const InventoryView: FC<{}> = props =>
                             <InventoryPetView roomSession={ roomSession } roomPreviewer={ roomPreviewer } /> }
                         { (currentTab === TAB_BADGES ) && 
                             <InventoryBadgeView /> }
+                        { (currentTab === TAB_FRAMES ) &&
+                            <InventoryFrameView /> }
                     </NitroCardContentView>
                 </> }
             { isTrading &&

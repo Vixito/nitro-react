@@ -30,6 +30,7 @@ import { WiredConditionSelectorNeighborhoodView } from './WiredConditionSelector
 import { WiredConditionSelectorSignalView } from './WiredConditionSelectorSignalView';
 import { WiredConditionFilterCountView } from './WiredConditionFilterCountView';
 import { WiredConditionSelectorFurniPicksView } from './WiredConditionSelectorFurniPicksView';
+import { WiredConditionUiOpenView } from './WiredConditionUiOpenView';
 
 export const WiredConditionLayoutView = (code: number) =>
 {
@@ -116,6 +117,10 @@ export const WiredConditionLayoutView = (code: number) =>
             return <WiredConditionSelectorSignalView />;
         case WiredConditionlayout.FILTER_COUNT:
             return <WiredConditionFilterCountView />;
+        case WiredConditionlayout.UI_IS_OPEN:
+            return <WiredConditionUiOpenView negated={ false } />;
+        case WiredConditionlayout.UI_NOT_OPEN:
+            return <WiredConditionUiOpenView negated={ true } />;
     }
 
     return null;

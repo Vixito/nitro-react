@@ -59,4 +59,8 @@ export class WiredActionLayoutCode
     public static PET_MOVE_TO_FURNI: number = 58;
     public static PLAY_TRAX_SOUND: number = 59;
     public static CONTEXT_MENU_ITEM: number = 60;
+    public static UI_DEF_NOTIFICATION: number = 61;
+    public static UI_DEF_WARNING: number = 62;
+    public static UI_DEF_CONFIRMATION: number = 63;
+    public static UI_DEF_KEYBOARD: number = 64;
 }

@@ -58,14 +58,15 @@ export const InventoryFurnitureView: FC<InventoryFurnitureViewProps> = props =>
 
         if(currentEra === 'flash2012')
         {
-            wallType = '101';
-            floorType = '111';
-            roomPreviewer.backgroundColor = 0xFFFFFF;
+            wallType = 'default';
+            floorType = 'default';
+            landscapeType = 'default';
+            roomPreviewer.backgroundColor = 0xECECE7;
         }
 
         roomPreviewer.reset(false);
         roomPreviewer.updateObjectRoom(floorType, wallType, landscapeType);
-        roomPreviewer.updateRoomWallsAndFloorVisibility(currentEra !== 'flash2012', true);
+        roomPreviewer.updateRoomWallsAndFloorVisibility(true, true);
 
         if((furnitureItem.category === FurniCategory.WALL_PAPER) || (furnitureItem.category === FurniCategory.FLOOR) || (furnitureItem.category === FurniCategory.LANDSCAPE))
         {
@@ -134,7 +135,10 @@ export const InventoryFurnitureView: FC<InventoryFurnitureViewProps> = props =>
                     { !isFlash2012 && (
                         <InventoryFurnitureSearchView groupItems={ groupItems } setGroupItems={ setFilteredGroupItems } />
                     ) }
-                    <AutoGrid columnCount={ isFlash2012 ? 6 : 5 }>
+                    <AutoGrid
+                        columnCount={ isFlash2012 ? 6 : 5 }
+                        style={ isFlash2012 ? { gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' } : undefined }
+                    >
                         { filteredGroupItems && (filteredGroupItems.length > 0) && filteredGroupItems.map((item, index) => <InventoryFurnitureItemView key={ index } groupItem={ item } />) }
                     </AutoGrid>
                 </Column>

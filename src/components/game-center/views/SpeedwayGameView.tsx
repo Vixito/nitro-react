@@ -16,6 +16,18 @@ import propPineImg from '../../../assets/images/gamecenter/speedway/prop_pine.pn
 import propBarrelImg from '../../../assets/images/gamecenter/speedway/prop_barrel.png';
 import speedGaugeImg from '../../../assets/images/gamecenter/speedway/speed_gauge.png';
 import slotcarLogoImg from '../../../assets/images/gamecenter/speedway/slotcar_logo.png';
+import speedwayCockpitImg from '../../../assets/images/gamecenter/speedway/speedway_cockpit.webp';
+import speedwayGrandstandImg from '../../../assets/images/gamecenter/speedway/speedway_grandstand.webp';
+import speedwayHowtoImg from '../../../assets/images/gamecenter/speedway/speedway_howto.webp';
+import speedwayPodiumImg from '../../../assets/images/gamecenter/speedway/speedway_podium.webp';
+import speedwayLightsImg from '../../../assets/images/gamecenter/speedway/speedway_lights.png';
+import sprayRedImg from '../../../assets/images/gamecenter/speedway/spray_red.png';
+import sprayBlueImg from '../../../assets/images/gamecenter/speedway/spray_blue.png';
+import sprayYellowImg from '../../../assets/images/gamecenter/speedway/spray_yellow.png';
+import sprayGreenImg from '../../../assets/images/gamecenter/speedway/spray_green.png';
+import sprayPurpleImg from '../../../assets/images/gamecenter/speedway/spray_purple.png';
+import sprayCyanImg from '../../../assets/images/gamecenter/speedway/spray_cyan.png';
+import sprayBlackImg from '../../../assets/images/gamecenter/speedway/spray_black.png';
 import carC1Img from '../../../assets/images/gamecenter/speedway/car_c1.png';
 import carC2Img from '../../../assets/images/gamecenter/speedway/car_c2.png';
 import carC3Img from '../../../assets/images/gamecenter/speedway/car_c3.png';
@@ -63,13 +75,13 @@ const CARS: CarDef[] = [
 ];
 
 const PAINT_COLORS = [
-    { id: 'red',    label: 'Rojo',     hex: '#dc2626' },
-    { id: 'blue',   label: 'Azul',     hex: '#2563eb' },
-    { id: 'gold',   label: 'Dorado',   hex: '#eab308' },
-    { id: 'green',  label: 'Verde',    hex: '#16a34a' },
-    { id: 'purple', label: 'Morado',   hex: '#9333ea' },
-    { id: 'cyan',   label: 'Cian',     hex: '#06b6d4' },
-    { id: 'black',  label: 'Negro',    hex: '#1f2937' }
+    { id: 'red',    label: 'Rojo',     hex: '#dc2626', spray: sprayRedImg },
+    { id: 'blue',   label: 'Azul',     hex: '#2563eb', spray: sprayBlueImg },
+    { id: 'gold',   label: 'Dorado',   hex: '#eab308', spray: sprayYellowImg },
+    { id: 'green',  label: 'Verde',    hex: '#16a34a', spray: sprayGreenImg },
+    { id: 'purple', label: 'Morado',   hex: '#9333ea', spray: sprayPurpleImg },
+    { id: 'cyan',   label: 'Cian',     hex: '#06b6d4', spray: sprayCyanImg },
+    { id: 'black',  label: 'Negro',    hex: '#1f2937', spray: sprayBlackImg }
 ];
 
 const TRACKS: TrackDef[] = [
@@ -993,7 +1005,10 @@ export const SpeedwayGameView: FC<{}> = () =>
     }, [ stage, selectedTrack, selectedCar ]);
 
     return (
-        <div className="speedway-game-root">
+        <div
+            className="speedway-game-root"
+            style={ { backgroundImage: stage === 'garage' ? `linear-gradient(180deg, rgba(11,22,40,0.72) 0%, rgba(7,15,28,0.88) 100%), url(${ speedwayCockpitImg })` : undefined } }
+        >
             <div className="sw-topbar">
                 <div className="sw-brand">
                     <img src={ slotcarLogoImg } alt="Habbten Speedway" className="sw-logo-small" />
@@ -1010,87 +1025,103 @@ export const SpeedwayGameView: FC<{}> = () =>
                     </div>
                 ) }
                 <button type="button" className="sw-leave-btn" onClick={ handleLeave }>
-                    Salir al Game Center
+                    ✕ Salir al Game Center
                 </button>
             </div>
 
             { stage === 'garage' && (
-                <div className="sw-garage-shell">
-                    <div className="sw-garage-left">
-                        <div className="sw-panel-title">Elige tu circuito</div>
-                        <div className="sw-track-grid">
-                            { TRACKS.map(tr => (
-                                <button
-                                    key={ tr.id }
-                                    type="button"
-                                    className={ `sw-track-card ${ selectedTrackId === tr.id ? 'is-selected' : '' }` }
-                                    onClick={ () => setSelectedTrackId(tr.id) }
-                                >
-                                    <div className="sw-track-thumb" style={ { backgroundImage: `url(${ tr.groundImg })` } } />
-                                    <div className="sw-track-meta">
-                                        <b>{ tr.name }</b>
-                                        <span>{ tr.subtitle }</span>
-                                    </div>
-                                </button>
-                            )) }
+                <div className="sw-garage-wrap">
+                    <div className="sw-grandstand-hero" style={ { backgroundImage: `url(${ speedwayGrandstandImg })` } }>
+                        <div className="sw-grandstand-scrim">
+                            <img src={ slotcarLogoImg } alt="Habbten Speedway" className="sw-hero-logo" />
+                            <div className="sw-hero-copy">
+                                <div className="sw-hero-tag">CIRCUITO OFICIAL SLOT-CAR</div>
+                                <div className="sw-hero-sub">Acelera en las rectas, dosifica en las curvas y usa los potenciadores para ganar.</div>
+                            </div>
                         </div>
-
-                        <div className="sw-panel-title mt-3">Tu vehículo y pintura</div>
-                        <div className="sw-car-grid">
-                            { CARS.map(c => (
-                                <button
-                                    key={ c.id }
-                                    type="button"
-                                    className={ `sw-car-card ${ selectedCarId === c.id ? 'is-selected' : '' }` }
-                                    onClick={ () => { setSelectedCarId(c.id); setSelectedPaint(c.bodyColor); } }
-                                >
-                                    <img src={ c.thumb } alt={ c.name } />
-                                    <span>{ c.name }</span>
-                                </button>
-                            )) }
-                        </div>
-                        <div className="sw-paint-row">
-                            <span>Color:</span>
-                            { PAINT_COLORS.map(pc => (
-                                <button
-                                    key={ pc.id }
-                                    type="button"
-                                    className={ `sw-paint-dot ${ selectedPaint === pc.hex ? 'is-selected' : '' }` }
-                                    style={ { backgroundColor: pc.hex } }
-                                    title={ pc.label }
-                                    onClick={ () => setSelectedPaint(pc.hex) }
-                                />
-                            )) }
-                        </div>
-
-                        <div className="sw-controls-hint">
-                            <b>Controles:</b> <code>Espacio</code> / <code>W</code> / <code>↑</code> Acelerar (suelta en curvas cerradas) · <code>A</code>/<code>D</code> o <code>←</code>/<code>→</code> Cambiar carril · <code>F</code> / <code>Shift</code> Usar poder
-                        </div>
-
-                        { rematchError && <div className="sw-error">{ rematchError }</div> }
-
-                        <button type="button" className="sw-start-btn" disabled={ rematchBusy } onClick={ startRace }>
-                            { rematchBusy ? 'Preparando pista...' : '¡Comenzar Carrera!' }
-                        </button>
                     </div>
 
-                    <div className="sw-garage-right">
-                        <div className="sw-panel-title">Clasificación Speedway</div>
-                        <div className="sw-lb-tabs">
-                            { ([ [ 'week', 'Semana' ], [ 'all', 'Histórico' ], [ 'friends', 'Amigos' ] ] as const).map(([ k, lbl ]) => (
-                                <button key={ k } type="button" className={ lbTab === k ? 'is-active' : '' } onClick={ () => setLbTab(k) }>{ lbl }</button>
-                            )) }
-                        </div>
-                        <div className="sw-lb-list">
-                            { lbEntries.length === 0 ? (
-                                <div className="sw-lb-empty">Sé el primer campeón de Habbten Speedway esta semana.</div>
-                            ) : lbEntries.map((e, i) => (
-                                <div key={ e.username } className="sw-lb-row">
-                                    <span className="sw-lb-rank">#{ i + 1 }</span>
-                                    <span className="sw-lb-user">{ e.username }</span>
-                                    <span className="sw-lb-score">{ e.score } pts</span>
+                    <div className="sw-garage-shell">
+                        <div className="sw-garage-left">
+                            <div className="sw-panel-title">1. Elige tu circuito</div>
+                            <div className="sw-track-grid">
+                                { TRACKS.map(tr => (
+                                    <button
+                                        key={ tr.id }
+                                        type="button"
+                                        className={ `sw-track-card ${ selectedTrackId === tr.id ? 'is-selected' : '' }` }
+                                        onClick={ () => setSelectedTrackId(tr.id) }
+                                    >
+                                        <div className="sw-track-thumb" style={ { backgroundImage: `url(${ tr.groundImg })` } } />
+                                        <div className="sw-track-meta">
+                                            <b>{ tr.name }</b>
+                                            <span>{ tr.subtitle }</span>
+                                        </div>
+                                    </button>
+                                )) }
+                            </div>
+
+                            <div className="sw-panel-title mt-2">2. Tu vehículo y pintura en spray</div>
+                            <div className="sw-car-grid">
+                                { CARS.map(c => (
+                                    <button
+                                        key={ c.id }
+                                        type="button"
+                                        className={ `sw-car-card ${ selectedCarId === c.id ? 'is-selected' : '' }` }
+                                        onClick={ () => { setSelectedCarId(c.id); setSelectedPaint(c.bodyColor); } }
+                                    >
+                                        <img src={ c.thumb } alt={ c.name } />
+                                        <span>{ c.name }</span>
+                                    </button>
+                                )) }
+                            </div>
+                            <div className="sw-paint-row">
+                                <span className="sw-paint-label">Pintura:</span>
+                                { PAINT_COLORS.map(pc => (
+                                    <button
+                                        key={ pc.id }
+                                        type="button"
+                                        className={ `sw-spray-btn ${ selectedPaint === pc.hex ? 'is-selected' : '' }` }
+                                        title={ pc.label }
+                                        onClick={ () => setSelectedPaint(pc.hex) }
+                                    >
+                                        <img src={ pc.spray } alt={ pc.label } />
+                                    </button>
+                                )) }
+                            </div>
+
+                            <div className="sw-howto-banner">
+                                <img src={ speedwayHowtoImg } alt="Cómo jugar a Habbten Speedway" />
+                                <div className="sw-controls-hint">
+                                    <b>Controles:</b> <code>Espacio</code> / <code>W</code> / <code>↑</code> Acelerar (suelta en curvas) · <code>A</code>/<code>D</code> o <code>←</code>/<code>→</code> Carril · <code>F</code>/<code>Shift</code> Poder
                                 </div>
-                            )) }
+                            </div>
+
+                            { rematchError && <div className="sw-error">{ rematchError }</div> }
+
+                            <button type="button" className="sw-start-btn" disabled={ rematchBusy } onClick={ startRace }>
+                                { rematchBusy ? 'Preparando pista...' : '¡ARRANCAR CARRERA!' }
+                            </button>
+                        </div>
+
+                        <div className="sw-garage-right">
+                            <div className="sw-panel-title">Clasificación Speedway</div>
+                            <div className="sw-lb-tabs">
+                                { ([ [ 'week', 'Semana' ], [ 'all', 'Histórico' ], [ 'friends', 'Amigos' ] ] as const).map(([ k, lbl ]) => (
+                                    <button key={ k } type="button" className={ lbTab === k ? 'is-active' : '' } onClick={ () => setLbTab(k) }>{ lbl }</button>
+                                )) }
+                            </div>
+                            <div className="sw-lb-list">
+                                { lbEntries.length === 0 ? (
+                                    <div className="sw-lb-empty">Sé el primer campeón de Habbten Speedway esta semana.</div>
+                                ) : lbEntries.map((e, i) => (
+                                    <div key={ e.username } className="sw-lb-row">
+                                        <span className="sw-lb-rank">#{ i + 1 }</span>
+                                        <span className="sw-lb-user">{ e.username }</span>
+                                        <span className="sw-lb-score">{ e.score } pts</span>
+                                    </div>
+                                )) }
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1102,7 +1133,13 @@ export const SpeedwayGameView: FC<{}> = () =>
                         <canvas ref={ canvasRef } className="sw-canvas" />
                         { countdown > 0 && (
                             <div className="sw-countdown-overlay">
-                                <div className="sw-countdown-num">{ countdown }</div>
+                                <div className="sw-gantry-box">
+                                    <img src={ speedwayLightsImg } alt="Semáforo" className="sw-gantry-img" />
+                                    <div className={ `sw-gantry-lamp lamp-top ${ countdown <= 3 ? 'is-red' : '' }` } />
+                                    <div className={ `sw-gantry-lamp lamp-bl ${ countdown <= 2 ? 'is-red' : '' }` } />
+                                    <div className={ `sw-gantry-lamp lamp-br ${ countdown <= 1 ? 'is-amber' : '' }` } />
+                                    <div className="sw-countdown-num">{ countdown }</div>
+                                </div>
                             </div>
                         ) }
                         <div className="sw-speedo-box">
@@ -1136,28 +1173,30 @@ export const SpeedwayGameView: FC<{}> = () =>
 
             { stage === 'results' && (
                 <div className="sw-results-shell">
-                    <div className="sw-results-card">
-                        <div className="sw-results-head">Resultados de Habbten Speedway ({ selectedTrack.name })</div>
-                        <div className="sw-results-body">
-                            { standings.map(st => (
-                                <div key={ st.name } className={ `sw-res-row ${ st.isHuman ? 'is-me' : '' }` }>
-                                    <span className="sw-res-pos">{ st.pos }°</span>
-                                    <span className="sw-res-dot" style={ { backgroundColor: st.color } } />
-                                    <span className="sw-res-name">{ st.name }</span>
-                                    <span className="sw-res-time">{ formatMs(st.timeMs) }</span>
-                                </div>
-                            )) }
+                    <div className="sw-podium-frame" style={ { backgroundImage: `url(${ speedwayPodiumImg })` } }>
+                        <div className="sw-podium-inner">
+                            <div className="sw-podium-title">Resultados · { selectedTrack.name }</div>
+                            <div className="sw-results-list">
+                                { standings.map(st => (
+                                    <div key={ st.name } className={ `sw-res-row ${ st.isHuman ? 'is-me' : '' }` }>
+                                        <span className="sw-res-pos">{ st.pos }°</span>
+                                        <span className="sw-res-dot" style={ { backgroundColor: st.color } } />
+                                        <span className="sw-res-name">{ st.name }</span>
+                                        <span className="sw-res-time">{ formatMs(st.timeMs) }</span>
+                                    </div>
+                                )) }
+                            </div>
                             { finishData && (
                                 <div className="sw-rewards-box">
-                                    Has ganado <b>+{ finishData.score } pts</b>, <b>+{ finishData.reward_credits } Créditos</b> y <b>+{ finishData.reward_duckets } Duckets</b>.
+                                    <b>+{ finishData.score } pts</b> · <b>+{ finishData.reward_credits } Créditos</b> · <b>+{ finishData.reward_duckets } Duckets</b>
                                 </div>
                             ) }
                             { rematchError && <div className="sw-error">{ rematchError }</div> }
                             <div className="sw-rematch-bar">
-                                <span>Siguiente carrera automática en <b>{ rematchCountdown }s</b></span>
+                                <span>Revancha automática en <b>{ rematchCountdown }s</b></span>
                                 <div className="sw-res-actions">
-                                    <button type="button" className="sw-btn-secondary" onClick={ () => setStage('garage') }>Cambiar pista / coche</button>
-                                    <button type="button" className="sw-start-btn" disabled={ rematchBusy } onClick={ startRace }>
+                                    <button type="button" className="sw-btn-secondary" onClick={ () => setStage('garage') }>Garaje</button>
+                                    <button type="button" className="sw-start-btn sw-btn-compact" disabled={ rematchBusy } onClick={ startRace }>
                                         { rematchBusy ? 'Iniciando...' : 'Correr otra vez' }
                                     </button>
                                 </div>

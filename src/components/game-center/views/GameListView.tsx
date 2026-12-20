@@ -2,7 +2,7 @@ import { GameConfigurationData } from '@nitrots/nitro-renderer';
 import { LocalizeText } from '../../../api';
 import { Base, Flex, Text } from '../../../common';
 import { useGameCenter } from '../../../hooks';
-import wsOfficialLogoImg from '../../../assets/images/gamecenter/wobblesquabble/ws_official_logo.gif';
+import wsSquareIconImg from '../../../assets/images/gamecenter/wobblesquabble/ws_icon_square.png';
 import slotcarIconImg from '../../../assets/images/gamecenter/speedway/slotcar_icon.png';
 
 export const GameListView = () => 
@@ -45,7 +45,7 @@ export const GameListView = () =>
                             <Base className="game-dock-icon-container">
                                 <img 
                                     src={ game.gameNameId === 'wobblesquabble'
-                                        ? wsOfficialLogoImg
+                                        ? wsSquareIconImg
                                         : (game.gameNameId === 'slotcar'
                                             ? slotcarIconImg
                                             : `${ game.assetUrl }${ game.gameNameId }_icon.png?v=6`) } 

@@ -4092,12 +4092,15 @@ body[data-era="flash2012"] {
         }
     }
 
-    // 7B. INVENTARIO 2012 (Diseño clásico Habbo 2012: cabecera azul petróleo, pestañas carpeta, barra completa con 2 selectores, rejilla gris/blanca, contador blanco y preview limpio)
+    // 7B. INVENTARIO 2012 (Tipografía Volter2012 igual al Infostand 2012, cabecera azul petróleo, pestañas carpeta, barra completa con 2 selectores, rejilla 6 cols y preview con paredes)
     .inventory-flash2012,
     .nitro-inventory,
     .nitro-card[data-window-key="inventory"] {
         background-color: #ecece7 !important;
-        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+        font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', monospace, sans-serif !important;
+        -webkit-font-smoothing: none !important;
+        -moz-osx-font-smoothing: none !important;
+        font-smooth: never !important;
 
         *,
         button,
@@ -4107,7 +4110,10 @@ body[data-era="flash2012"] {
         span,
         div,
         p {
-            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+            font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', monospace, sans-serif !important;
+            -webkit-font-smoothing: none !important;
+            -moz-osx-font-smoothing: none !important;
+            font-smooth: never !important;
         }
 
         .nitro-card-header {
@@ -4119,11 +4125,11 @@ body[data-era="flash2012"] {
             }
 
             .nitro-card-header-text {
-                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-                font-size: 13px !important;
+                font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', monospace, sans-serif !important;
+                font-size: 9px !important;
                 font-weight: 700 !important;
                 color: #ffffff !important;
-                text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35) !important;
+                text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45) !important;
             }
         }
 
@@ -4140,10 +4146,10 @@ body[data-era="flash2012"] {
                 border-bottom: none !important;
                 border-radius: 6px 6px 0 0 !important;
                 color: #1c1c1a !important;
-                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-                font-size: 12px !important;
-                font-weight: 500 !important;
-                padding: 4px 12px !important;
+                font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', monospace, sans-serif !important;
+                font-size: 9px !important;
+                font-weight: 400 !important;
+                padding: 5px 11px 4px !important;
                 margin-bottom: 0 !important;
 
                 &:hover:not(.active) {
@@ -4155,7 +4161,7 @@ body[data-era="flash2012"] {
                     border: 2px solid #000000 !important;
                     border-bottom: none !important;
                     color: #000000 !important;
-                    font-weight: 600 !important;
+                    font-weight: 700 !important;
                     margin-bottom: -1px !important;
                     padding-bottom: 5px !important;
                     z-index: 2 !important;
@@ -4184,15 +4190,15 @@ body[data-era="flash2012"] {
                 border: 1px solid #000000 !important;
                 border-radius: 6px !important;
                 color: #111111 !important;
-                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-                font-size: 12px !important;
+                font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', monospace, sans-serif !important;
+                font-size: 9px !important;
                 font-weight: 400 !important;
                 padding: 1px 8px !important;
                 box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.08) !important;
 
                 &::placeholder {
-                    font-style: italic !important;
-                    color: #9e9e9e !important;
+                    font-style: normal !important;
+                    color: #888888 !important;
                 }
             }
 
@@ -4212,8 +4218,8 @@ body[data-era="flash2012"] {
                 border: 1px solid #000000 !important;
                 border-radius: 3px !important;
                 color: #111111 !important;
-                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-                font-size: 12px !important;
+                font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', monospace, sans-serif !important;
+                font-size: 9px !important;
                 font-weight: 400 !important;
                 padding: 1px 24px 1px 8px !important;
                 box-shadow: none !important;
@@ -4221,11 +4227,6 @@ body[data-era="flash2012"] {
                 appearance: none !important;
                 -webkit-appearance: none !important;
             }
-        }
-
-        .nitro-grid,
-        .layout-grid {
-            grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
         }
 
         .content-area .btn:not(.btn-danger),
@@ -4236,9 +4237,9 @@ body[data-era="flash2012"] {
             border-radius: 3px !important;
             box-shadow: inset 0 0 0 1px #ffffff !important;
             color: #000000 !important;
-            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-            font-size: 12px !important;
-            font-weight: 500 !important;
+            font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', monospace, sans-serif !important;
+            font-size: 9px !important;
+            font-weight: 700 !important;
             text-shadow: none !important;
 
             &:hover:not(:disabled) {

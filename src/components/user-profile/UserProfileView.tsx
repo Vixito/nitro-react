@@ -15,6 +15,9 @@ import iconStreak2012Img from '../../assets/images/eras/flash2012/profile/icon_s
 import iconBlockUserImg from '../../assets/images/friends/icon_block_user.png';
 import skinNocturnoHeaderImg from '../../assets/images/profile-skins/profile_skin_nocturno_header.png';
 import skinNocturnoAvatarBgImg from '../../assets/images/profile-skins/profile_skin_nocturno_avatar_bg.png';
+import skinNocturnoSideImg from '../../assets/images/profile-skins/profile_skin_nocturno_side.png';
+import skinNocturnoCornerTlImg from '../../assets/images/profile-skins/profile_skin_nocturno_corner_tl.png';
+import skinNocturnoCornerTrImg from '../../assets/images/profile-skins/profile_skin_nocturno_corner_tr.png';
 import skinNocturnoCornerBlImg from '../../assets/images/profile-skins/profile_skin_nocturno_corner_bl.png';
 import skinNocturnoCornerBrImg from '../../assets/images/profile-skins/profile_skin_nocturno_corner_br.png';
 
@@ -212,6 +215,18 @@ export const UserProfileView: FC<{}> = props =>
         return () => { cancelled = true; };
     }, [ profileUserId ]);
 
+    useEffect(() =>
+    {
+        const onSkinUpdated = (e: Event) =>
+        {
+            const detail = (e as CustomEvent<{ userId?: number; skinId?: string; hideFrame?: boolean }>).detail;
+            if(!detail || !profileUserId || detail.userId !== profileUserId) return;
+            setProfileSkin({ skinId: detail.skinId || 'none', hideFrame: Boolean(detail.hideFrame) });
+        };
+        window.addEventListener('habbten-profile-skin-updated', onSkinUpdated);
+        return () => window.removeEventListener('habbten-profile-skin-updated', onSkinUpdated);
+    }, [ profileUserId ]);
+
     const handleToggleBlock = async () =>
     {
         if(!userProfile || actionBusy || userProfile.id === GetSessionDataManager().userId) return;
@@ -284,16 +299,20 @@ export const UserProfileView: FC<{}> = props =>
             uniqueKey="nitro-user-profile"
             theme="primary-slim"
             className={ `user-profile no-resize ${ isSkinVisible ? `has-profile-skin profile-skin-${ profileSkin.skinId }` : '' }` }
-            style={ isSkinVisible ? ({ '--up-skin-header-bg': `url(${ skinNocturnoHeaderImg })`, '--up-skin-avatar-bg': `url(${ skinNocturnoAvatarBgImg })` } as CSSProperties) : undefined }
+            style={ isSkinVisible ? ({ '--up-skin-header-bg': `url(${ skinNocturnoHeaderImg })`, '--up-skin-avatar-bg': `url(${ skinNocturnoAvatarBgImg })`, '--up-skin-side-bg': `url(${ skinNocturnoSideImg })` } as CSSProperties) : undefined }
         >
+            { isSkinVisible && (
+                <>
+                    <img src={ skinNocturnoCornerTlImg } alt="" className="up-skin-corner up-skin-corner-tl" />
+                    <img src={ skinNocturnoCornerTrImg } alt="" className="up-skin-corner up-skin-corner-tr" />
+                    <div className="up-skin-side up-skin-side-left" />
+                    <div className="up-skin-side up-skin-side-right" />
+                    <img src={ skinNocturnoCornerBlImg } alt="" className="up-skin-corner up-skin-corner-bl" />
+                    <img src={ skinNocturnoCornerBrImg } alt="" className="up-skin-corner up-skin-corner-br" />
+                </>
+            ) }
             <NitroCardHeaderView headerText={ LocalizeText('extendedprofile.caption') } onCloseClick={ onClose } />
             <NitroCardContentView overflow="hidden" className="position-relative">
-                { isSkinVisible && (
-                    <>
-                        <img src={ skinNocturnoCornerBlImg } alt="" className="up-skin-corner up-skin-corner-bl" />
-                        <img src={ skinNocturnoCornerBrImg } alt="" className="up-skin-corner up-skin-corner-br" />
-                    </>
-                ) }
                 { !isOwnProfile && (
                     <button
                         type="button"
@@ -324,9 +343,9 @@ export const UserProfileView: FC<{}> = props =>
                                     <Text
                                         underline
                                         pointer
-                                        onClick={ () => saveOwnProfileSkin('habbten_nocturno', false) }
+                                        onClick={ () => CreateLinkEvent('inventory/frames') }
                                     >
-                                        Probar marco
+                                        Marcos
                                     </Text>
                                 ) }
                             </Flex>
@@ -340,9 +359,9 @@ export const UserProfileView: FC<{}> = props =>
                             )
                         ) }
                         { isOwnProfile && hasEquippedSkin && (
-                            <Flex justifyContent="end" className="px-1" style={ { fontSize: '10px', opacity: 0.8 } }>
-                                <Text underline pointer onClick={ () => saveOwnProfileSkin('none', false) }>
-                                    Quitar marco Nocturno
+                            <Flex justifyContent="end" className="px-1" style={ { fontSize: '10px', opacity: 0.85 } }>
+                                <Text underline pointer onClick={ () => CreateLinkEvent('inventory/frames') }>
+                                    Cambiar marco en Inventario
                                 </Text>
                             </Flex>
                         ) }

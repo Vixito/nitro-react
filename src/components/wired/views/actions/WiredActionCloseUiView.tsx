@@ -25,30 +25,31 @@ export const WiredActionCloseUiView: FC<{}> = () =>
     }, [ trigger ]);
 
     return (
-        <WiredActionBaseView requiresFurni={ WiredFurniType.STUFF_SELECTION_OPTION_NONE } hasSpecialInput={ true } save={ save }>
+        <WiredActionBaseView requiresFurni={ WiredFurniType.STUFF_SELECTION_OPTION_BY_ID } hasSpecialInput={ true } save={ save }>
             <Column gap={ 2 }>
                 <Column gap={ 1 }>
-                    <Text bold>Grupo de ventana a cerrar:</Text>
+                    <Text bold>Grupo de ventana (opcional):</Text>
                     <input
                         type="text"
                         className="form-control form-control-sm"
                         maxLength={ 48 }
-                        placeholder="Vacío = cerrar todas las UI abiertas"
+                        placeholder="Vacío = cerrar seleccionadas o todas"
                         value={ groupId }
                         onChange={ e => setGroupId(e.target.value) }
                     />
                 </Column>
                 <Column gap={ 1 }>
-                    <Text bold>Aplicar a:</Text>
+                    <Text bold>Fuente de usuarios:</Text>
                     <select
                         className="form-select form-select-sm"
                         value={ scope }
                         onChange={ e => setScope(Number(e.target.value)) }
                     >
-                        <option value={ 0 }>Usuario desencadenante</option>
-                        <option value={ 1 }>Toda la sala</option>
+                        <option value={ 0 }>Usar el usuario desencadenante</option>
+                        <option value={ 1 }>Todos los usuarios de la sala</option>
                     </select>
                 </Column>
+                <Text small>Puedes seleccionar furnis de Interfaz WIRED específicos o cerrar por Grupo de ventana.</Text>
             </Column>
         </WiredActionBaseView>
     );

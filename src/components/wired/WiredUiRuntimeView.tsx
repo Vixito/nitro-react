@@ -13,6 +13,7 @@ import './WiredUiRuntimeView.scss';
 interface ActiveWiredUiWindow
 {
     id: string;
+    uiItemId: number;
     groupId: string;
     mode: 'notification' | 'warning' | 'confirmation' | 'keyboard';
     title: string;
@@ -97,22 +98,32 @@ export const WiredUiRuntimeView: FC<{}> = () =>
         if(type === 'wired.ui.close')
         {
             const groupId = (params.get('groupId') || '').trim().toLowerCase();
-            setWindows(prev => !groupId ? [] : prev.filter(w => w.groupId.toLowerCase() !== groupId));
+            const uiItemIdsRaw = (params.get('uiItemIds') || '').trim();
+            const targetIds = new Set(uiItemIdsRaw.split(',').map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n) && n > 0));
+            setWindows(prev =>
+            {
+                if(targetIds.size > 0) return prev.filter(w => !targetIds.has(w.uiItemId));
+                if(!groupId) return [];
+                return prev.filter(w => w.groupId.toLowerCase() !== groupId);
+            });
             return;
         }
 
         if(type === 'wired.ui.open')
         {
             const raw = params.get('payload') || '{}';
+            const uiItemId = parseInt(params.get('uiItemId') || '0', 10) || 0;
+            const closeExistingParam = params.get('closeExisting');
             try
             {
                 const cfg = JSON.parse(raw);
                 const mode = ([ 'notification', 'warning', 'confirmation', 'keyboard' ].includes(cfg.mode) ? cfg.mode : 'notification') as ActiveWiredUiWindow['mode'];
                 const groupId = (cfg.groupId || 'default').toString().trim() || 'default';
                 const keysRaw = (cfg.keys || 'up,down,left,right,space').toString();
-                const keys = keysRaw.split(',').map((s: string) => s.trim().toLowerCase()).filter(Boolean).slice(0, 16);
+                const keys = keysRaw.split(',').map((s: string) => s.trim().toLowerCase()).filter(Boolean).slice(0, 32);
                 const win: ActiveWiredUiWindow = {
                     id: `${ Date.now() }-${ Math.random().toString(36).slice(2, 7) }`,
+                    uiItemId,
                     groupId,
                     mode,
                     title: (cfg.title || 'Wired UI').toString().slice(0, 64),
@@ -124,10 +135,11 @@ export const WiredUiRuntimeView: FC<{}> = () =>
                     repeatOnHold: Boolean(cfg.repeatOnHold)
                 };
 
+                const shouldCloseExisting = closeExistingParam !== null ? closeExistingParam !== '0' : (cfg.closeExisting !== false);
                 setWindows(prev =>
                 {
-                    const filtered = cfg.closeExisting === false
-                        ? prev
+                    const filtered = !shouldCloseExisting
+                        ? prev.filter(w => !(uiItemId > 0 && w.uiItemId === uiItemId))
                         : prev.filter(w => w.groupId.toLowerCase() !== groupId.toLowerCase());
                     return [ ...filtered.slice(-3), win ];
                 });
@@ -136,19 +148,19 @@ export const WiredUiRuntimeView: FC<{}> = () =>
         }
     });
 
-    const closeWindow = useCallback((id: string, emitClosed: boolean = true) =>
+    const closeWindow = useCallback((win: ActiveWiredUiWindow, emitClosed: boolean = true) =>
     {
-        setWindows(prev => prev.filter(w => w.id !== id));
-        if(emitClosed) sendWiredUiInput('ui > closed');
+        setWindows(prev => prev.filter(w => w.id !== win.id));
+        if(emitClosed) sendWiredUiInput(`closed:${ win.uiItemId || 0 }`);
     }, []);
 
-    const triggerKey = useCallback((k: string) =>
+    const triggerKey = useCallback((uiItemId: number, k: string) =>
     {
         const now = Date.now();
         if((now - lastKeySentRef.current) < 110) return;
         lastKeySentRef.current = now;
         setPressedKey(k);
-        sendWiredUiInput(`keyboard > ${ k }`);
+        sendWiredUiInput(`in:${ uiItemId || 0 }:keyboard > ${ k }`);
         setTimeout(() => setPressedKey(curr => curr === k ? null : curr), 140);
     }, []);
 
@@ -166,7 +178,7 @@ export const WiredUiRuntimeView: FC<{}> = () =>
             const mapped = normalizePhysicalKey(e.key, activeKeyboard.wasdAsArrows);
             if(!mapped || !activeKeyboard.keys.includes(mapped)) return;
             e.preventDefault();
-            triggerKey(mapped);
+            triggerKey(activeKeyboard.uiItemId, mapped);
         };
 
         window.addEventListener('keydown', onKeyDown);
@@ -185,7 +197,7 @@ export const WiredUiRuntimeView: FC<{}> = () =>
                             type="button"
                             className="wired-ui-close"
                             title="Cerrar"
-                            onClick={ () => closeWindow(win.id, true) }
+                            onClick={ () => closeWindow(win, true) }
                         >
                             ×
                         </button>
@@ -206,8 +218,8 @@ export const WiredUiRuntimeView: FC<{}> = () =>
                                             className="wired-ui-btn wired-ui-btn-secondary"
                                             onClick={ () =>
                                             {
-                                                sendWiredUiInput('confirmation > secondary');
-                                                closeWindow(win.id, false);
+                                                sendWiredUiInput(`in:${ win.uiItemId || 0 }:confirmation > secondary`);
+                                                closeWindow(win, true);
                                             } }
                                         >
                                             { win.btn2 || 'Cancelar' }
@@ -218,8 +230,8 @@ export const WiredUiRuntimeView: FC<{}> = () =>
                                         className="wired-ui-btn wired-ui-btn-primary"
                                         onClick={ () =>
                                         {
-                                            sendWiredUiInput(win.mode === 'confirmation' ? 'confirmation > primary' : `${ win.mode } > ok`);
-                                            closeWindow(win.id, false);
+                                            sendWiredUiInput(`in:${ win.uiItemId || 0 }:${ win.mode === 'confirmation' ? 'confirmation > primary' : `${ win.mode } > ok` }`);
+                                            closeWindow(win, true);
                                         } }
                                     >
                                         { win.btn1 || 'Aceptar' }
@@ -237,7 +249,7 @@ export const WiredUiRuntimeView: FC<{}> = () =>
                                             key={ k }
                                             type="button"
                                             className={ `wired-ui-key-btn ${ pressedKey === k ? 'is-pressed' : '' }` }
-                                            onClick={ () => triggerKey(k) }
+                                            onClick={ () => triggerKey(win.uiItemId, k) }
                                         >
                                             { KEY_LABELS[k] || k.toUpperCase() }
                                         </button>

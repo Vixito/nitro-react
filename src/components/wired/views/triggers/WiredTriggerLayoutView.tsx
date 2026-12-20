@@ -22,6 +22,8 @@ import { WiredTriggerUserIdlesView } from './WiredTriggerUserIdlesView';
 import { WiredTriggerUserPerformsActionView } from './WiredTriggerUserPerformsActionView';
 import { WiredTriggerVariableChangedView } from './WiredTriggerVariableChangedView';
 import { WiredTriggerUiInputView } from './WiredTriggerUiInputView';
+import { WiredTriggerUiClosedView } from './WiredTriggerUiClosedView';
+import { WiredTriggerClickContextMenuView } from './WiredTriggerClickContextMenuView';
 
 export const WiredTriggerLayoutView = (code: number) =>
 {
@@ -73,6 +75,10 @@ export const WiredTriggerLayoutView = (code: number) =>
             return <WiredTriggerReceiveSignalView />;
         case WiredTriggerLayout.UI_INPUT:
             return <WiredTriggerUiInputView />;
+        case WiredTriggerLayout.UI_CLOSED:
+            return <WiredTriggerUiClosedView />;
+        case WiredTriggerLayout.CLICK_CONTEXT_MENU:
+            return <WiredTriggerClickContextMenuView />;
     }
 
     return null;

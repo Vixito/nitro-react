@@ -1,66 +1,84 @@
 import { FC, useEffect, useState } from 'react';
 import { WiredFurniType } from '../../../../api';
-import { Column, Text } from '../../../../common';
+import { Button, Column, Flex, Text } from '../../../../common';
 import { useWired } from '../../../../hooks';
 import { WiredTriggerBaseView } from './WiredTriggerBaseView';
 
-const UI_INPUT_PRESETS: { value: string; label: string }[] = [
-    { value: '', label: 'Personalizado / Cualquiera (*)' },
-    { value: 'confirmation > primary', label: 'Confirmación > Botón primario' },
-    { value: 'confirmation > secondary', label: 'Confirmación > Botón secundario' },
-    { value: 'notification > ok', label: 'Notificación > Aceptar' },
-    { value: 'warning > ok', label: 'Advertencia > Aceptar' },
-    { value: 'ui > closed', label: 'Ventana UI > Cerrada' },
-    { value: 'keyboard > up', label: 'Teclado > Arriba (W / ↑)' },
-    { value: 'keyboard > down', label: 'Teclado > Abajo (S / ↓)' },
-    { value: 'keyboard > left', label: 'Teclado > Izquierda (A / ←)' },
-    { value: 'keyboard > right', label: 'Teclado > Derecha (D / →)' },
-    { value: 'keyboard > space', label: 'Teclado > Espacio' }
+const UI_INPUT_OPTIONS: string[] = [
+    'confirmation > primary',
+    'confirmation > secondary',
+    'notification > ok',
+    'warning > ok',
+    'keyboard > up',
+    'keyboard > down',
+    'keyboard > left',
+    'keyboard > right',
+    'keyboard > space',
+    'keyboard > enter',
+    'keyboard > w',
+    'keyboard > a',
+    'keyboard > s',
+    'keyboard > d',
+    'keyboard > e',
+    '*'
 ];
 
 export const WiredTriggerUiInputView: FC<{}> = () =>
 {
-    const [ inputId, setInputId ] = useState<string>('');
+    const [ inputs, setInputs ] = useState<string[]>([ 'confirmation > primary' ]);
     const { trigger = null, setStringParam = null } = useWired();
 
-    const save = () => setStringParam(inputId.trim());
+    const save = () =>
+    {
+        const clean = inputs.map(s => s.trim()).filter(Boolean);
+        setStringParam(clean.join('\n'));
+    };
 
     useEffect(() =>
     {
         if(!trigger) return;
-        setInputId(trigger.stringData || '');
+        const lines = (trigger.stringData || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        setInputs(lines.length ? lines : [ 'confirmation > primary' ]);
     }, [ trigger ]);
 
+    const updateAt = (idx: number, val: string) =>
+        setInputs(prev => prev.map((item, i) => i === idx ? val : item));
+
+    const removeAt = (idx: number) =>
+        setInputs(prev => prev.length > 1 ? prev.filter((_, i) => i !== idx) : [ '' ]);
+
+    const addInput = () =>
+    {
+        if(inputs.length >= 6) return;
+        setInputs(prev => [ ...prev, 'keyboard > space' ]);
+    };
+
     return (
-        <WiredTriggerBaseView requiresFurni={ WiredFurniType.STUFF_SELECTION_OPTION_NONE } hasSpecialInput={ true } save={ save }>
+        <WiredTriggerBaseView requiresFurni={ WiredFurniType.STUFF_SELECTION_OPTION_BY_ID } hasSpecialInput={ true } save={ save }>
             <Column gap={ 2 }>
-                <Column gap={ 1 }>
-                    <Text bold>Atajo de evento UI / Teclado:</Text>
-                    <select
-                        className="form-select form-select-sm"
-                        value={ UI_INPUT_PRESETS.some(p => p.value === inputId) ? inputId : '' }
-                        onChange={ e =>
-                        {
-                            if(e.target.value) setInputId(e.target.value);
-                        } }
-                    >
-                        { UI_INPUT_PRESETS.map(p => (
-                            <option key={ p.label } value={ p.value }>{ p.label }</option>
-                        )) }
-                    </select>
-                </Column>
-                <Column gap={ 1 }>
-                    <Text bold>ID de entrada (UI, tecla o botón de menú):</Text>
-                    <input
-                        type="text"
-                        className="form-control form-control-sm"
-                        maxLength={ 64 }
-                        placeholder="Ej: confirmation > primary, keyboard > e, accion_1"
-                        value={ inputId }
-                        onChange={ e => setInputId(e.target.value) }
-                    />
-                    <Text small>Deja vacío o usa * para reaccionar a cualquier entrada.</Text>
-                </Column>
+                <Text bold>Entradas (Inputs):</Text>
+                { inputs.map((val, idx) => (
+                    <Flex key={ idx } gap={ 1 } alignItems="center">
+                        <select
+                            className="form-select form-select-sm flex-grow-1"
+                            value={ UI_INPUT_OPTIONS.includes(val) ? val : '__custom__' }
+                            onChange={ e =>
+                            {
+                                if(e.target.value !== '__custom__') updateAt(idx, e.target.value);
+                            } }
+                        >
+                            { UI_INPUT_OPTIONS.map(opt => (
+                                <option key={ opt } value={ opt }>{ opt === '*' ? 'Cualquier entrada (*)' : opt }</option>
+                            )) }
+                            { !UI_INPUT_OPTIONS.includes(val) && <option value="__custom__">{ val || 'Personalizado' }</option> }
+                        </select>
+                        <Button size="sm" variant="secondary" onClick={ () => removeAt(idx) }>✕</Button>
+                    </Flex>
+                )) }
+                <Button size="sm" variant="secondary" disabled={ inputs.length >= 6 } onClick={ addInput }>
+                    Añadir entrada
+                </Button>
+                <Text small>Selecciona en la sala los furnis de Interfaz WIRED a escuchar (o ninguno para escuchar cualquier UI).</Text>
             </Column>
         </WiredTriggerBaseView>
     );

@@ -52,6 +52,7 @@ import { WiredActionCloseUiView } from './WiredActionCloseUiView';
 import { WiredActionPetMoveToFurniView } from './WiredActionPetMoveToFurniView';
 import { WiredActionPlayTraxSoundView } from './WiredActionPlayTraxSoundView';
 import { WiredActionContextMenuItemView } from './WiredActionContextMenuItemView';
+import { WiredActionUiDefinitionView } from './WiredActionUiDefinitionView';
 
 export const WiredActionLayoutView = (code: number) =>
 {
@@ -171,6 +172,14 @@ export const WiredActionLayoutView = (code: number) =>
             return <WiredActionPlayTraxSoundView />;
         case WiredActionLayoutCode.CONTEXT_MENU_ITEM:
             return <WiredActionContextMenuItemView />;
+        case WiredActionLayoutCode.UI_DEF_NOTIFICATION:
+            return <WiredActionUiDefinitionView mode="notification" />;
+        case WiredActionLayoutCode.UI_DEF_WARNING:
+            return <WiredActionUiDefinitionView mode="warning" />;
+        case WiredActionLayoutCode.UI_DEF_CONFIRMATION:
+            return <WiredActionUiDefinitionView mode="confirmation" />;
+        case WiredActionLayoutCode.UI_DEF_KEYBOARD:
+            return <WiredActionUiDefinitionView mode="keyboard" />;
     }
 
     return null;

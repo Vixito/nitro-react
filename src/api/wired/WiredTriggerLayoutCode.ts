@@ -23,4 +23,6 @@ export class WiredTriggerLayout
     public static RECEIVE_SIGNAL: number = 21;
     public static EXECUTE_PERIODICALLY_SHORT: number = 22;
     public static UI_INPUT: number = 23;
+    public static UI_CLOSED: number = 24;
+    public static CLICK_CONTEXT_MENU: number = 25;
 }

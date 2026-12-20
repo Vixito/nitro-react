@@ -271,7 +271,7 @@ export const AvatarInfoWidgetAvatarView: FC<AvatarInfoWidgetAvatarViewProps> = p
                             key={ item.buttonId }
                             onClick={ () =>
                             {
-                                sendWiredUiInput(item.buttonId);
+                                sendWiredUiInput(`ctx:${ item.buttonId }`);
                                 onClose();
                             } }
                         >

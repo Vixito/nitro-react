@@ -51,5 +51,7 @@ export class WiredConditionlayout
     public static SELECTOR_SIGNAL: number = 48;
     public static FILTER_COUNT: number = 49;
     public static SELECTOR_AREA: number = 50;
+    public static UI_IS_OPEN: number = 51;
+    public static UI_NOT_OPEN: number = 52;
 }
 

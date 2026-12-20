@@ -198,11 +198,12 @@ body.era-modern .user-profile {
     }
 
     &.has-profile-skin.profile-skin-habbten_nocturno {
+        position: relative;
         border: 2px solid #161d34 !important;
         box-shadow:
             0 0 0 2px #e6b83e,
             0 0 0 4px #12182b,
-            0 8px 22px rgba(6, 10, 24, 0.55) !important;
+            0 10px 26px rgba(6, 10, 24, 0.58) !important;
         overflow: visible !important;
 
         > .nitro-card-header {
@@ -220,17 +221,15 @@ body.era-modern .user-profile {
         }
 
         > .content-area {
-            border-left: 3px solid #223568;
-            border-right: 3px solid #223568;
-            border-bottom: 3px solid #223568;
+            border-bottom: 4px solid #1b2d5c;
             box-shadow: inset 0 0 0 1px #d9aa38;
         }
 
         .user-container .avatar-container {
             width: 76px !important;
-            height: 118px !important;
+            height: 120px !important;
             background-image: var(--up-skin-avatar-bg) !important;
-            background-size: 76px 118px !important;
+            background-size: 76px 120px !important;
             background-repeat: no-repeat !important;
             image-rendering: pixelated;
             border-radius: 2px;
@@ -238,25 +237,62 @@ body.era-modern .user-profile {
             flex-shrink: 0;
         }
 
+        .up-skin-side {
+            position: absolute;
+            top: 48px;
+            bottom: 48px;
+            width: 16px;
+            background-image: var(--up-skin-side-bg);
+            background-repeat: repeat-y;
+            background-size: 16px 120px;
+            image-rendering: pixelated;
+            pointer-events: none;
+            z-index: 8;
+        }
+
+        .up-skin-side-left {
+            left: -10px;
+        }
+
+        .up-skin-side-right {
+            right: -10px;
+            transform: scaleX(-1);
+        }
+
         .up-skin-corner {
             position: absolute;
             pointer-events: none;
             image-rendering: pixelated;
-            z-index: 5;
+            z-index: 9;
+            filter: drop-shadow(0 2px 0 rgba(10, 14, 28, 0.55));
+        }
+
+        .up-skin-corner-tl {
+            top: -14px;
+            left: -14px;
+            width: 96px;
+            height: 74px;
+        }
+
+        .up-skin-corner-tr {
+            top: -16px;
+            right: 22px;
+            width: 106px;
+            height: 78px;
         }
 
         .up-skin-corner-bl {
-            left: -4px;
-            bottom: -4px;
-            width: 72px;
-            height: 64px;
+            left: -12px;
+            bottom: -10px;
+            width: 110px;
+            height: 86px;
         }
 
         .up-skin-corner-br {
-            right: -4px;
-            bottom: -4px;
-            width: 78px;
-            height: 64px;
+            right: -12px;
+            bottom: -10px;
+            width: 114px;
+            height: 86px;
         }
     }
 }

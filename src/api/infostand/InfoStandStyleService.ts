@@ -23,12 +23,13 @@ import ssLogoImg from '../../assets/images/gamecenter/snowstorm/thumbnails_Snows
 
 import wsSplashImg from '../../assets/images/gamecenter/wobblesquabble/ws_fx_splash.png';
 import wsWhackImg from '../../assets/images/gamecenter/wobblesquabble/ws_fx_whack.png';
-import wsOfficialLogoImg from '../../assets/images/gamecenter/wobblesquabble/ws_official_logo.gif';
+import wsOfficialLogoImg from '../../assets/images/gamecenter/wobblesquabble/ws_icon_square.png';
 import wsOfficialThemeImg from '../../assets/images/gamecenter/wobblesquabble/ws_official_theme.png';
 
 import hcSmallImg from '../../assets/images/catalog/hc_small.png';
 import wiredBannerImg from '../../assets/images/wired/wired_banner_pattern.png';
 import admStaffBadgeImg from '../../assets/images/infostand/adm_staff_badge.gif';
+import staffEmblem16Img from '../../assets/images/infostand/staff_emblem_16.png';
 import staffPlateBgImg from '../../assets/images/infostand/staff_plate_bg.png';
 
 export type InfoStandPlatePattern =
@@ -374,12 +375,11 @@ export const INFOSTAND_PLATES: InfoStandPlateDef[] = [
         borderColor: '#ffe066',
         bgStyle: '#122a3e',
         emblemColor: '#ffe066',
-        emblemImg: admStaffBadgeImg,
+        emblemImg: staffEmblem16Img,
         bgImageUrl: staffPlateBgImg,
         bgImageOpacity: 0.96,
         decors: [
-            { slot: 'tr', img: admStaffBadgeImg, size: 40 },
-            { slot: 'bl', furniId: 230, size: 44 }
+            { slot: 'br', img: admStaffBadgeImg, size: 40 }
         ],
         pattern: 'none'
     },
