@@ -30,8 +30,8 @@ const GAME_CONTROLS: { [ gameNameId: string ]: { action: string; keys: string }[
     ],
     slotcar: [
         { action: 'Acelerar (suelta en curvas cerradas)', keys: 'Espacio / W / ↑' },
-        { action: 'Cambiar de carril', keys: 'A / D o ← / →' },
-        { action: 'Activar poder recogido', keys: 'F / Shift' }
+        { action: 'Activar poderes equipados', keys: '1 / 2 / 3 o Clic' },
+        { action: 'Tocar la bocina', keys: 'H / Botón bocina' }
     ],
     battleball: [
         { action: 'Mover saltador y colorear baldosas', keys: 'Clic en el suelo / WASD / Flechas' },
@@ -59,7 +59,7 @@ const GAME_DESCRIPTIONS: { [ gameNameId: string ]: { title: string; desc: string
     },
     slotcar: {
         title: '¡Carreras Habbten Speedway a máxima velocidad!',
-        desc: 'Elige tu circuito y vehículo, controla la velocidad en las curvas para no derrapar y usa turbos, minas y misiles para ganar.'
+        desc: 'Participa en el sorteo diario, personaliza tu coche en el garaje, controla la velocidad en curvas y usa turbo, pegamento y misiles.'
     },
     battleball: {
         title: '¡Batalla clásica de BattleBall!',

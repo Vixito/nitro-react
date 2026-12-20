@@ -1,8 +1,22 @@
 import { AvatarScaleType, AvatarSetType } from '@nitrots/nitro-renderer';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FaBullhorn, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
 import { GetAvatarRenderManager, GetSessionDataManager } from '../../../api';
 import { useGameCenter } from '../../../hooks';
+import speedwayBgmUrl from '../../../assets/images/gamecenter/speedway/speedway_bgm.ogg';
+import iconDuckImg from '../../../assets/images/gamecenter/speedway/icon_duck.png';
+import iconHornClassicImg from '../../../assets/images/gamecenter/speedway/icon_sfx_funkhorn.png';
+import iconHornSportImg from '../../../assets/images/gamecenter/speedway/icon_sfx_whistle.png';
+import iconHornTrainImg from '../../../assets/images/gamecenter/speedway/icon_hween12_cart.png';
+import iconNoneImg from '../../../assets/images/gamecenter/speedway/icon_none.png';
+import iconSoundImg from '../../../assets/images/gamecenter/speedway/icon_sound.png';
+import flagCheckeredImg from '../../../assets/images/gamecenter/speedway/flag_checkered.png';
+import flagStarImg from '../../../assets/images/gamecenter/speedway/flag_star.png';
+import flagHeartImg from '../../../assets/images/gamecenter/speedway/flag_heart.png';
+import flagSkullImg from '../../../assets/images/gamecenter/speedway/flag_skull.png';
+import ptSmokeImg from '../../../assets/images/gamecenter/speedway/pt_smoke.png';
+import ptStarsImg from '../../../assets/images/gamecenter/speedway/pt_stars.png';
+import ptIceImg from '../../../assets/images/gamecenter/speedway/pt_ice.png';
+import ptRainbowImg from '../../../assets/images/gamecenter/speedway/pt_rainbow.png';
 import groundGrassImg from '../../../assets/images/gamecenter/speedway/ground_grass.png';
 import groundSandImg from '../../../assets/images/gamecenter/speedway/ground_sand.png';
 import groundSnowImg from '../../../assets/images/gamecenter/speedway/ground_snow.png';
@@ -44,11 +58,11 @@ import carC12Img from '../../../assets/images/gamecenter/speedway/car_c12.png';
 import carC13Img from '../../../assets/images/gamecenter/speedway/car_c13.png';
 import './SpeedwayGameView.scss';
 
-type Screen = 'loading' | 'daily_draw' | 'menu' | 'garage' | 'finding_players' | 'prerace' | 'racing';
+type Screen = 'loading' | 'daily_draw' | 'menu' | 'garage' | 'leaderboard' | 'finding_players' | 'prerace' | 'racing';
 type PowerupType = 'boost' | 'glue' | 'missile';
 type GarageTab = 'vehicle' | 'paint' | 'particles' | 'flags' | 'horns';
-type ParticleId = 'smoke' | 'fire' | 'stars' | 'ice' | 'none';
-type FlagId = 'checkered' | 'habbten' | 'red' | 'gold' | 'none';
+type ParticleId = 'smoke' | 'stars' | 'ice' | 'rainbow' | 'none';
+type FlagId = 'checkered' | 'habbten' | 'star' | 'heart' | 'skull' | 'none';
 type HornId = 'none' | 'classic' | 'sport' | 'duck' | 'train';
 
 interface GarageSlotConfig
@@ -111,28 +125,29 @@ const PAINT_COLORS = [
     { id: 'cyan',   label: 'Cian',    hex: '#06b6d4', spray: sprayCyanImg }
 ];
 
-const PARTICLE_OPTIONS: Array<{ id: ParticleId; label: string; color: string }> = [
-    { id: 'smoke', label: 'Humo Clásico', color: '#bae6fd' },
-    { id: 'fire',  label: 'Llamas Turbo', color: '#f97316' },
-    { id: 'stars', label: 'Estrellas',    color: '#fde047' },
-    { id: 'ice',   label: 'Escarcha',     color: '#38bdf8' },
-    { id: 'none',  label: 'Ninguno',      color: '#4b5563' }
+const PARTICLE_OPTIONS: Array<{ id: ParticleId; label: string; color: string; icon: string }> = [
+    { id: 'smoke',   label: 'Humo Clásico', color: '#bae6fd', icon: ptSmokeImg },
+    { id: 'stars',   label: 'Estrellas',    color: '#fde047', icon: ptStarsImg },
+    { id: 'ice',     label: 'Escarcha',     color: '#38bdf8', icon: ptIceImg },
+    { id: 'rainbow', label: 'Arcoíris',     color: '#f43f5e', icon: ptRainbowImg },
+    { id: 'none',    label: 'Ninguno',      color: '#4b5563', icon: iconNoneImg }
 ];
 
-const FLAG_OPTIONS: Array<{ id: FlagId; label: string; color: string }> = [
-    { id: 'checkered', label: 'Cuadros',  color: '#ffffff' },
-    { id: 'habbten',   label: 'Habbten',  color: '#facc15' },
-    { id: 'red',       label: 'Roja',     color: '#dc2626' },
-    { id: 'gold',      label: 'Dorada',   color: '#f59e0b' },
-    { id: 'none',      label: 'Ninguna',  color: '#4b5563' }
+const FLAG_OPTIONS: Array<{ id: FlagId; label: string; icon: string | null }> = [
+    { id: 'checkered', label: 'Cuadros',  icon: flagCheckeredImg },
+    { id: 'habbten',   label: 'Habbten',  icon: null },
+    { id: 'star',      label: 'Estrella', icon: flagStarImg },
+    { id: 'heart',     label: 'Corazón',  icon: flagHeartImg },
+    { id: 'skull',     label: 'Calavera', icon: flagSkullImg },
+    { id: 'none',      label: 'Ninguna',  icon: iconNoneImg }
 ];
 
-const HORN_OPTIONS: Array<{ id: HornId; label: string }> = [
-    { id: 'none',    label: 'Ninguna' },
-    { id: 'classic', label: 'Clásica' },
-    { id: 'sport',   label: 'Deportiva' },
-    { id: 'duck',    label: 'Pato' },
-    { id: 'train',   label: 'Tren' }
+const HORN_OPTIONS: Array<{ id: HornId; label: string; icon: string }> = [
+    { id: 'none',    label: 'Ninguna',   icon: iconNoneImg },
+    { id: 'classic', label: 'Clásica',   icon: iconHornClassicImg },
+    { id: 'sport',   label: 'Deportiva', icon: iconHornSportImg },
+    { id: 'duck',    label: 'Pato',      icon: iconDuckImg },
+    { id: 'train',   label: 'Tren',      icon: iconHornTrainImg }
 ];
 
 const TRACKS: TrackDef[] = [
@@ -221,9 +236,13 @@ const PU_META: Record<PowerupType, { label: string; img: string }> = {
 };
 
 const DEFAULT_GARAGE_SLOTS: GarageSlotConfig[] = [
-    { carId: 'c1',  paint: '#1f2937', particle: 'smoke', flag: 'checkered', horn: 'classic' },
-    { carId: 'c2',  paint: '#dc2626', particle: 'fire',  flag: 'habbten',   horn: 'sport' },
-    { carId: 'c13', paint: '#eab308', particle: 'stars', flag: 'gold',      horn: 'duck' }
+    { carId: 'c1',  paint: '#1f2937', particle: 'smoke',   flag: 'checkered', horn: 'classic' },
+    { carId: 'c2',  paint: '#dc2626', particle: 'stars',   flag: 'habbten',   horn: 'sport' },
+    { carId: 'c3',  paint: '#f97316', particle: 'smoke',   flag: 'star',      horn: 'sport' },
+    { carId: 'c10', paint: '#16a34a', particle: 'smoke',   flag: 'heart',     horn: 'train' },
+    { carId: 'c11', paint: '#9333ea', particle: 'rainbow', flag: 'skull',     horn: 'classic' },
+    { carId: 'c12', paint: '#06b6d4', particle: 'ice',     flag: 'checkered', horn: 'classic' },
+    { carId: 'c13', paint: '#eab308', particle: 'stars',   flag: 'habbten',   horn: 'duck' }
 ];
 
 interface SampledPoint
@@ -909,8 +928,8 @@ function drawIsoHabboCar(
 
                 const fx = poleX - 3;
                 const fy = poleY - 22 * scale;
-                const fw = 18 * scale;
-                const fh = 12 * scale;
+                const fw = 20 * scale;
+                const fh = 13 * scale;
                 if(flag === 'checkered')
                 {
                     for(let r = 0; r < 2; r++)
@@ -925,19 +944,69 @@ function drawIsoHabboCar(
                     ctx.lineWidth = 1;
                     ctx.strokeRect(fx - fw, fy, fw, fh);
                 }
+                else if(flag === 'habbten')
+                {
+                    // Official Habbten Racing Flag: royal blue + crimson red diagonal split with golden border and bold pixel "H"
+                    ctx.beginPath();
+                    ctx.moveTo(fx, fy);
+                    ctx.lineTo(fx - fw, fy + 1 + wv);
+                    ctx.lineTo(fx - fw, fy + fh + 1 + wv);
+                    ctx.lineTo(fx, fy + fh);
+                    ctx.closePath();
+                    ctx.fillStyle = '#1d4ed8';
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.moveTo(fx, fy);
+                    ctx.lineTo(fx - fw, fy + fh + 1 + wv);
+                    ctx.lineTo(fx, fy + fh);
+                    ctx.closePath();
+                    ctx.fillStyle = '#dc2626';
+                    ctx.fill();
+
+                    ctx.strokeStyle = '#facc15';
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.moveTo(fx, fy);
+                    ctx.lineTo(fx - fw, fy + 1 + wv);
+                    ctx.lineTo(fx - fw, fy + fh + 1 + wv);
+                    ctx.lineTo(fx, fy + fh);
+                    ctx.closePath();
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 0.9;
+                    ctx.stroke();
+
+                    // Crisp golden "H" emblem in center
+                    ctx.fillStyle = '#fef08a';
+                    ctx.font = `900 ${ Math.max(8, Math.round(9.5 * scale)) }px Ubuntu, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('H', fx - fw * 0.5, fy + fh * 0.54 + wv * 0.45);
+                }
                 else
                 {
-                    ctx.fillStyle = flag === 'red' ? '#dc2626' : (flag === 'gold' ? '#f59e0b' : '#facc15');
+                    const bgCol = flag === 'star' ? '#2563eb' : (flag === 'heart' ? '#ec4899' : '#18181b');
+                    const symCol = flag === 'star' ? '#facc15' : (flag === 'heart' ? '#ffffff' : '#e5e7eb');
+                    const sym = flag === 'star' ? '★' : (flag === 'heart' ? '♥' : '☠');
+                    ctx.fillStyle = bgCol;
                     ctx.strokeStyle = '#000000';
                     ctx.lineWidth = 1.2;
                     ctx.beginPath();
                     ctx.moveTo(fx, fy);
-                    ctx.lineTo(fx - fw, fy + 2 + wv);
-                    ctx.lineTo(fx - fw + 2, fy + fh + wv);
+                    ctx.lineTo(fx - fw, fy + 1.5 + wv);
+                    ctx.lineTo(fx - fw + 1, fy + fh + 1.5 + wv);
                     ctx.lineTo(fx, fy + fh);
                     ctx.closePath();
                     ctx.fill();
                     ctx.stroke();
+
+                    ctx.fillStyle = symCol;
+                    ctx.font = `bold ${ Math.max(8, Math.round(9 * scale)) }px Ubuntu, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(sym, fx - fw * 0.5, fy + fh * 0.54 + wv * 0.45);
                 }
                 ctx.restore();
             }
@@ -1041,7 +1110,7 @@ function drawIsoHabboCar(
 
 export const SpeedwayGameView: FC<{}> = () =>
 {
-    const { setIsSpeedwayPlaying = null } = useGameCenter();
+    const { setIsSpeedwayPlaying = null, setIsVisible = null } = useGameCenter();
     const myUserId = useMemo(() => GetSessionDataManager()?.userId || 0, []);
     const myUsername = useMemo(() => GetSessionDataManager()?.userName || 'Piloto', []);
     const myFigure = useMemo(() => GetSessionDataManager()?.figure || '', []);
@@ -1051,16 +1120,16 @@ export const SpeedwayGameView: FC<{}> = () =>
     const [ showControls, setShowControls ] = useState<boolean>(false);
     const [ muted, setMuted ] = useState<boolean>(false);
 
-    // Persistent Garage Slots & Power-up Stash
+    // Persistent 7-Slot Garage (1 per vehicle, zero skipping with red arrows!)
     const [ garageSlots, setGarageSlots ] = useState<GarageSlotConfig[]>(() =>
     {
         try
         {
-            const raw = localStorage.getItem(`habbten_speedway_garage_${ myUserId }`);
+            const raw = localStorage.getItem(`habbten_speedway_garage_v2_${ myUserId }`);
             if(raw)
             {
                 const parsed = JSON.parse(raw);
-                if(Array.isArray(parsed) && parsed.length === 3) return parsed;
+                if(Array.isArray(parsed) && parsed.length === DEFAULT_GARAGE_SLOTS.length) return parsed;
             }
         }
         catch {}
@@ -1069,24 +1138,17 @@ export const SpeedwayGameView: FC<{}> = () =>
     const [ activeSlotIdx, setActiveSlotIdx ] = useState<number>(0);
     const [ garageTab, setGarageTab ] = useState<GarageTab>('vehicle');
 
-    const [ stash, setStash ] = useState<Record<PowerupType, number>>(() =>
-    {
-        try
-        {
-            const raw = localStorage.getItem(`habbten_speedway_stash_${ myUserId }`);
-            if(raw)
-            {
-                const p = JSON.parse(raw);
-                return {
-                    boost: Math.max(0, Number(p.boost ?? 2)),
-                    glue: Math.max(0, Number(p.glue ?? 2)),
-                    missile: Math.max(0, Number(p.missile ?? 2))
-                };
-            }
-        }
-        catch {}
-        return { boost: 2, glue: 2, missile: 2 };
-    });
+    // Authoritative Stash & Duckets synced with backend
+    const [ stash, setStash ] = useState<Record<PowerupType, number>>({ boost: 2, glue: 2, missile: 2 });
+    const [ userDuckets, setUserDuckets ] = useState<number>(0);
+    const [ packCostDuckets, setPackCostDuckets ] = useState<number>(50);
+    const [ stashMsg, setStashMsg ] = useState<{ text: string; ok: boolean } | null>(null);
+    const [ buyingPack, setBuyingPack ] = useState<boolean>(false);
+
+    // Leaderboard screen state
+    const [ lbTab, setLbTab ] = useState<'week' | 'all' | 'friends'>('week');
+    const [ lbEntries, setLbEntries ] = useState<Array<{ user_id: number; username: string; look?: string; score: number; wins?: number; games_played?: number }>>([]);
+    const [ lbLoading, setLbLoading ] = useState<boolean>(false);
 
     // Daily Draw Roulette state (Image 2)
     const [ dailyLitIdx, setDailyLitIdx ] = useState<number>(0);
@@ -1141,16 +1203,49 @@ export const SpeedwayGameView: FC<{}> = () =>
         AI_PILOTS.forEach((ai, idx) => map.set(`ai-${ idx }`, loadHabboAvatarBundle(ai.figure, bump)));
     }, [ myFigure ]);
 
-    // Save garage & stash changes
+    // Save garage slots
     useEffect(() =>
     {
-        try { localStorage.setItem(`habbten_speedway_garage_${ myUserId }`, JSON.stringify(garageSlots)); } catch {}
+        try { localStorage.setItem(`habbten_speedway_garage_v2_${ myUserId }`, JSON.stringify(garageSlots)); } catch {}
     }, [ garageSlots, myUserId ]);
+
+    // Official Habbo Speedway Background Music (looping OGG extracted from gameplay reference, synced to mute toggle)
+    const bgmRef = useRef<HTMLAudioElement | null>(null);
+    useEffect(() =>
+    {
+        const audio = new Audio(speedwayBgmUrl);
+        audio.loop = true;
+        audio.volume = 0.40;
+        audio.muted = mutedRef.current;
+        bgmRef.current = audio;
+
+        const tryPlay = () =>
+        {
+            if(!bgmRef.current) return;
+            bgmRef.current.play().catch(() => {});
+        };
+        tryPlay();
+        window.addEventListener('pointerdown', tryPlay, { once: true });
+        window.addEventListener('keydown', tryPlay, { once: true });
+
+        return () =>
+        {
+            window.removeEventListener('pointerdown', tryPlay);
+            window.removeEventListener('keydown', tryPlay);
+            audio.pause();
+            audio.src = '';
+            bgmRef.current = null;
+        };
+    }, []);
 
     useEffect(() =>
     {
-        try { localStorage.setItem(`habbten_speedway_stash_${ myUserId }`, JSON.stringify(stash)); } catch {}
-    }, [ stash, myUserId ]);
+        if(bgmRef.current)
+        {
+            bgmRef.current.muted = muted;
+            if(!muted && bgmRef.current.paused) bgmRef.current.play().catch(() => {});
+        }
+    }, [ muted ]);
 
     // Minigame active state event (blocks room chat & notifications)
     useEffect(() =>
@@ -1162,31 +1257,110 @@ export const SpeedwayGameView: FC<{}> = () =>
         };
     }, []);
 
-    // Initial Loading -> Daily Draw (once per day) or Main Menu (Images 9 -> 2 -> 1)
+    // Load real DB stash, Duckets balance, and daily draw availability -> Loading -> Daily Draw or Menu
     useEffect(() =>
     {
-        const timer = window.setTimeout(() =>
+        let alive = true;
+        const minWait = new Promise<void>(r => window.setTimeout(r, 950));
+        const statusFetch = fetch('/api/games/speedway/status', { credentials: 'include' })
+            .then(r => r.ok ? r.json() : null)
+            .catch(() => null);
+
+        Promise.all([ minWait, statusFetch ]).then(([ , data ]) =>
         {
-            let claimedToday = false;
-            try
+            if(!alive) return;
+            let drawAvailable = true;
+            if(data && data.success)
             {
-                claimedToday = localStorage.getItem(`habbten_speedway_daily_${ myUserId }`) === getTodayKey();
+                if(data.stash)
+                {
+                    setStash({
+                        boost: Number(data.stash.boost || 0),
+                        glue: Number(data.stash.glue || 0),
+                        missile: Number(data.stash.missile || 0)
+                    });
+                }
+                if(typeof data.user_duckets === 'number') setUserDuckets(data.user_duckets);
+                if(typeof data.pack_cost_duckets === 'number') setPackCostDuckets(data.pack_cost_duckets);
+                drawAvailable = Boolean(data.daily_draw_available);
             }
-            catch {}
-            setScreen(claimedToday ? 'menu' : 'daily_draw');
-        }, 950);
-        return () => window.clearTimeout(timer);
+            else
+            {
+                try { drawAvailable = localStorage.getItem(`habbten_speedway_daily_${ myUserId }`) !== getTodayKey(); } catch {}
+            }
+            setScreen(drawAvailable ? 'daily_draw' : 'menu');
+        });
+        return () => { alive = false; };
     }, [ myUserId ]);
 
+    // Fetch Speedway Leaderboard when screen === 'leaderboard'
+    useEffect(() =>
+    {
+        if(screen !== 'leaderboard') return;
+        let alive = true;
+        setLbLoading(true);
+        fetch(`/api/games/speedway/leaderboard?type=${ lbTab }`, { credentials: 'include' })
+            .then(r => r.json())
+            .then(data =>
+            {
+                if(alive && data && data.success) setLbEntries(Array.isArray(data.entries) ? data.entries : []);
+            })
+            .catch(() => { if(alive) setLbEntries([]); })
+            .finally(() => { if(alive) setLbLoading(false); });
+        return () => { alive = false; };
+    }, [ screen, lbTab ]);
+
+    // Exit Speedway -> Always return cleanly to the Game Center!
     const handleQuitGame = useCallback(() =>
     {
         if(setIsSpeedwayPlaying) setIsSpeedwayPlaying(false);
-    }, [ setIsSpeedwayPlaying ]);
+        if(setIsVisible) setIsVisible(true);
+    }, [ setIsSpeedwayPlaying, setIsVisible ]);
+
+    const buyPowerupPack = useCallback(async () =>
+    {
+        if(buyingPack) return;
+        setBuyingPack(true);
+        setStashMsg(null);
+        try
+        {
+            const res = await fetch('/api/games/speedway/buy-powerups', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            const data = await res.json();
+            if(!res.ok || !data?.success)
+            {
+                setStashMsg({ text: data?.error || 'Duckets insuficientes.', ok: false });
+            }
+            else
+            {
+                if(data.stash) setStash(data.stash);
+                if(typeof data.user_duckets === 'number') setUserDuckets(data.user_duckets);
+                setStashMsg({ text: `+1 de cada poder comprado (-${ data.cost_duckets || packCostDuckets } Duckets)`, ok: true });
+                playSfx('win', mutedRef.current);
+            }
+        }
+        catch
+        {
+            setStashMsg({ text: 'Error de conexión al comprar poderes.', ok: false });
+        }
+        finally
+        {
+            setBuyingPack(false);
+        }
+    }, [ buyingPack, packCostDuckets ]);
 
     const updateActiveSlot = useCallback((patch: Partial<GarageSlotConfig>) =>
     {
         setGarageSlots(prev => prev.map((s, idx) => idx === activeSlotIdx ? { ...s, ...patch } : s));
     }, [ activeSlotIdx ]);
+
+    const stepGarageSlot = useCallback((delta: number) =>
+    {
+        setActiveSlotIdx(i => (i + delta + garageSlots.length) % garageSlots.length);
+    }, [ garageSlots.length ]);
 
     // ==================== DAILY DRAW ROULETTE LOGIC (IMAGE 2) ====================
     const dailySpinRef = useRef<number>(0);
@@ -1232,15 +1406,25 @@ export const SpeedwayGameView: FC<{}> = () =>
                 try { localStorage.setItem(`habbten_speedway_daily_${ myUserId }`, getTodayKey()); } catch {}
                 setDailyPhase('done');
                 const prizeIdx = dailySpinRef.current;
-                if(prizeIdx === 0)
+                const prizeKey: 'duck' | PowerupType = prizeIdx === 0 ? 'duck' : (prizeIdx === 1 ? 'boost' : (prizeIdx === 2 ? 'glue' : 'missile'));
+                fetch('/api/games/speedway/daily-draw', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prize: prizeKey })
+                })
+                    .then(r => r.ok ? r.json() : null)
+                    .then(d => { if(d?.success && d.stash) setStash(d.stash); })
+                    .catch(() => {});
+
+                if(prizeKey === 'duck')
                 {
                     setDailyResultText('¡Salió el pato! Hoy no hubo premio, vuelve mañana.');
                 }
                 else
                 {
-                    const key: PowerupType = prizeIdx === 1 ? 'boost' : (prizeIdx === 2 ? 'glue' : 'missile');
-                    setStash(prev => ({ ...prev, [key]: prev[key] + 1 }));
-                    setDailyResultText(`¡Ganaste +1 ${ PU_META[key].label } para tu reserva!`);
+                    setStash(prev => ({ ...prev, [prizeKey]: prev[prizeKey] + 1 }));
+                    setDailyResultText(`¡Ganaste +1 ${ PU_META[prizeKey].label } para tu reserva!`);
                     playSfx('win', mutedRef.current);
                 }
                 window.setTimeout(() => setScreen('menu'), 1750);
@@ -1553,10 +1737,20 @@ export const SpeedwayGameView: FC<{}> = () =>
     // ==================== PRE-RACE CUSTOMISATION COUNTDOWN (IMAGE 8) ====================
     const launchRaceNow = useCallback(async () =>
     {
+        const usedPowers = equippedPowers.filter(Boolean) as PowerupType[];
         setScreen('loading');
         try
         {
             await fetch('/api/games/speedway/start', { method: 'POST', credentials: 'include' });
+            if(usedPowers.length > 0)
+            {
+                await fetch('/api/games/speedway/consume-powerups', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ powerups: usedPowers })
+                });
+            }
         }
         catch {}
         window.setTimeout(() =>
@@ -1568,7 +1762,7 @@ export const SpeedwayGameView: FC<{}> = () =>
             keysRef.current = { gas: false, useSlot: -1, horn: false, pressedSpaceOnce: false };
             setScreen('racing');
         }, 650);
-    }, []);
+    }, [ equippedPowers ]);
 
     useEffect(() =>
     {
@@ -2385,17 +2579,31 @@ export const SpeedwayGameView: FC<{}> = () =>
         };
     }, [ screen, selectedTrack, activeSlot, equippedPowers, practiceMode, myUsername, myFigure ]);
 
-    // Duck outline SVG for Daily Draw slot 0 (Image 2: duck means no prize!)
-    const duckSvg = (
-        <svg viewBox="0 0 64 64" fill="none" stroke="#d1d5db" strokeWidth="2.5" strokeLinejoin="round">
-            <path d="M22 46c-8 0-14-5-14-12 0-5 3-8 7-9 1-7 7-13 15-13 6 0 11 4 12 10 4 0 8 2 10 5-3 3-7 3-10 3 1 9-6 16-20 16z" />
-            <circle cx="34" cy="21" r="2" fill="#d1d5db" />
+    const selectedCarMeta = CARS.find(c => c.id === activeSlot.carId) || CARS[0];
+    const selectedHornMeta = HORN_OPTIONS.find(h => h.id === activeSlot.horn) || HORN_OPTIONS[0];
+    const raceHornIcon = activeSlot.horn === 'none' ? iconHornClassicImg : selectedHornMeta.icon;
+    void avatarTick;
+
+    // Mini Habbten pixel flag icon for Garage "Banderas" list
+    const habbtenMiniFlag = (
+        <svg viewBox="0 0 36 24" style={ { width: 38, height: 26, imageRendering: 'pixelated' } }>
+            <rect x="1" y="1" width="34" height="22" fill="#1d4ed8" stroke="#facc15" strokeWidth="2" />
+            <polygon points="35,1 35,23 1,23" fill="#dc2626" />
+            <rect x="0.5" y="0.5" width="35" height="23" fill="none" stroke="#000000" strokeWidth="1" />
+            <text x="18" y="16" textAnchor="middle" fill="#fef08a" fontSize="13" fontWeight="900" fontFamily="Ubuntu, sans-serif">H</text>
         </svg>
     );
 
-    const selectedCarMeta = CARS.find(c => c.id === activeSlot.carId) || CARS[0];
-    const selectedHornMeta = HORN_OPTIONS.find(h => h.id === activeSlot.horn) || HORN_OPTIONS[0];
-    void avatarTick;
+    const soundToggleBtn = (extraClass = '') => (
+        <button
+            type="button"
+            className={ `sw-sound-btn ${ extraClass } ${ muted ? 'is-muted' : '' }` }
+            title={ muted ? 'Activar sonido' : 'Silenciar sonido' }
+            onClick={ () => setMuted(m => !m) }
+        >
+            <img src={ iconSoundImg } alt="Sonido" />
+        </button>
+    );
 
     return (
         <div className="speedway-game-root">
@@ -2407,7 +2615,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                 </div>
             ) }
 
-            {/* ==================== 2. DAILY DRAW ROULETTE (IMAGE 2) ==================== */}
+            {/* ==================== 2. DAILY DRAW ROULETTE (IMAGE 2 — CLASSIC HABBO YELLOW DUCK!) ==================== */}
             { screen === 'daily_draw' && (
                 <div className="sw-daily-screen">
                     <div className="sw-daily-quit">
@@ -2423,7 +2631,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                             </div>
                             <div className="sw-daily-roulette-row">
                                 <div className={ `sw-daily-item ${ dailyLitIdx === 0 ? (dailyPhase === 'done' ? 'is-winner' : 'is-lit') : '' }` }>
-                                    { duckSvg }
+                                    <img src={ iconDuckImg } alt="Pato clásico" />
                                 </div>
                                 <div className={ `sw-daily-item ${ dailyLitIdx === 1 ? (dailyPhase === 'done' ? 'is-winner' : 'is-lit') : '' }` }>
                                     <img src={ puBoostImg } alt="Turbo" />
@@ -2449,18 +2657,11 @@ export const SpeedwayGameView: FC<{}> = () =>
                 </div>
             ) }
 
-            {/* ==================== 3. MAIN MENU (IMAGE 1) ==================== */}
+            {/* ==================== 3. MAIN MENU (IMAGE 1 + CLASIFICACIÓN ABOVE SALIR) ==================== */}
             { screen === 'menu' && (
                 <div className="sw-menu-screen">
                     <canvas ref={ menuBgCanvasRef } className="sw-menu-bg-canvas" />
-                    <button
-                        type="button"
-                        className={ `sw-sound-btn sw-menu-sound ${ muted ? 'is-muted' : '' }` }
-                        title={ muted ? 'Activar sonido' : 'Silenciar sonido' }
-                        onClick={ () => setMuted(m => !m) }
-                    >
-                        { muted ? <FaVolumeMute /> : <FaVolumeUp /> }
-                    </button>
+                    { soundToggleBtn('sw-menu-sound') }
 
                     <div className="sw-menu-center">
                         <img src={ slotcarLogoImg } alt="Habbten Speedway" className="sw-menu-logo" />
@@ -2470,11 +2671,14 @@ export const SpeedwayGameView: FC<{}> = () =>
                                     <button type="button" className="sw-chevron-btn" onClick={ () => setMenuSub('play') }>
                                         Jugar
                                     </button>
-                                    <button type="button" className="sw-chevron-btn" onClick={ () => setScreen('garage') }>
+                                    <button type="button" className="sw-chevron-btn" onClick={ () => { setStashMsg(null); setScreen('garage'); } }>
                                         Mi Garaje
                                     </button>
                                     <button type="button" className="sw-chevron-btn" onClick={ () => setShowControls(true) }>
                                         Controles
+                                    </button>
+                                    <button type="button" className="sw-chevron-btn" onClick={ () => setScreen('leaderboard') }>
+                                        Clasificación
                                     </button>
                                     <button type="button" className="sw-chevron-btn" onClick={ handleQuitGame }>
                                         Salir
@@ -2503,6 +2707,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                                             setPracticeMode(true);
                                             setSelectedTrackId(TRACKS[0].id);
                                             setEquippedPowers([ null, null, null ]);
+                                            setStashMsg(null);
                                             setPreraceCountdown(7);
                                             setScreen('prerace');
                                         } }
@@ -2539,7 +2744,65 @@ export const SpeedwayGameView: FC<{}> = () =>
                 </div>
             ) }
 
-            {/* ==================== 4. MY GARAGE (IMAGE 6) ==================== */}
+            {/* ==================== 3B. SPEEDWAY LEADERBOARD SCREEN ==================== */}
+            { screen === 'leaderboard' && (
+                <div className="sw-carbon-screen">
+                    <div className="sw-carbon-topbar">
+                        <button type="button" className="sw-chevron-btn is-back" onClick={ () => { setMenuSub('main'); setScreen('menu'); } }>
+                            Volver
+                        </button>
+                        <div className="sw-carbon-title">Clasificación Speedway</div>
+                        { soundToggleBtn() }
+                    </div>
+
+                    <div className="sw-lb-screen-body">
+                        <div className="sw-lb-tabs-row">
+                            { ([ [ 'week', 'Semana' ], [ 'all', 'Histórico' ], [ 'friends', 'Amigos' ] ] as const).map(([ key, lbl ]) => (
+                                <button
+                                    key={ key }
+                                    type="button"
+                                    className="sw-chevron-btn is-compact"
+                                    style={ lbTab === key ? { filter: 'brightness(1.35)', color: '#fde047' } : { opacity: 0.72 } }
+                                    onClick={ () => setLbTab(key) }
+                                >
+                                    { lbl }
+                                </button>
+                            )) }
+                        </div>
+
+                        <div className="sw-metal-panel" style={ { flex: 1, minHeight: 0 } }>
+                            <div className="sw-metal-panel-title">
+                                { lbTab === 'week' ? 'Mejores pilotos de la semana (premio cada lunes)' : (lbTab === 'friends' ? 'Clasificación de amigos' : 'Clasificación histórica') }
+                            </div>
+                            <div className="sw-metal-inner">
+                                <div className="sw-lb-table-scroll">
+                                    { lbLoading ? (
+                                        <div className="sw-lb-empty">Cargando clasificación...</div>
+                                    ) : lbEntries.length === 0 ? (
+                                        <div className="sw-lb-empty">Aún no hay puntuaciones registradas en esta categoría.</div>
+                                    ) : lbEntries.map((row, idx) => (
+                                        <div key={ `${ row.user_id }-${ idx }` } className={ `sw-lb-entry-row ${ idx < 3 ? 'is-top' : '' }` }>
+                                            <span className="rk">#{ idx + 1 }</span>
+                                            { row.look && (
+                                                <img
+                                                    src={ `/habbo-imaging/avatarimage?figure=${ encodeURIComponent(row.look) }&size=s&headonly=1&direction=3&head_direction=3` }
+                                                    alt={ row.username }
+                                                    className="av"
+                                                />
+                                            ) }
+                                            <span className="un">{ row.username }</span>
+                                            { typeof row.wins === 'number' && <span className="wn">{ row.wins } victorias</span> }
+                                            <span className="sc">{ Number(row.score || 0).toLocaleString() } pts</span>
+                                        </div>
+                                    )) }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            ) }
+
+            {/* ==================== 4. MY GARAGE (IMAGE 6 — 7 SEQUENTIAL SLOTS + PAID STASH + AUTHENTIC ICONS) ==================== */}
             { screen === 'garage' && (
                 <div className="sw-carbon-screen">
                     <div className="sw-carbon-topbar">
@@ -2547,13 +2810,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                             Volver
                         </button>
                         <div className="sw-carbon-title">Mi Garaje</div>
-                        <button
-                            type="button"
-                            className={ `sw-sound-btn ${ muted ? 'is-muted' : '' }` }
-                            onClick={ () => setMuted(m => !m) }
-                        >
-                            { muted ? <FaVolumeMute /> : <FaVolumeUp /> }
-                        </button>
+                        { soundToggleBtn() }
                     </div>
 
                     <div className="sw-garage-layout">
@@ -2564,20 +2821,20 @@ export const SpeedwayGameView: FC<{}> = () =>
                                     <button
                                         type="button"
                                         className="sw-tri-arrow is-left"
-                                        title="Espacio anterior"
-                                        onClick={ () => setActiveSlotIdx(i => (i + 2) % 3) }
+                                        title="Vehículo anterior"
+                                        onClick={ () => stepGarageSlot(-1) }
                                     />
                                     <canvas ref={ garagePreviewRef } className="sw-garage-preview-canvas" />
                                     <button
                                         type="button"
                                         className="sw-tri-arrow is-right"
-                                        title="Siguiente espacio"
-                                        onClick={ () => setActiveSlotIdx(i => (i + 1) % 3) }
+                                        title="Siguiente vehículo"
+                                        onClick={ () => stepGarageSlot(1) }
                                     />
                                 </div>
                                 <div className="sw-garage-slot-meta">
                                     <div>Bocina : { selectedHornMeta.label }</div>
-                                    <div>Espacio { activeSlotIdx + 1 } : { selectedCarMeta.name }</div>
+                                    <div>Espacio { activeSlotIdx + 1 }/{ garageSlots.length } : { selectedCarMeta.name }</div>
                                 </div>
                             </div>
 
@@ -2589,12 +2846,16 @@ export const SpeedwayGameView: FC<{}> = () =>
                             <div className="sw-garage-options-panel">
                                 <div className="sw-options-heading">Opciones...</div>
                                 <div className="sw-options-scroll">
-                                    { garageTab === 'vehicle' && CARS.map(c => (
+                                    { garageTab === 'vehicle' && CARS.map((c, idx) => (
                                         <button
                                             key={ c.id }
                                             type="button"
                                             className={ `sw-option-tile ${ activeSlot.carId === c.id ? 'is-selected' : '' }` }
-                                            onClick={ () => updateActiveSlot({ carId: c.id }) }
+                                            onClick={ () =>
+                                            {
+                                                if(garageSlots[idx]?.carId === c.id) setActiveSlotIdx(idx);
+                                                else updateActiveSlot({ carId: c.id });
+                                            } }
                                         >
                                             <img src={ c.thumb } alt={ c.name } />
                                             <span>{ c.name }</span>
@@ -2620,7 +2881,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                                             className={ `sw-option-tile ${ activeSlot.particle === pt.id ? 'is-selected' : '' }` }
                                             onClick={ () => updateActiveSlot({ particle: pt.id }) }
                                         >
-                                            <span className="sw-option-swatch" style={ { backgroundColor: pt.color } } />
+                                            <img src={ pt.icon } alt={ pt.label } style={ { width: 32, height: 32 } } />
                                             <span>{ pt.label }</span>
                                         </button>
                                     )) }
@@ -2632,7 +2893,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                                             className={ `sw-option-tile ${ activeSlot.flag === fl.id ? 'is-selected' : '' }` }
                                             onClick={ () => updateActiveSlot({ flag: fl.id }) }
                                         >
-                                            <span className="sw-option-swatch" style={ { backgroundColor: fl.color } } />
+                                            { fl.icon ? <img src={ fl.icon } alt={ fl.label } style={ { width: 36, height: 30 } } /> : habbtenMiniFlag }
                                             <span>{ fl.label }</span>
                                         </button>
                                     )) }
@@ -2644,7 +2905,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                                             className={ `sw-option-tile ${ activeSlot.horn === hn.id ? 'is-selected' : '' }` }
                                             onClick={ () => { updateActiveSlot({ horn: hn.id }); if(hn.id !== 'none') playSfx('beep', muted, hn.id); } }
                                         >
-                                            <FaBullhorn style={ { fontSize: 18, color: '#facc15' } } />
+                                            <img src={ hn.icon } alt={ hn.label } style={ { width: 32, height: 32 } } />
                                             <span>{ hn.label }</span>
                                         </button>
                                     )) }
@@ -2674,14 +2935,19 @@ export const SpeedwayGameView: FC<{}> = () =>
                         <div className="sw-stash-bar">
                             <div className="sw-stash-copy">
                                 <b>Mi Reserva de Poderes...</b>
-                                <span>Los poderes que ganes en el sorteo diario o recargues aquí se guardan para tus carreras.</span>
-                                <button
-                                    type="button"
-                                    className="sw-chevron-btn is-compact"
-                                    onClick={ () => setStash(p => ({ boost: Math.min(9, p.boost + 1), glue: Math.min(9, p.glue + 1), missile: Math.min(9, p.missile + 1) })) }
-                                >
-                                    Recargar
-                                </button>
+                                <span>Los poderes que compres o ganes en el sorteo diario se guardan aquí.</span>
+                                <div className="sw-stash-buy-row">
+                                    <button
+                                        type="button"
+                                        className="sw-chevron-btn is-compact"
+                                        disabled={ buyingPack }
+                                        onClick={ buyPowerupPack }
+                                    >
+                                        { buyingPack ? 'Comprando...' : `Comprar (${ packCostDuckets } Duckets)` }
+                                    </button>
+                                    <span className="sw-stash-duckets">Duckets: { userDuckets }</span>
+                                </div>
+                                { stashMsg && <div className={ `sw-stash-msg ${ stashMsg.ok ? 'is-ok' : '' }` }>{ stashMsg.text }</div> }
                             </div>
                             <div className="sw-stash-tiles">
                                 { ([ 'boost', 'glue', 'missile' ] as const).map(pu => (
@@ -2704,13 +2970,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                             Volver
                         </button>
                         <div className="sw-carbon-title">Buscando Pilotos</div>
-                        <button
-                            type="button"
-                            className={ `sw-sound-btn ${ muted ? 'is-muted' : '' }` }
-                            onClick={ () => setMuted(m => !m) }
-                        >
-                            { muted ? <FaVolumeMute /> : <FaVolumeUp /> }
-                        </button>
+                        { soundToggleBtn() }
                     </div>
 
                     <div className="sw-finding-body">
@@ -2779,13 +3039,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                             Volver
                         </button>
                         <div className="sw-carbon-title">Personalización Pre-carrera</div>
-                        <button
-                            type="button"
-                            className={ `sw-sound-btn ${ muted ? 'is-muted' : '' }` }
-                            onClick={ () => setMuted(m => !m) }
-                        >
-                            { muted ? <FaVolumeMute /> : <FaVolumeUp /> }
-                        </button>
+                        { soundToggleBtn() }
                     </div>
 
                     <div className="sw-prerace-layout">
@@ -2793,13 +3047,18 @@ export const SpeedwayGameView: FC<{}> = () =>
                             <div className="sw-stash-copy">
                                 <b>Elegir Poderes...</b>
                                 <span>Elige hasta tres poderes de tu reserva para llevar a la carrera.</span>
-                                <button
-                                    type="button"
-                                    className="sw-chevron-btn is-compact"
-                                    onClick={ () => setStash(p => ({ boost: Math.min(9, p.boost + 1), glue: Math.min(9, p.glue + 1), missile: Math.min(9, p.missile + 1) })) }
-                                >
-                                    Recargar
-                                </button>
+                                <div className="sw-stash-buy-row">
+                                    <button
+                                        type="button"
+                                        className="sw-chevron-btn is-compact"
+                                        disabled={ buyingPack }
+                                        onClick={ buyPowerupPack }
+                                    >
+                                        { buyingPack ? 'Comprando...' : `Comprar (${ packCostDuckets } Duckets)` }
+                                    </button>
+                                    <span className="sw-stash-duckets">Duckets: { userDuckets }</span>
+                                </div>
+                                { stashMsg && <div className={ `sw-stash-msg ${ stashMsg.ok ? 'is-ok' : '' }` }>{ stashMsg.text }</div> }
                             </div>
                             <div className="sw-stash-tiles">
                                 { ([ 'boost', 'glue', 'missile' ] as const).map(pu => (
@@ -2823,13 +3082,13 @@ export const SpeedwayGameView: FC<{}> = () =>
                             <div className="sw-prerace-car-box">
                                 <div className="sw-frame-red-title">¿Con qué coche correrás?</div>
                                 <div className="sw-garage-preview-wrap">
-                                    <button type="button" className="sw-tri-arrow is-left" onClick={ () => setActiveSlotIdx(i => (i + 2) % 3) } />
+                                    <button type="button" className="sw-tri-arrow is-left" onClick={ () => stepGarageSlot(-1) } />
                                     <canvas ref={ garagePreviewRef } className="sw-garage-preview-canvas" />
-                                    <button type="button" className="sw-tri-arrow is-white-right" onClick={ () => setActiveSlotIdx(i => (i + 1) % 3) } />
+                                    <button type="button" className="sw-tri-arrow is-white-right" onClick={ () => stepGarageSlot(1) } />
                                 </div>
                                 <div className="sw-garage-slot-meta">
                                     <div>Bocina : { selectedHornMeta.label }</div>
-                                    <div>Espacio { activeSlotIdx + 1 } : { selectedCarMeta.name }</div>
+                                    <div>Espacio { activeSlotIdx + 1 }/{ garageSlots.length } : { selectedCarMeta.name }</div>
                                 </div>
                             </div>
 
@@ -2932,13 +3191,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                                 />
                             </div>
                             <div className="sw-race-sound-wrap">
-                                <button
-                                    type="button"
-                                    className={ `sw-sound-btn ${ muted ? 'is-muted' : '' }` }
-                                    onClick={ () => setMuted(m => !m) }
-                                >
-                                    { muted ? <FaVolumeMute /> : <FaVolumeUp /> }
-                                </button>
+                                { soundToggleBtn() }
                             </div>
                         </div>
                     ) }
@@ -2982,7 +3235,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                         </div>
                     ) }
 
-                    {/* Bottom-right Official Square Horn Button (Image 3) */}
+                    {/* Bottom-right Official Square Horn Button (Authentic Habbo furni icon!) */}
                     { !raceFinished && (
                         <div className="sw-race-horn-wrap">
                             <button
@@ -2992,7 +3245,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                                 title="Bocina (Tecla H)"
                                 onClick={ () => { keysRef.current.horn = true; } }
                             >
-                                <FaBullhorn />
+                                <img src={ raceHornIcon } alt="Bocina" />
                             </button>
                         </div>
                     ) }
