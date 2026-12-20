@@ -6074,6 +6074,23 @@ body[data-era="shockwave2006"] {
                     line-height: 13px !important;
                 }
             }
+
+            &.has-plate-decors {
+                .card-body-content {
+                    .achievement-score-row,
+                    .achievement-score-row span,
+                    .achievement-score-row b,
+                    .retro-group-row .group-title,
+                    .small,
+                    .small span,
+                    .small b,
+                    .user-relationships-container,
+                    .user-relationships-container * {
+                        color: #ffffff !important;
+                        text-shadow: 1px 1px 0px #000000 !important;
+                    }
+                }
+            }
         }
 
         // Zona del pedestal y cápsula
