@@ -1,5 +1,6 @@
 import { FC, useEffect, useState } from 'react';
 import { GetSessionDataManager } from '../../../../api';
+import { notifyProfileSkinUpdated } from '../../../../api/profile/ProfileSkinService';
 import { Button, Column, Flex, Grid, LayoutGridItem, Text } from '../../../../common';
 import skinNocturnoHeaderImg from '../../../../assets/images/profile-skins/profile_skin_nocturno_header.png';
 import skinNocturnoAvatarBgImg from '../../../../assets/images/profile-skins/profile_skin_nocturno_avatar_bg.png';
@@ -43,22 +44,39 @@ export const InventoryFrameView: FC<{}> = () =>
     {
         const userId = GetSessionDataManager().userId;
         if(!userId) return;
+        let cancelled = false;
+
         fetch(`/api/client/profile-skin/${ userId }`, { credentials: 'include' })
             .then(r => r.json())
             .then(data =>
             {
-                if(data && data.success)
+                if(cancelled || !data || !data.success) return;
+                const rawSkin = typeof data.skinId === 'string' ? data.skinId : 'none';
+                const effectiveSkin = data.hideFrame ? 'none' : rawSkin;
+                setEquippedId(effectiveSkin);
+                setSelectedId(effectiveSkin === 'none' ? 'habbten_nocturno' : effectiveSkin);
+                if(Array.isArray(data.available) && data.available.length)
                 {
-                    const eq = typeof data.skinId === 'string' ? data.skinId : 'none';
-                    setEquippedId(eq);
-                    setSelectedId(eq === 'none' ? 'habbten_nocturno' : eq);
-                    if(Array.isArray(data.available) && data.available.length)
-                    {
-                        setAvailableIds(data.available);
-                    }
+                    setAvailableIds(data.available);
                 }
             })
             .catch(() => {});
+
+        const onSkinUpdated = (e: Event) =>
+        {
+            const detail = (e as CustomEvent<{ userId?: number; skinId?: string; hideFrame?: boolean }>).detail;
+            if(!detail || detail.userId !== userId) return;
+            const rawSkin = typeof detail.skinId === 'string' ? detail.skinId : 'none';
+            const effectiveSkin = detail.hideFrame ? 'none' : rawSkin;
+            setEquippedId(effectiveSkin);
+        };
+
+        window.addEventListener('habbten-profile-skin-updated', onSkinUpdated);
+        return () =>
+        {
+            cancelled = true;
+            window.removeEventListener('habbten-profile-skin-updated', onSkinUpdated);
+        };
     }, []);
 
     const unlockedFrames = PROFILE_FRAMES.filter(f => f.id === 'none' || availableIds.includes(f.id));
@@ -80,10 +98,9 @@ export const InventoryFrameView: FC<{}> = () =>
             const data = await res.json();
             if(data && data.success)
             {
-                setEquippedId(data.skinId || skinId);
-                window.dispatchEvent(new CustomEvent('habbten-profile-skin-updated', {
-                    detail: { userId: GetSessionDataManager().userId, skinId: data.skinId || skinId, hideFrame: false }
-                }));
+                const finalSkin = data.hideFrame ? 'none' : (data.skinId || skinId);
+                setEquippedId(finalSkin);
+                notifyProfileSkinUpdated(GetSessionDataManager().userId, data.skinId || skinId, Boolean(data.hideFrame));
             }
         }
         catch {}

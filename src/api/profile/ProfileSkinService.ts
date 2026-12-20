@@ -16,6 +16,19 @@ export function getProfileSkinAvatarBg(skinId: string): string | null
     return null;
 }
 
+export function notifyProfileSkinUpdated(userId: number, skinId: string, hideFrame: boolean): void
+{
+    if(!userId || userId <= 0) return;
+    const next: UserProfileSkinState = {
+        skinId: typeof skinId === 'string' ? skinId : 'none',
+        hideFrame: Boolean(hideFrame)
+    };
+    skinCache.set(userId, next);
+    window.dispatchEvent(new CustomEvent('habbten-profile-skin-updated', {
+        detail: { userId, skinId: next.skinId, hideFrame: next.hideFrame }
+    }));
+}
+
 export function useUserProfileSkin(userId?: number): UserProfileSkinState
 {
     const [ state, setState ] = useState<UserProfileSkinState>(() =>

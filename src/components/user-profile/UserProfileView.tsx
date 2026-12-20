@@ -1,6 +1,7 @@
 import { ExtendedProfileChangedMessageEvent, RelationshipStatusInfoEvent, RelationshipStatusInfoMessageParser, RoomEngineObjectEvent, RoomObjectCategory, RoomObjectType, UserCurrentBadgesComposer, UserCurrentBadgesEvent, UserProfileEvent, UserProfileParser, UserRelationshipsComposer } from '@nitrots/nitro-renderer';
 import { CSSProperties, FC, useEffect, useState } from 'react';
 import { CreateLinkEvent, GetRoomSession, GetSessionDataManager, GetUserProfile, LocalizeText, SendMessageComposer } from '../../api';
+import { notifyProfileSkinUpdated } from '../../api/profile/ProfileSkinService';
 import { Column, Flex, Grid, NitroCardContentView, NitroCardHeaderView, NitroCardView, Text } from '../../common';
 import { useMessageEvent, useRoomEngineEvent } from '../../hooks';
 import { BadgesContainerView } from './views/BadgesContainerView';
@@ -275,7 +276,10 @@ export const UserProfileView: FC<{}> = props =>
             const data = await res.json();
             if(data && data.success)
             {
-                setProfileSkin({ skinId: data.skinId || nextSkinId, hideFrame: Boolean(data.hideFrame) });
+                const finalSkin = data.skinId || nextSkinId;
+                const finalHide = Boolean(data.hideFrame);
+                setProfileSkin({ skinId: finalSkin, hideFrame: finalHide });
+                notifyProfileSkinUpdated(userProfile.id, finalSkin, finalHide);
             }
         }
         catch(_)

@@ -1,5 +1,6 @@
 import { AvatarScaleType, AvatarSetType } from '@nitrots/nitro-renderer';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FaBullhorn, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
 import { GetAvatarRenderManager, GetSessionDataManager } from '../../../api';
 import { useGameCenter } from '../../../hooks';
 import groundGrassImg from '../../../assets/images/gamecenter/speedway/ground_grass.png';
@@ -8,22 +9,25 @@ import groundSnowImg from '../../../assets/images/gamecenter/speedway/ground_sno
 import groundCityImg from '../../../assets/images/gamecenter/speedway/ground_city.png';
 import puBoostImg from '../../../assets/images/gamecenter/speedway/pu_boost.png';
 import puGlueImg from '../../../assets/images/gamecenter/speedway/pu_glue.png';
-import puMineImg from '../../../assets/images/gamecenter/speedway/pu_mine.png';
 import puMissileImg from '../../../assets/images/gamecenter/speedway/pu_missile.png';
 import fxGlueImg from '../../../assets/images/gamecenter/speedway/fx_glue.png';
-import fxMineImg from '../../../assets/images/gamecenter/speedway/fx_mine.png';
 import propTree1Img from '../../../assets/images/gamecenter/speedway/prop_tree1.png';
 import propPineImg from '../../../assets/images/gamecenter/speedway/prop_pine.png';
+import propSnowPinesImg from '../../../assets/images/gamecenter/speedway/prop_snowpines.png';
 import propBarrelImg from '../../../assets/images/gamecenter/speedway/prop_barrel.png';
-import speedGaugeImg from '../../../assets/images/gamecenter/speedway/speed_gauge.png';
+import propGarage1Img from '../../../assets/images/gamecenter/speedway/prop_garage1.png';
+import propGarage2Img from '../../../assets/images/gamecenter/speedway/prop_garage2.png';
+import propGarage3Img from '../../../assets/images/gamecenter/speedway/prop_garage3.png';
 import slotcarLogoImg from '../../../assets/images/gamecenter/speedway/slotcar_logo.png';
 import speedwayCockpitImg from '../../../assets/images/gamecenter/speedway/speedway_cockpit.webp';
-import speedwayGrandstandImg from '../../../assets/images/gamecenter/speedway/speedway_grandstand.webp';
 import speedwayHowtoImg from '../../../assets/images/gamecenter/speedway/speedway_howto.webp';
 import speedwayPodiumImg from '../../../assets/images/gamecenter/speedway/speedway_podium.webp';
-import speedwayLightsImg from '../../../assets/images/gamecenter/speedway/speedway_lights.png';
-import speedwayRedBtnImg from '../../../assets/images/gamecenter/speedway/speedway_red_btn.png';
-import speedwayPuSlotsImg from '../../../assets/images/gamecenter/speedway/speedway_pu_slots.png';
+import hudLapBoxImg from '../../../assets/images/gamecenter/speedway/hud_lap_box.png';
+import hudSpeedBgImg from '../../../assets/images/gamecenter/speedway/hud_speed_bg.png';
+import hudSpeedFillImg from '../../../assets/images/gamecenter/speedway/hud_speed_fill.png';
+import slotBlueImg from '../../../assets/images/gamecenter/speedway/slot_blue.png';
+import slotDarkImg from '../../../assets/images/gamecenter/speedway/slot_dark.png';
+import preraceRackImg from '../../../assets/images/gamecenter/speedway/prerace_rack.png';
 import sprayRedImg from '../../../assets/images/gamecenter/speedway/spray_red.png';
 import sprayBlueImg from '../../../assets/images/gamecenter/speedway/spray_blue.png';
 import sprayYellowImg from '../../../assets/images/gamecenter/speedway/spray_yellow.png';
@@ -40,14 +44,28 @@ import carC12Img from '../../../assets/images/gamecenter/speedway/car_c12.png';
 import carC13Img from '../../../assets/images/gamecenter/speedway/car_c13.png';
 import './SpeedwayGameView.scss';
 
-type Stage = 'garage' | 'racing' | 'results';
-type PowerupType = 'boost' | 'glue' | 'mine' | 'missile';
+type Screen = 'loading' | 'daily_draw' | 'menu' | 'garage' | 'finding_players' | 'prerace' | 'racing';
+type PowerupType = 'boost' | 'glue' | 'missile';
+type GarageTab = 'vehicle' | 'paint' | 'particles' | 'flags' | 'horns';
+type ParticleId = 'smoke' | 'fire' | 'stars' | 'ice' | 'none';
+type FlagId = 'checkered' | 'habbten' | 'red' | 'gold' | 'none';
+type HornId = 'none' | 'classic' | 'sport' | 'duck' | 'train';
+
+interface GarageSlotConfig
+{
+    carId: string;
+    paint: string;
+    particle: ParticleId;
+    flag: FlagId;
+    horn: HornId;
+}
 
 interface TrackDef
 {
     id: string;
     name: string;
-    subtitle: string;
+    creator: string;
+    difficulty: string;
     groundImg: string;
     groundFallback: string;
     roadColor: string;
@@ -62,37 +80,67 @@ interface CarDef
     id: string;
     name: string;
     thumb: string;
-    bodyColor: string;
-    accentColor: string;
+    defaultColor: string;
     topSpeed: number;
     grip: number;
 }
 
+const TOTAL_LAPS = 4;
+const WORLD_W = 2500;
+const WORLD_H = 1920;
+const ROAD_HALF_W = 122;
+const SLOT_OFFSETS = [ -80, -40, 0, 40, 80 ]; // 5 racing lanes matching Image 3 & 4!
+
 const CARS: CarDef[] = [
-    { id: 'c1',  name: 'Fórmula Habbten', thumb: carC1Img,  bodyColor: '#dc2626', accentColor: '#facc15', topSpeed: 1.04, grip: 1.00 },
-    { id: 'c2',  name: 'Descapotable',    thumb: carC2Img,  bodyColor: '#2563eb', accentColor: '#e2e8f0', topSpeed: 0.99, grip: 1.07 },
-    { id: 'c3',  name: 'Deportivo GT',    thumb: carC3Img,  bodyColor: '#f97316', accentColor: '#111827', topSpeed: 1.03, grip: 1.02 },
-    { id: 'c10', name: 'Tractor Turbo',   thumb: carC10Img, bodyColor: '#16a34a', accentColor: '#fde047', topSpeed: 0.96, grip: 1.13 },
-    { id: 'c11', name: 'OVNI Galáctico',  thumb: carC11Img, bodyColor: '#7c3aed', accentColor: '#38bdf8', topSpeed: 1.05, grip: 0.98 },
-    { id: 'c12', name: 'Furgoneta Retro', thumb: carC12Img, bodyColor: '#0ea5e9', accentColor: '#ffffff', topSpeed: 0.98, grip: 1.09 },
-    { id: 'c13', name: 'Pato Móvil',      thumb: carC13Img, bodyColor: '#eab308', accentColor: '#ea580c', topSpeed: 1.01, grip: 1.05 }
+    { id: 'c1',  name: 'Fórmula Habbten', thumb: carC1Img,  defaultColor: '#dc2626', topSpeed: 1.04, grip: 1.00 },
+    { id: 'c2',  name: 'Descapotable',    thumb: carC2Img,  defaultColor: '#2563eb', topSpeed: 0.99, grip: 1.07 },
+    { id: 'c3',  name: 'Deportivo GT',    thumb: carC3Img,  defaultColor: '#f97316', topSpeed: 1.03, grip: 1.02 },
+    { id: 'c10', name: 'Tractor Turbo',   thumb: carC10Img, defaultColor: '#16a34a', topSpeed: 0.96, grip: 1.13 },
+    { id: 'c11', name: 'OVNI Galáctico',  thumb: carC11Img, defaultColor: '#7c3aed', topSpeed: 1.05, grip: 0.98 },
+    { id: 'c12', name: 'Furgoneta Retro', thumb: carC12Img, defaultColor: '#0ea5e9', topSpeed: 0.98, grip: 1.09 },
+    { id: 'c13', name: 'Pato Móvil',      thumb: carC13Img, defaultColor: '#eab308', topSpeed: 1.01, grip: 1.05 }
 ];
 
 const PAINT_COLORS = [
-    { id: 'red',    label: 'Rojo',     hex: '#dc2626', spray: sprayRedImg },
-    { id: 'blue',   label: 'Azul',     hex: '#2563eb', spray: sprayBlueImg },
-    { id: 'gold',   label: 'Dorado',   hex: '#eab308', spray: sprayYellowImg },
-    { id: 'green',  label: 'Verde',    hex: '#16a34a', spray: sprayGreenImg },
-    { id: 'purple', label: 'Morado',   hex: '#9333ea', spray: sprayPurpleImg },
-    { id: 'cyan',   label: 'Cian',     hex: '#06b6d4', spray: sprayCyanImg },
-    { id: 'black',  label: 'Negro',    hex: '#1f2937', spray: sprayBlackImg }
+    { id: 'black',  label: 'Negro',   hex: '#1f2937', spray: sprayBlackImg },
+    { id: 'red',    label: 'Rojo',    hex: '#dc2626', spray: sprayRedImg },
+    { id: 'blue',   label: 'Azul',    hex: '#2563eb', spray: sprayBlueImg },
+    { id: 'gold',   label: 'Dorado',  hex: '#eab308', spray: sprayYellowImg },
+    { id: 'green',  label: 'Verde',   hex: '#16a34a', spray: sprayGreenImg },
+    { id: 'purple', label: 'Morado',  hex: '#9333ea', spray: sprayPurpleImg },
+    { id: 'cyan',   label: 'Cian',    hex: '#06b6d4', spray: sprayCyanImg }
+];
+
+const PARTICLE_OPTIONS: Array<{ id: ParticleId; label: string; color: string }> = [
+    { id: 'smoke', label: 'Humo Clásico', color: '#bae6fd' },
+    { id: 'fire',  label: 'Llamas Turbo', color: '#f97316' },
+    { id: 'stars', label: 'Estrellas',    color: '#fde047' },
+    { id: 'ice',   label: 'Escarcha',     color: '#38bdf8' },
+    { id: 'none',  label: 'Ninguno',      color: '#4b5563' }
+];
+
+const FLAG_OPTIONS: Array<{ id: FlagId; label: string; color: string }> = [
+    { id: 'checkered', label: 'Cuadros',  color: '#ffffff' },
+    { id: 'habbten',   label: 'Habbten',  color: '#facc15' },
+    { id: 'red',       label: 'Roja',     color: '#dc2626' },
+    { id: 'gold',      label: 'Dorada',   color: '#f59e0b' },
+    { id: 'none',      label: 'Ninguna',  color: '#4b5563' }
+];
+
+const HORN_OPTIONS: Array<{ id: HornId; label: string }> = [
+    { id: 'none',    label: 'Ninguna' },
+    { id: 'classic', label: 'Clásica' },
+    { id: 'sport',   label: 'Deportiva' },
+    { id: 'duck',    label: 'Pato' },
+    { id: 'train',   label: 'Tren' }
 ];
 
 const TRACKS: TrackDef[] = [
     {
         id: 'classic',
-        name: 'Circuito Clásico',
-        subtitle: 'Tierra clásica con chicana rápida sobre pradera',
+        name: 'Pradera Clásica',
+        creator: 'Habbten',
+        difficulty: 'Fácil',
         groundImg: groundGrassImg,
         groundFallback: '#6b7e34',
         roadColor: '#9c8e70',
@@ -100,22 +148,23 @@ const TRACKS: TrackDef[] = [
         curbA: '#c81e1e',
         curbB: '#ececec',
         points: [
-            { x: 0.18, y: 0.22 }, { x: 0.50, y: 0.15 }, { x: 0.82, y: 0.22 },
-            { x: 0.88, y: 0.46 }, { x: 0.78, y: 0.74 }, { x: 0.58, y: 0.82 },
-            { x: 0.48, y: 0.63 }, { x: 0.34, y: 0.80 }, { x: 0.14, y: 0.72 },
-            { x: 0.11, y: 0.45 }
+            { x: 0.16, y: 0.24 }, { x: 0.50, y: 0.15 }, { x: 0.84, y: 0.24 },
+            { x: 0.88, y: 0.49 }, { x: 0.78, y: 0.76 }, { x: 0.58, y: 0.83 },
+            { x: 0.47, y: 0.61 }, { x: 0.34, y: 0.80 }, { x: 0.14, y: 0.72 },
+            { x: 0.11, y: 0.47 }
         ]
     },
     {
         id: 'desert',
-        name: 'Desierto Turbo',
-        subtitle: 'Curvas amplias de alta velocidad sobre arena',
+        name: 'Piedra Dorada',
+        creator: 'Habbten',
+        difficulty: 'Media',
         groundImg: groundSandImg,
         groundFallback: '#d6a856',
         roadColor: '#8e7c62',
         roadEdgeLine: '#fff6de',
-        curbA: '#d97706',
-        curbB: '#1f2937',
+        curbA: '#c81e1e',
+        curbB: '#ececec',
         points: [
             { x: 0.18, y: 0.26 }, { x: 0.42, y: 0.14 }, { x: 0.68, y: 0.28 },
             { x: 0.85, y: 0.20 }, { x: 0.89, y: 0.52 }, { x: 0.76, y: 0.80 },
@@ -124,8 +173,9 @@ const TRACKS: TrackDef[] = [
     },
     {
         id: 'arctic',
-        name: 'Pista Ártica',
-        subtitle: 'Curvas cerradas sobre hielo resbaladizo',
+        name: 'Circuito Ártico',
+        creator: 'Habbten',
+        difficulty: 'Difícil',
         groundImg: groundSnowImg,
         groundFallback: '#cde6f5',
         roadColor: '#7e9cb0',
@@ -141,13 +191,14 @@ const TRACKS: TrackDef[] = [
     {
         id: 'city',
         name: 'Gran Premio Urbano',
-        subtitle: 'Circuito técnico de 4 esquinas rápidas',
+        creator: 'Habbten',
+        difficulty: 'Media',
         groundImg: groundCityImg,
         groundFallback: '#8f98a3',
         roadColor: '#565c66',
         roadEdgeLine: '#f8fafc',
-        curbA: '#eab308',
-        curbB: '#18181b',
+        curbA: '#c81e1e',
+        curbB: '#ececec',
         points: [
             { x: 0.16, y: 0.20 }, { x: 0.84, y: 0.18 }, { x: 0.87, y: 0.50 },
             { x: 0.65, y: 0.52 }, { x: 0.65, y: 0.80 }, { x: 0.16, y: 0.82 },
@@ -156,31 +207,24 @@ const TRACKS: TrackDef[] = [
     }
 ];
 
-const TOTAL_LAPS = 3;
-const WORLD_W = 2400;
-const WORLD_H = 1860;
-const ROAD_HALF_W = 116;
-const SLOT_OFFSETS = [ -66, -22, 22, 66 ]; // 4 fixed slot-car rails scaled for large Habbo cars!
-
-const AI_FIGURES = [
-    'hr-155-31.hd-180-1.ch-255-66.lg-275-82.sh-290-62.ea-1404-64',
-    'hr-515-33.hd-600-1.ch-635-70.lg-716-66.sh-730-62.ha-1012-70',
-    'hr-893-45.hd-209-1.ch-210-66.lg-285-82.sh-305-62.ea-1406-62'
+const AI_PILOTS = [
+    { name: 'Hugh Mann',      figure: 'hr-155-31.hd-180-1.ch-255-66.lg-275-82.sh-290-62.ea-1404-64', color: '#e5e7eb', carId: 'c1',  skill: 0.94 },
+    { name: 'Rob Ott',        figure: 'hr-515-33.hd-600-1.ch-635-70.lg-716-66.sh-730-62.ha-1012-70', color: '#2563eb', carId: 'c2',  skill: 0.91 },
+    { name: 'Korash Tess',    figure: 'hr-893-45.hd-209-1.ch-210-66.lg-285-82.sh-305-62.ea-1406-62', color: '#16a34a', carId: 'c3',  skill: 0.88 },
+    { name: 'Dennis Rackett', figure: 'hr-165-42.hd-190-2.ch-215-64.lg-270-64.sh-300-64',            color: '#eab308', carId: 'c12', skill: 0.85 }
 ];
 
-const PU_ICONS: Record<PowerupType, string> = {
-    boost: puBoostImg,
-    glue: puGlueImg,
-    mine: puMineImg,
-    missile: puMissileImg
+const PU_META: Record<PowerupType, { label: string; img: string }> = {
+    boost:   { label: 'Turbo',     img: puBoostImg },
+    glue:    { label: 'Pegamento', img: puGlueImg },
+    missile: { label: 'Misil',     img: puMissileImg }
 };
 
-const PU_LABELS: Record<PowerupType, string> = {
-    boost: 'Turbo',
-    glue: 'Pegamento',
-    mine: 'Mina',
-    missile: 'Misil'
-};
+const DEFAULT_GARAGE_SLOTS: GarageSlotConfig[] = [
+    { carId: 'c1',  paint: '#1f2937', particle: 'smoke', flag: 'checkered', horn: 'classic' },
+    { carId: 'c2',  paint: '#dc2626', particle: 'fire',  flag: 'habbten',   horn: 'sport' },
+    { carId: 'c13', paint: '#eab308', particle: 'stars', flag: 'gold',      horn: 'duck' }
+];
 
 interface SampledPoint
 {
@@ -202,9 +246,13 @@ interface Racer
     isHuman: boolean;
     color: string;
     carId: string;
-    slot: number; // Fixed slot rail 0..3 (NO left/right lane switching!)
+    particle: ParticleId;
+    flag: FlagId;
+    horn: HornId;
+    slot: number;
     s: number;
     speed: number;
+    visualAngle: number;
     lap: number;
     lapStartMs: number;
     bestLapMs: number;
@@ -217,58 +265,60 @@ interface Racer
     boostTimer: number;
     slowTimer: number;
     hornTimer: number;
-    powerups: PowerupType[]; // Up to 3 power-up slots (official Image 63!)
+    powerups: Array<PowerupType | null>;
     aiSkill: number;
 }
 
 interface Hazard
 {
     id: number;
-    type: 'glue' | 'mine';
     s: number;
     slot: number;
     ownerId: string;
     life: number;
 }
 
-interface TrackPickup
-{
-    s: number;
-    slot: number;
-    type: PowerupType;
-    cooldown: number;
-}
-
-interface SmokePuff
+interface ExhaustParticle
 {
     wx: number;
     wy: number;
+    wz: number;
     r: number;
     alpha: number;
-    dark: boolean;
+    color: string;
+}
+
+interface AvatarSpriteBundle
+{
+    heads: Array<HTMLCanvasElement | null>;
+    headUrl: string;
+    fullUrl: string;
+}
+
+function getTodayKey(): string
+{
+    const d = new Date();
+    return `${ d.getFullYear() }-${ String(d.getMonth() + 1).padStart(2, '0') }-${ String(d.getDate()).padStart(2, '0') }`;
 }
 
 function toIso(wx: number, wy: number): { ix: number; iy: number }
 {
-    return {
-        ix: (wx - wy) * 0.72,
-        iy: (wx + wy) * 0.36
-    };
+    return { ix: (wx - wy) * 0.72, iy: (wx + wy) * 0.36 };
 }
 
 function buildSpline(pts: Array<{ x: number; y: number }>, w: number, h: number): { samples: SampledPoint[]; totalLen: number }
 {
     const raw: Array<{ wx: number; wy: number }> = [];
     const n = pts.length;
-    const stepsPerSeg = 34;
+    const stepsPerSeg = 48;
 
-    for (let i = 0; i < n; i++)
+    for(let i = 0; i < n; i++)
     {
         const p0 = pts[(i - 1 + n) % n];
         const p1 = pts[i];
         const p2 = pts[(i + 1) % n];
         const p3 = pts[(i + 2) % n];
-        for (let st = 0; st < stepsPerSeg; st++)
+        for(let st = 0; st < stepsPerSeg; st++)
         {
             const t = st / stepsPerSeg;
             const t2 = t * t;
@@ -281,12 +331,12 @@ function buildSpline(pts: Array<{ x: number; y: number }>, w: number, h: number)
 
     const samples: SampledPoint[] = [];
     let dist = 0;
-    for (let i = 0; i < raw.length; i++)
+    for(let i = 0; i < raw.length; i++)
     {
         const prev = raw[(i - 1 + raw.length) % raw.length];
         const cur = raw[i];
         const next = raw[(i + 1) % raw.length];
-        if (i > 0) dist += Math.hypot(cur.wx - prev.wx, cur.wy - prev.wy);
+        if(i > 0) dist += Math.hypot(cur.wx - prev.wx, cur.wy - prev.wy);
         const dx = next.wx - prev.wx;
         const dy = next.wy - prev.wy;
         const len = Math.hypot(dx, dy) || 1;
@@ -302,8 +352,7 @@ function buildSpline(pts: Array<{ x: number; y: number }>, w: number, h: number)
         const l1 = Math.hypot(v1x, v1y) || 1;
         const l2 = Math.hypot(v2x, v2y) || 1;
         const dot = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (l1 * l2)));
-        const angleDiff = Math.acos(dot);
-        const curvature = angleDiff / Math.max(1, (l1 + l2) * 0.5);
+        const curvature = Math.acos(dot) / Math.max(1, (l1 + l2) * 0.5);
 
         samples.push({ wx: cur.wx, wy: cur.wy, tx, ty, nx, ny, curvature, dist });
     }
@@ -313,27 +362,46 @@ function buildSpline(pts: Array<{ x: number; y: number }>, w: number, h: number)
     return { samples, totalLen };
 }
 
+// Smoothly interpolated track sampling so car position & rotation NEVER snap or stay stiff!
 function sampleAt(samples: SampledPoint[], totalLen: number, s: number): SampledPoint
 {
     const wrapped = ((s % totalLen) + totalLen) % totalLen;
     let lo = 0;
     let hi = samples.length - 1;
-    while (lo < hi)
+    while(lo < hi)
     {
         const mid = (lo + hi + 1) >> 1;
-        if (samples[mid].dist <= wrapped) lo = mid;
+        if(samples[mid].dist <= wrapped) lo = mid;
         else hi = mid - 1;
     }
-    return samples[lo];
+    const a = samples[lo];
+    const b = samples[(lo + 1) % samples.length];
+    const segLen = (lo === samples.length - 1) ? (totalLen - a.dist) : (b.dist - a.dist);
+    const t = segLen > 0.0001 ? Math.max(0, Math.min(1, (wrapped - a.dist) / segLen)) : 0;
+
+    const txRaw = a.tx + (b.tx - a.tx) * t;
+    const tyRaw = a.ty + (b.ty - a.ty) * t;
+    const tLen = Math.hypot(txRaw, tyRaw) || 1;
+    const tx = txRaw / tLen;
+    const ty = tyRaw / tLen;
+
+    return {
+        wx: a.wx + (b.wx - a.wx) * t,
+        wy: a.wy + (b.wy - a.wy) * t,
+        tx,
+        ty,
+        nx: -ty,
+        ny: tx,
+        curvature: a.curvature + (b.curvature - a.curvature) * t,
+        dist: wrapped
+    };
 }
 
-function formatMs(ms: number): string
+function lerpAngle(a: number, b: number, t: number): number
 {
-    const clamped = Math.max(0, Math.round(ms));
-    const mins = Math.floor(clamped / 60000);
-    const secs = Math.floor((clamped % 60000) / 1000);
-    const cent = Math.floor((clamped % 1000) / 10);
-    return `${ String(mins).padStart(2, '0') }:${ String(secs).padStart(2, '0') }.${ String(cent).padStart(2, '0') }`;
+    let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if(diff < -Math.PI) diff += Math.PI * 2;
+    return a + diff * t;
 }
 
 function shadeHex(hex: string, factor: number): string
@@ -346,37 +414,48 @@ function shadeHex(hex: string, factor: number): string
     return `rgb(${ r },${ g },${ b })`;
 }
 
-function playHornBeep(): void
+function playSfx(kind: 'beep' | 'countdown' | 'go' | 'tick' | 'win' | 'spin' | 'boost', muted: boolean, hornType: HornId = 'classic'): void
 {
+    if(muted) return;
     try
     {
         const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         if(!Ctx) return;
         const ctx = new Ctx();
         const now = ctx.currentTime;
-        [ 440, 554.37 ].forEach(freq =>
+
+        const tone = (freq: number, dur: number, type: OscillatorType, vol = 0.06, delay = 0) =>
         {
             const osc = ctx.createOscillator();
             const g = ctx.createGain();
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(freq, now);
-            g.gain.setValueAtTime(0.08, now);
-            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now + delay);
+            g.gain.setValueAtTime(vol, now + delay);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
             osc.connect(g);
             g.connect(ctx.destination);
-            osc.start(now);
-            osc.stop(now + 0.24);
-        });
+            osc.start(now + delay);
+            osc.stop(now + delay + dur + 0.02);
+        };
+
+        if(kind === 'tick') tone(680, 0.045, 'square', 0.035);
+        else if(kind === 'countdown') tone(520, 0.16, 'triangle', 0.08);
+        else if(kind === 'go') { tone(784, 0.22, 'sawtooth', 0.07); tone(1046, 0.30, 'triangle', 0.07, 0.06); }
+        else if(kind === 'win') { tone(523, 0.12, 'triangle', 0.07, 0); tone(659, 0.12, 'triangle', 0.07, 0.10); tone(784, 0.25, 'triangle', 0.08, 0.20); }
+        else if(kind === 'boost') { tone(320, 0.18, 'sawtooth', 0.06); tone(640, 0.25, 'sawtooth', 0.05, 0.08); }
+        else if(kind === 'spin') { tone(240, 0.26, 'sawtooth', 0.05); }
+        else if(kind === 'beep')
+        {
+            if(hornType === 'duck') { tone(620, 0.10, 'sawtooth', 0.07); tone(510, 0.12, 'sawtooth', 0.07, 0.09); }
+            else if(hornType === 'train') { tone(277, 0.34, 'sawtooth', 0.06); tone(349, 0.34, 'sawtooth', 0.06); }
+            else if(hornType === 'sport') { tone(587, 0.16, 'sawtooth', 0.06); tone(740, 0.18, 'sawtooth', 0.06); }
+            else { tone(440, 0.22, 'sawtooth', 0.06); tone(554, 0.22, 'sawtooth', 0.06); }
+        }
     }
     catch {}
 }
 
-interface AvatarHeadSet
-{
-    dirs: Array<HTMLCanvasElement | HTMLImageElement | null>;
-}
-
-function trimTransparentHead(img: HTMLImageElement): HTMLCanvasElement
+function trimTransparentCanvas(img: HTMLImageElement): HTMLCanvasElement
 {
     const w = img.naturalWidth || img.width;
     const h = img.naturalHeight || img.height;
@@ -419,9 +498,13 @@ function trimTransparentHead(img: HTMLImageElement): HTMLCanvasElement
     return tmp;
 }
 
-function loadHabboHeadSet(figure: string, onUpdate?: () => void): AvatarHeadSet
+function loadHabboAvatarBundle(figure: string, onUpdate?: () => void): AvatarSpriteBundle
 {
-    const set: AvatarHeadSet = { dirs: [ null, null, null, null, null, null, null, null ] };
+    const bundle: AvatarSpriteBundle = {
+        heads: [ null, null, null, null, null, null, null, null ],
+        headUrl: '',
+        fullUrl: ''
+    };
     const safeFig = (figure && figure.trim().length > 0)
         ? figure.trim()
         : 'hr-100-61.hd-180-1.ch-210-66.lg-270-82.sh-290-62';
@@ -436,15 +519,30 @@ function loadHabboHeadSet(figure: string, onUpdate?: () => void): AvatarHeadSet
             const avatarImg = manager.createAvatarImage(safeFig, AvatarScaleType.LARGE, 'M', {
                 resetFigure: () =>
                 {
-                    if(attempt < 4) window.setTimeout(() => build(attempt + 1), 120);
+                    if(attempt < 4) window.setTimeout(() => build(attempt + 1), 130);
                 },
                 dispose: () => {},
                 disposed: false
             }, null);
 
             if(!avatarImg) return;
-
             const isPh = avatarImg.isPlaceholder();
+
+            // Full body standing facing front-right (dir 3) for Finding Players & Podium!
+            avatarImg.setDirection(AvatarSetType.FULL, 3);
+            avatarImg.setDirection(AvatarSetType.HEAD, 3);
+            const fullCropped = avatarImg.getCroppedImage(AvatarSetType.FULL);
+            if(fullCropped && fullCropped.src)
+            {
+                const fim = new Image();
+                fim.onload = () =>
+                {
+                    bundle.fullUrl = trimTransparentCanvas(fim).toDataURL();
+                    if(onUpdate) onUpdate();
+                };
+                fim.src = fullCropped.src;
+            }
+
             for(let dir = 0; dir < 8; dir++)
             {
                 avatarImg.setDirection(AvatarSetType.FULL, dir);
@@ -455,7 +553,9 @@ function loadHabboHeadSet(figure: string, onUpdate?: () => void): AvatarHeadSet
                     const im = new Image();
                     im.onload = () =>
                     {
-                        set.dirs[dir] = trimTransparentHead(im);
+                        const trimmed = trimTransparentCanvas(im);
+                        bundle.heads[dir] = trimmed;
+                        if(dir === 2 || !bundle.headUrl) bundle.headUrl = trimmed.toDataURL();
                         if(onUpdate) onUpdate();
                     };
                     im.src = cropped.src;
@@ -464,19 +564,18 @@ function loadHabboHeadSet(figure: string, onUpdate?: () => void): AvatarHeadSet
 
             if(isPh && attempt < 5)
             {
-                window.setTimeout(() => build(attempt + 1), 400);
+                window.setTimeout(() => build(attempt + 1), 380);
             }
         }
         catch {}
     };
 
     build(0);
-    return set;
+    return bundle;
 }
 
 interface IsoBoxPart
 {
-    // Local car-space center (x = forward, y = right, z = up) and full dimensions
     x: number;
     y: number;
     z: number;
@@ -489,13 +588,13 @@ interface IsoBoxPart
     sideColorB?: string;
     outline?: string;
     alpha?: number;
-    decal?: 'num1' | 'stripe' | 'headlight' | 'taillight';
+    decal?: 'num1';
 }
 
 function getCarBoxParts(carId: string, color: string): { parts: IsoBoxPart[]; seatX: number; seatZ: number }
 {
     const dark = '#1b1f27';
-    const tire = '#15181e';
+    const tire = '#14171d';
     const rim = '#d1d5db';
     const chrome = '#e5e7eb';
     const glass = '#93c5fd';
@@ -509,201 +608,156 @@ function getCarBoxParts(carId: string, color: string): { parts: IsoBoxPart[]; se
 
     if(carId === 'c2')
     {
-        // Classic 1950s Habbo Convertible with tailfins, chrome bumper & open cabin
         return {
             seatX: -2,
             seatZ: 14,
             parts: [
-                ...makeWheel(18, -16, 12, 6), ...makeWheel(18, 16, 12, 6),
-                ...makeWheel(-18, -16, 12, 6), ...makeWheel(-18, 16, 12, 6),
-                // Main lower body
-                { x: 0, y: 0, z: 9, lx: 56, ly: 28, lz: 12, color },
-                // Chrome front & rear bumpers
-                { x: 29, y: 0, z: 7, lx: 4, ly: 29, lz: 6, color: chrome },
-                { x: -29, y: 0, z: 7, lx: 4, ly: 29, lz: 6, color: chrome },
-                // Hood top
-                { x: 17, y: 0, z: 16, lx: 20, ly: 24, lz: 4, color: accent },
-                // Left & right tailfins
-                { x: -20, y: -12, z: 18, lx: 18, ly: 4, lz: 8, color: accent },
-                { x: -20, y: 12, z: 18, lx: 18, ly: 4, lz: 8, color: accent },
-                // Cabin dark interior
-                { x: -3, y: 0, z: 15, lx: 20, ly: 20, lz: 4, color: dark },
-                // Windshield
-                { x: 8, y: 0, z: 20, lx: 3, ly: 24, lz: 9, color: glass, alpha: 0.85 },
-                // Headlights
-                { x: 28, y: -10, z: 13, lx: 3, ly: 5, lz: 4, color: '#fef08a' },
-                { x: 28, y: 10, z: 13, lx: 3, ly: 5, lz: 4, color: '#fef08a' }
+                ...makeWheel(19, -15, 11, 6), ...makeWheel(19, 15, 11, 6),
+                ...makeWheel(-19, -15, 11, 6), ...makeWheel(-19, 15, 11, 6),
+                { x: 0, y: 0, z: 9, lx: 58, ly: 26, lz: 11, color },
+                { x: 30, y: 0, z: 7, lx: 4, ly: 27, lz: 6, color: chrome },
+                { x: -30, y: 0, z: 7, lx: 4, ly: 27, lz: 6, color: chrome },
+                { x: 18, y: 0, z: 15, lx: 22, ly: 22, lz: 4, color: accent },
+                { x: -21, y: -11, z: 17, lx: 18, ly: 4, lz: 8, color: accent },
+                { x: -21, y: 11, z: 17, lx: 18, ly: 4, lz: 8, color: accent },
+                { x: -3, y: 0, z: 15, lx: 20, ly: 19, lz: 4, color: dark },
+                { x: 9, y: 0, z: 20, lx: 3, ly: 22, lz: 9, color: glass, alpha: 0.85 },
+                { x: 29, y: -9, z: 12, lx: 3, ly: 5, lz: 4, color: '#fef08a' },
+                { x: 29, y: 9, z: 12, lx: 3, ly: 5, lz: 4, color: '#fef08a' }
             ]
         };
     }
 
     if(carId === 'c3')
     {
-        // Compact Habbo Mini / Sports GT with twin white racing stripes
         return {
             seatX: -2,
-            seatZ: 16,
+            seatZ: 15,
             parts: [
-                ...makeWheel(15, -15, 12, 6), ...makeWheel(15, 15, 12, 6),
-                ...makeWheel(-15, -15, 12, 6), ...makeWheel(-15, 15, 12, 6),
-                // Chunky compact body
-                { x: 0, y: 0, z: 10, lx: 46, ly: 28, lz: 14, color },
-                // Front hood with twin white racing stripes
-                { x: 14, y: -5, z: 17.5, lx: 16, ly: 4, lz: 2, color: '#ffffff' },
-                { x: 14, y: 5, z: 17.5, lx: 16, ly: 4, lz: 2, color: '#ffffff' },
-                // Front grille + headlights
-                { x: 23.5, y: 0, z: 9, lx: 3, ly: 14, lz: 7, color: '#27272a' },
-                { x: 23.5, y: -10, z: 12, lx: 3, ly: 5, lz: 5, color: '#fef08a' },
-                { x: 23.5, y: 10, z: 12, lx: 3, ly: 5, lz: 5, color: '#fef08a' },
-                // Open top cockpit & rear roll bar
-                { x: -3, y: 0, z: 17, lx: 18, ly: 21, lz: 4, color: dark },
-                { x: 7, y: 0, z: 22, lx: 3, ly: 23, lz: 8, color: glass, alpha: 0.85 },
-                { x: -22, y: 0, z: 20, lx: 5, ly: 24, lz: 4, color: deep }
+                ...makeWheel(16, -15, 11, 6), ...makeWheel(16, 15, 11, 6),
+                ...makeWheel(-16, -15, 11, 6), ...makeWheel(-16, 15, 11, 6),
+                { x: 0, y: 0, z: 10, lx: 48, ly: 27, lz: 13, color },
+                { x: 15, y: -5, z: 17, lx: 18, ly: 4, lz: 2, color: '#ffffff' },
+                { x: 15, y: 5, z: 17, lx: 18, ly: 4, lz: 2, color: '#ffffff' },
+                { x: 24.5, y: 0, z: 9, lx: 3, ly: 13, lz: 7, color: '#27272a' },
+                { x: 24.5, y: -9, z: 12, lx: 3, ly: 5, lz: 4, color: '#fef08a' },
+                { x: 24.5, y: 9, z: 12, lx: 3, ly: 5, lz: 4, color: '#fef08a' },
+                { x: -3, y: 0, z: 16, lx: 18, ly: 20, lz: 4, color: dark },
+                { x: 8, y: 0, z: 21, lx: 3, ly: 22, lz: 8, color: glass, alpha: 0.85 },
+                { x: -23, y: 0, z: 19, lx: 5, ly: 24, lz: 4, color: deep }
             ]
         };
     }
 
     if(carId === 'c10')
     {
-        // Tractor Turbo: huge rear wheels, tall front hood + smokestack
         return {
             seatX: -10,
-            seatZ: 22,
+            seatZ: 21,
             parts: [
-                ...makeWheel(18, -14, 11, 6), ...makeWheel(18, 14, 11, 6),
-                ...makeWheel(-12, -18, 22, 9), ...makeWheel(-12, 18, 22, 9),
-                // Chassis & hood
-                { x: 6, y: 0, z: 14, lx: 36, ly: 18, lz: 14, color },
-                { x: 24.5, y: 0, z: 13, lx: 3, ly: 14, lz: 11, color: '#1f2937' },
-                // Exhaust smokestack
-                { x: 15, y: -10, z: 27, lx: 4, ly: 4, lz: 16, color: '#52525b' },
-                // Rear cab seat & fenders
-                { x: -11, y: 0, z: 17, lx: 18, ly: 22, lz: 10, color: deep },
-                { x: -12, y: -14, z: 22, lx: 16, ly: 6, lz: 4, color: accent },
-                { x: -12, y: 14, z: 22, lx: 16, ly: 6, lz: 4, color: accent }
+                ...makeWheel(19, -14, 11, 6), ...makeWheel(19, 14, 11, 6),
+                ...makeWheel(-12, -18, 21, 9), ...makeWheel(-12, 18, 21, 9),
+                { x: 6, y: 0, z: 14, lx: 36, ly: 18, lz: 13, color },
+                { x: 24.5, y: 0, z: 13, lx: 3, ly: 14, lz: 10, color: '#1f2937' },
+                { x: 15, y: -10, z: 26, lx: 4, ly: 4, lz: 15, color: '#52525b' },
+                { x: -11, y: 0, z: 16, lx: 18, ly: 22, lz: 9, color: deep },
+                { x: -12, y: -14, z: 21, lx: 16, ly: 6, lz: 4, color: accent },
+                { x: -12, y: 14, z: 21, lx: 16, ly: 6, lz: 4, color: accent }
             ]
         };
     }
 
     if(carId === 'c11')
     {
-        // OVNI Galáctico: glowing saucer + dome around avatar
         return {
             seatX: 0,
-            seatZ: 18,
+            seatZ: 17,
             parts: [
-                // Hovering saucer layers
-                { x: 0, y: 0, z: 10, lx: 46, ly: 42, lz: 6, color: '#475569' },
-                { x: 0, y: 0, z: 15, lx: 38, ly: 34, lz: 6, color },
-                // Glowing rim lights
+                { x: 0, y: 0, z: 10, lx: 46, ly: 40, lz: 6, color: '#475569' },
+                { x: 0, y: 0, z: 15, lx: 36, ly: 32, lz: 6, color },
                 { x: 22, y: 0, z: 12, lx: 5, ly: 8, lz: 4, color: '#38bdf8' },
                 { x: -22, y: 0, z: 12, lx: 5, ly: 8, lz: 4, color: '#f43f5e' },
-                { x: 0, y: -20, z: 12, lx: 8, ly: 5, lz: 4, color: '#fde047' },
-                { x: 0, y: 20, z: 12, lx: 8, ly: 5, lz: 4, color: '#fde047' },
-                // Cockpit seat rim
-                { x: 0, y: 0, z: 19, lx: 22, ly: 20, lz: 4, color: dark }
+                { x: 0, y: -19, z: 12, lx: 8, ly: 5, lz: 4, color: '#fde047' },
+                { x: 0, y: 19, z: 12, lx: 8, ly: 5, lz: 4, color: '#fde047' },
+                { x: 0, y: 0, z: 18, lx: 22, ly: 20, lz: 4, color: dark }
             ]
         };
     }
 
     if(carId === 'c12')
     {
-        // Furgoneta Retro: boxy Habbo van with white top & stripe
         return {
             seatX: 4,
-            seatZ: 18,
+            seatZ: 17,
             parts: [
-                ...makeWheel(16, -15, 12, 6), ...makeWheel(16, 15, 12, 6),
-                ...makeWheel(-16, -15, 12, 6), ...makeWheel(-16, 15, 12, 6),
-                // Lower colored hull
-                { x: 0, y: 0, z: 11, lx: 52, ly: 28, lz: 14, color },
-                // White upper rear cabin + open front sunroof for avatar
-                { x: -12, y: 0, z: 22, lx: 26, ly: 26, lz: 10, color: '#f8fafc' },
-                // Front windshield & headlights
-                { x: 25.5, y: 0, z: 18, lx: 3, ly: 24, lz: 8, color: glass, alpha: 0.85 },
+                ...makeWheel(17, -15, 11, 6), ...makeWheel(17, 15, 11, 6),
+                ...makeWheel(-17, -15, 11, 6), ...makeWheel(-17, 15, 11, 6),
+                { x: 0, y: 0, z: 11, lx: 52, ly: 27, lz: 13, color },
+                { x: -12, y: 0, z: 21, lx: 26, ly: 25, lz: 10, color: '#f8fafc' },
+                { x: 25.5, y: 0, z: 17, lx: 3, ly: 23, lz: 8, color: glass, alpha: 0.85 },
                 { x: 26.5, y: -9, z: 10, lx: 3, ly: 5, lz: 4, color: '#fef08a' },
                 { x: 26.5, y: 9, z: 10, lx: 3, ly: 5, lz: 4, color: '#fef08a' },
-                // Sunroof interior
-                { x: 8, y: 0, z: 18, lx: 16, ly: 20, lz: 4, color: dark }
+                { x: 8, y: 0, z: 17, lx: 16, ly: 19, lz: 4, color: dark }
             ]
         };
     }
 
     if(carId === 'c13')
     {
-        // Pato Móvil: classic Habbo Duck car with orange beak & wings!
         return {
             seatX: -4,
-            seatZ: 17,
+            seatZ: 16,
             parts: [
                 ...makeWheel(14, -15, 11, 6), ...makeWheel(14, 15, 11, 6),
                 ...makeWheel(-14, -15, 11, 6), ...makeWheel(-14, 15, 11, 6),
-                // Duck body
-                { x: -2, y: 0, z: 11, lx: 44, ly: 26, lz: 14, color },
-                // Duck wings on sides
+                { x: -2, y: 0, z: 11, lx: 44, ly: 26, lz: 13, color },
                 { x: -4, y: -15, z: 13, lx: 22, ly: 5, lz: 8, color: accent },
                 { x: -4, y: 15, z: 13, lx: 22, ly: 5, lz: 8, color: accent },
-                // Duck head front + orange bill!
-                { x: 18, y: 0, z: 17, lx: 14, ly: 16, lz: 12, color },
+                { x: 18, y: 0, z: 17, lx: 14, ly: 16, lz: 11, color },
                 { x: 28, y: 0, z: 14, lx: 11, ly: 14, lz: 6, color: '#f97316' },
-                // Duck eyes
                 { x: 21, y: -8.5, z: 20, lx: 4, ly: 2, lz: 4, color: '#111827' },
                 { x: 21, y: 8.5, z: 20, lx: 4, ly: 2, lz: 4, color: '#111827' },
-                // Tail feather
-                { x: -24, y: 0, z: 18, lx: 8, ly: 12, lz: 8, color: accent },
-                // Cockpit seat
-                { x: -4, y: 0, z: 18, lx: 16, ly: 18, lz: 3, color: dark }
+                { x: -24, y: 0, z: 17, lx: 8, ly: 12, lz: 8, color: accent },
+                { x: -4, y: 0, z: 17, lx: 16, ly: 18, lz: 3, color: dark }
             ]
         };
     }
 
-    // Default `c1` — Fórmula Habbten (exact yellow/silver/colored Habbo F1 from Varie/Image 42.png!)
+    // `c1` Fórmula Habbten (elongated sleek F1 nose so rotation on curves is super clear!)
     return {
-        seatX: -2,
-        seatZ: 14,
+        seatX: -3,
+        seatZ: 13,
         parts: [
-            // 4 wide exposed F1 racing slicks with whitewall/silver rims
-            ...makeWheel(19, -18, 13, 8), ...makeWheel(19, 18, 13, 8),
-            ...makeWheel(-19, -19, 15, 9), ...makeWheel(-19, 19, 15, 9),
-            // Wide front spoiler wing
-            { x: 29, y: 0, z: 6, lx: 8, ly: 34, lz: 4, color: accent },
-            // Tapered F1 nose cone + racing #1 white pad
-            { x: 18, y: 0, z: 9, lx: 20, ly: 14, lz: 9, color },
-            { x: 20, y: 0, z: 14, lx: 10, ly: 10, lz: 1.5, color: '#ffffff', decal: 'num1' },
-            // Sculpted sidepods
-            { x: -3, y: -12, z: 9, lx: 26, ly: 9, lz: 10, color },
-            { x: -3, y: 12, z: 9, lx: 26, ly: 9, lz: 10, color },
-            // Central chassis & engine cover
-            { x: -6, y: 0, z: 10, lx: 34, ly: 16, lz: 12, color },
-            // Deep cockpit well
-            { x: -2, y: 0, z: 16, lx: 15, ly: 13, lz: 3, color: dark },
-            // Tall rear spoiler struts + wide rear wing!
-            { x: -24, y: -6, z: 17, lx: 4, ly: 3, lz: 10, color: dark },
-            { x: -24, y: 6, z: 17, lx: 4, ly: 3, lz: 10, color: dark },
-            { x: -25, y: 0, z: 23, lx: 9, ly: 32, lz: 4, color: accent }
+            ...makeWheel(21, -17, 12, 7), ...makeWheel(21, 17, 12, 7),
+            ...makeWheel(-20, -18, 14, 8), ...makeWheel(-20, 18, 14, 8),
+            { x: 31, y: 0, z: 6, lx: 8, ly: 32, lz: 4, color: accent },
+            { x: 19, y: 0, z: 9, lx: 22, ly: 13, lz: 8, color },
+            { x: 21, y: 0, z: 13.5, lx: 10, ly: 9, lz: 1.5, color: '#ffffff', decal: 'num1' },
+            { x: -3, y: -11, z: 9, lx: 26, ly: 8, lz: 9, color },
+            { x: -3, y: 11, z: 9, lx: 26, ly: 8, lz: 9, color },
+            { x: -6, y: 0, z: 10, lx: 34, ly: 15, lz: 11, color },
+            { x: -3, y: 0, z: 15, lx: 15, ly: 12, lz: 3, color: dark },
+            { x: -25, y: -6, z: 16, lx: 4, ly: 3, lz: 9, color: dark },
+            { x: -25, y: 6, z: 16, lx: 4, ly: 3, lz: 9, color: dark },
+            { x: -26, y: 0, z: 22, lx: 9, ly: 30, lz: 4, color: accent }
         ]
     };
 }
 
-function drawIsoBox(
-    ctx: CanvasRenderingContext2D,
-    sx: number,
-    sy: number,
-    cosA: number,
-    sinA: number,
-    p: IsoBoxPart
-)
+function drawIsoBox(ctx: CanvasRenderingContext2D, sx: number, sy: number, cosA: number, sinA: number, p: IsoBoxPart, scale = 1)
 {
-    const hx = p.lx * 0.5;
-    const hy = p.ly * 0.5;
-    const hz = p.lz * 0.5;
+    const hx = p.lx * 0.5 * scale;
+    const hy = p.ly * 0.5 * scale;
+    const hz = p.lz * 0.5 * scale;
+    const px0 = p.x * scale;
+    const py0 = p.y * scale;
+    const pz0 = p.z * scale;
 
-    // 8 local corners -> rotated around Z -> isometric 2:1 screen coordinates
     const proj = (dx: number, dy: number, dz: number) =>
     {
-        const lx = p.x + dx;
-        const ly = p.y + dy;
-        const lz = p.z + dz;
+        const lx = px0 + dx;
+        const ly = py0 + dy;
+        const lz = pz0 + dz;
         const rx = lx * cosA - ly * sinA;
         const ry = lx * sinA + ly * cosA;
         return {
@@ -714,7 +768,7 @@ function drawIsoBox(
 
     const topC = p.topColor || shadeHex(p.color, 1.15);
     const sideA = p.sideColorA || shadeHex(p.color, 0.92);
-    const sideB = p.sideColorB || shadeHex(p.color, 0.66);
+    const sideB = p.sideColorB || shadeHex(p.color, 0.65);
     const stroke = p.outline || '#0f1116';
 
     const drawQuad = (pts: Array<{ x: number; y: number }>, fill: string) =>
@@ -728,7 +782,7 @@ function drawIsoBox(
         ctx.fillStyle = fill;
         ctx.fill();
         ctx.strokeStyle = stroke;
-        ctx.lineWidth = 1.35;
+        ctx.lineWidth = 1.25;
         ctx.lineJoin = 'round';
         ctx.stroke();
     };
@@ -736,44 +790,26 @@ function drawIsoBox(
     ctx.save();
     if(p.alpha !== undefined) ctx.globalAlpha = p.alpha;
 
-    // Camera looks from (+1, +1, +1) direction in world space, so a face normal (nx, ny) is visible when nx + ny > 0!
-    // Face +X normal in world: (cosA, sinA), dot with (1,1) = cosA + sinA
     const visPosX = (cosA + sinA) >= 0;
-    // Face +Y normal in world: (-sinA, cosA), dot with (1,1) = cosA - sinA
     const visPosY = (cosA - sinA) >= 0;
 
-    if(visPosX)
-    {
-        drawQuad([ proj(hx, -hy, -hz), proj(hx, hy, -hz), proj(hx, hy, hz), proj(hx, -hy, hz) ], sideA);
-    }
-    else
-    {
-        drawQuad([ proj(-hx, -hy, -hz), proj(-hx, hy, -hz), proj(-hx, hy, hz), proj(-hx, -hy, hz) ], sideB);
-    }
+    if(visPosX) drawQuad([ proj(hx, -hy, -hz), proj(hx, hy, -hz), proj(hx, hy, hz), proj(hx, -hy, hz) ], sideA);
+    else drawQuad([ proj(-hx, -hy, -hz), proj(-hx, hy, -hz), proj(-hx, hy, hz), proj(-hx, -hy, hz) ], sideB);
 
-    if(visPosY)
-    {
-        drawQuad([ proj(-hx, hy, -hz), proj(hx, hy, -hz), proj(hx, hy, hz), proj(-hx, hy, hz) ], sideB);
-    }
-    else
-    {
-        drawQuad([ proj(-hx, -hy, -hz), proj(hx, -hy, -hz), proj(hx, -hy, hz), proj(-hx, -hy, hz) ], sideA);
-    }
+    if(visPosY) drawQuad([ proj(-hx, hy, -hz), proj(hx, hy, -hz), proj(hx, hy, hz), proj(-hx, hy, hz) ], sideB);
+    else drawQuad([ proj(-hx, -hy, -hz), proj(hx, -hy, -hz), proj(hx, -hy, hz), proj(-hx, -hy, hz) ], sideA);
 
-    // Top face (+Z) is always visible
-    const topPts = [ proj(-hx, -hy, hz), proj(hx, -hy, hz), proj(hx, hy, hz), proj(-hx, hy, hz) ];
-    drawQuad(topPts, topC);
+    drawQuad([ proj(-hx, -hy, hz), proj(hx, -hy, hz), proj(hx, hy, hz), proj(-hx, hy, hz) ], topC);
 
     if(p.decal === 'num1')
     {
-        const center = proj(0, 0, hz + 0.5);
+        const c = proj(0, 0, hz + 0.5);
         ctx.fillStyle = '#111827';
-        ctx.font = 'bold 8px Ubuntu, sans-serif';
+        ctx.font = `bold ${ Math.round(8 * scale) }px Ubuntu, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('1', center.x, center.y);
+        ctx.fillText('1', c.x, c.y);
     }
-
     ctx.restore();
 }
 
@@ -784,47 +820,52 @@ function drawIsoHabboCar(
     worldAngle: number,
     carId: string,
     color: string,
-    avatarHeads: AvatarHeadSet | undefined,
-    isBoost: boolean,
-    isSpinning: boolean,
-    name: string,
-    isHuman: boolean,
-    hornTimer: number
+    flag: FlagId,
+    avatarBundle: AvatarSpriteBundle | undefined,
+    opts: {
+        scale?: number;
+        isBoost?: boolean;
+        isSpinning?: boolean;
+        rankBadge?: number;
+        isHuman?: boolean;
+        hornTimer?: number;
+        showDriver?: boolean;
+        wavePhase?: number;
+    } = {}
 )
 {
+    const scale = opts.scale ?? 0.92;
     const cosA = Math.cos(worldAngle);
     const sinA = Math.sin(worldAngle);
-
-    // Map world heading angle to exact Habbo 8-way direction (0..7)
     const habboDir = ((Math.round((worldAngle * 4) / Math.PI) + 2) % 8 + 8) % 8;
 
-    // 1. Soft oval isometric ground shadow beneath the vehicle
+    // Ground drop shadow
     ctx.save();
-    ctx.translate(sx, sy + 2);
+    ctx.translate(sx, sy + 2 * scale);
     ctx.scale(1, 0.52);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.beginPath();
-    ctx.arc(0, 4, 34, 0, Math.PI * 2);
+    ctx.arc(0, 3 * scale, 33 * scale, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // 2. Turbo exhaust flames behind rear bumper
-    if(isBoost)
+    // Turbo flames behind rear bumper
+    if(opts.isBoost)
     {
-        const bx = sx + ((-30 * cosA) - (-30 * sinA)) * 0.72;
-        const by = sy + ((-30 * cosA) + (-30 * sinA)) * 0.36 - 9;
-        const fx = sx + ((-52 * cosA) - (-52 * sinA)) * 0.72;
-        const fy = sy + ((-52 * cosA) + (-52 * sinA)) * 0.36 - 9;
+        const bx = sx + ((-30 * scale * cosA) - (-30 * scale * sinA)) * 0.72;
+        const by = sy + ((-30 * scale * cosA) + (-30 * scale * sinA)) * 0.36 - 9 * scale;
+        const fx = sx + ((-54 * scale * cosA) - (-54 * scale * sinA)) * 0.72;
+        const fy = sy + ((-54 * scale * cosA) + (-54 * scale * sinA)) * 0.36 - 9 * scale;
         ctx.save();
         ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 9;
+        ctx.lineWidth = 8 * scale;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(bx, by);
         ctx.lineTo(fx + (Math.random() - 0.5) * 6, fy + (Math.random() - 0.5) * 4);
         ctx.stroke();
         ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 4.5;
+        ctx.lineWidth = 4 * scale;
         ctx.beginPath();
         ctx.moveTo(bx, by);
         ctx.lineTo((bx + fx) * 0.5, (by + fy) * 0.5);
@@ -832,117 +873,168 @@ function drawIsoHabboCar(
         ctx.restore();
     }
 
-    // 3. Build 3D Habbo vehicle parts + Real Habbo Avatar seated in cockpit, depth-sorted!
     const { parts, seatX, seatZ } = getCarBoxParts(carId, color);
-
     type DrawItem = { depth: number; run: () => void };
     const queue: DrawItem[] = parts.map(p =>
     {
-        const rx = p.x * cosA - p.y * sinA;
-        const ry = p.x * sinA + p.y * cosA;
+        const rx = p.x * scale * cosA - p.y * scale * sinA;
+        const ry = p.x * scale * sinA + p.y * scale * cosA;
         return {
-            depth: rx + ry + p.z * 0.45,
-            run: () => drawIsoBox(ctx, sx, sy, cosA, sinA, p)
+            depth: rx + ry + p.z * scale * 0.45,
+            run: () => drawIsoBox(ctx, sx, sy, cosA, sinA, p, scale)
         };
     });
 
-    // Real Habbo Avatar sitting inside the cockpit!
-    const seatRx = seatX * cosA;
-    const seatRy = seatX * sinA;
-    const seatScreenX = sx + (seatRx - seatRy) * 0.72;
-    const seatScreenY = sy + (seatRx + seatRy) * 0.36 - seatZ;
-    let headTopY = seatScreenY - 34;
-
-    queue.push({
-        depth: seatRx + seatRy + seatZ * 0.45 + 6,
-        run: () =>
-        {
-            // Driver shoulders / racing suit collar seated inside cockpit
-            ctx.save();
-            ctx.fillStyle = isHuman ? '#ffffff' : shadeHex(color, 1.3);
-            ctx.strokeStyle = '#0f1116';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.roundRect(seatScreenX - 8, seatScreenY - 7, 16, 10, 4);
-            ctx.fill();
-            ctx.stroke();
-
-            // Trimmed real Habbo Avatar Head sprite seated right on the shoulders!
-            const headSpr = avatarHeads?.dirs[habboDir] || avatarHeads?.dirs[2] || avatarHeads?.dirs.find(Boolean) || null;
-            const sw = headSpr ? (headSpr instanceof HTMLCanvasElement ? headSpr.width : headSpr.naturalWidth) : 0;
-            const sh = headSpr ? (headSpr instanceof HTMLCanvasElement ? headSpr.height : headSpr.naturalHeight) : 0;
-            if(headSpr && sw > 0 && sh > 0)
+    // Optional rear waving flag (like Image 6 & 8!)
+    if(flag !== 'none')
+    {
+        const fxL = -26 * scale;
+        const fyL = -8 * scale;
+        const frx = fxL * cosA - fyL * sinA;
+        const fry = fxL * sinA + fyL * cosA;
+        const poleX = sx + (frx - fry) * 0.72;
+        const poleY = sy + (frx + fry) * 0.36 - 16 * scale;
+        queue.push({
+            depth: frx + fry + 16 * scale * 0.45 + 2,
+            run: () =>
             {
-                ctx.imageSmoothingEnabled = false;
-                const scale = 0.85;
-                const drawW = Math.round(sw * scale);
-                const drawH = Math.round(sh * scale);
-                const drawY = Math.round(seatScreenY - drawH - 3);
-                headTopY = drawY;
-                ctx.drawImage(headSpr, Math.round(seatScreenX - drawW * 0.5), drawY, drawW, drawH);
-            }
-            else
-            {
-                // Clean Habbo-style fallback racing helmet only while avatar asset loads
-                ctx.fillStyle = '#ffffff';
+                const wv = Math.sin((opts.wavePhase || 0) * 6) * 2.5;
+                ctx.save();
+                ctx.strokeStyle = '#d1d5db';
+                ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.arc(seatScreenX, seatScreenY - 14, 9, 0, Math.PI * 2);
+                ctx.moveTo(poleX, poleY);
+                ctx.lineTo(poleX - 3, poleY - 22 * scale);
+                ctx.stroke();
+
+                const fx = poleX - 3;
+                const fy = poleY - 22 * scale;
+                const fw = 18 * scale;
+                const fh = 12 * scale;
+                if(flag === 'checkered')
+                {
+                    for(let r = 0; r < 2; r++)
+                    {
+                        for(let c = 0; c < 3; c++)
+                        {
+                            ctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#111827';
+                            ctx.fillRect(fx - fw + c * (fw / 3), fy + r * (fh / 2) + (c === 0 ? wv : wv * 0.4), fw / 3 + 0.5, fh / 2 + 0.5);
+                        }
+                    }
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(fx - fw, fy, fw, fh);
+                }
+                else
+                {
+                    ctx.fillStyle = flag === 'red' ? '#dc2626' : (flag === 'gold' ? '#f59e0b' : '#facc15');
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    ctx.moveTo(fx, fy);
+                    ctx.lineTo(fx - fw, fy + 2 + wv);
+                    ctx.lineTo(fx - fw + 2, fy + fh + wv);
+                    ctx.lineTo(fx, fy + fh);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        });
+    }
+
+    const seatRx = seatX * scale * cosA;
+    const seatRy = seatX * scale * sinA;
+    const seatScreenX = sx + (seatRx - seatRy) * 0.72;
+    const seatScreenY = sy + (seatRx + seatRy) * 0.36 - seatZ * scale;
+    let headTopY = seatScreenY - 26 * scale;
+
+    if(opts.showDriver !== false)
+    {
+        queue.push({
+            depth: seatRx + seatRy + seatZ * scale * 0.45 + 6,
+            run: () =>
+            {
+                ctx.save();
+                ctx.fillStyle = opts.isHuman ? '#ffffff' : shadeHex(color, 1.3);
+                ctx.strokeStyle = '#0f1116';
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                ctx.roundRect(seatScreenX - 7 * scale, seatScreenY - 6 * scale, 14 * scale, 9 * scale, 3);
                 ctx.fill();
                 ctx.stroke();
-                ctx.fillStyle = '#111827';
-                ctx.fillRect(seatScreenX - 4, seatScreenY - 17, 8, 5);
-                headTopY = seatScreenY - 24;
+
+                const headSpr = avatarBundle?.heads[habboDir] || avatarBundle?.heads[2] || avatarBundle?.heads.find(Boolean) || null;
+                if(headSpr && headSpr.width > 0 && headSpr.height > 0)
+                {
+                    ctx.imageSmoothingEnabled = false;
+                    const hs = 0.76 * scale;
+                    const drawW = Math.round(headSpr.width * hs);
+                    const drawH = Math.round(headSpr.height * hs);
+                    const drawY = Math.round(seatScreenY - drawH - 2);
+                    headTopY = drawY;
+                    ctx.drawImage(headSpr, Math.round(seatScreenX - drawW * 0.5), drawY, drawW, drawH);
+                }
+                else
+                {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(seatScreenX, seatScreenY - 12 * scale, 8 * scale, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    headTopY = seatScreenY - 21 * scale;
+                }
+                ctx.restore();
             }
-            ctx.restore();
-        }
-    });
+        });
+    }
 
     queue.sort((a, b) => a.depth - b.depth);
     for(const item of queue) item.run();
 
-    // 4. Spinning-top ("trompo") motion rings when spinning out
-    if(isSpinning)
+    // Spinning-top ("trompo") motion rings
+    if(opts.isSpinning)
     {
         ctx.save();
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
-        ctx.lineWidth = 2.2;
-        ctx.setLineDash([ 7, 5 ]);
+        ctx.lineWidth = 2;
+        ctx.setLineDash([ 6, 4 ]);
         ctx.beginPath();
-        ctx.ellipse(sx, sy + 2, 42, 22, 0, 0, Math.PI * 2);
+        ctx.ellipse(sx, sy + 2, 38 * scale, 20 * scale, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
     }
 
-    // 5. Driver nameplate cleanly above the avatar's head (never covering the face!)
-    ctx.save();
-    ctx.font = isHuman ? 'bold 12px Ubuntu, sans-serif' : '11px Ubuntu, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.74)';
-    const labelW = ctx.measureText(name).width + 10;
-    const labelTop = headTopY - 20;
-    ctx.beginPath();
-    ctx.roundRect(seatScreenX - labelW * 0.5, labelTop, labelW, 16, 3);
-    ctx.fill();
-    ctx.fillStyle = isHuman ? '#fde047' : '#ffffff';
-    ctx.fillText(name, seatScreenX, labelTop + 12);
-    ctx.restore();
+    // Small crisp Habbo Speedway position digit (1..5) above car (Images 4 & 5!)
+    if(opts.rankBadge !== undefined)
+    {
+        ctx.save();
+        ctx.font = opts.isHuman ? '900 13px Ubuntu, sans-serif' : '800 12px Ubuntu, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#000000';
+        ctx.strokeText(String(opts.rankBadge), seatScreenX, headTopY - 4);
+        ctx.fillStyle = opts.isHuman ? '#fde047' : '#fb923c';
+        ctx.fillText(String(opts.rankBadge), seatScreenX, headTopY - 4);
+        ctx.restore();
+    }
 
-    // 6. Horn speech bubble cleanly above the nameplate
-    if(hornTimer > 0)
+    if((opts.hornTimer || 0) > 0)
     {
         ctx.save();
         ctx.font = 'bold 11px Ubuntu, sans-serif';
         ctx.fillStyle = '#ffffff';
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 2;
-        const beepTop = labelTop - 22;
+        const topY = headTopY - 38;
         ctx.beginPath();
-        ctx.roundRect(seatScreenX - 24, beepTop, 48, 18, 5);
+        ctx.roundRect(seatScreenX - 24, topY, 48, 17, 5);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#dc2626';
         ctx.textAlign = 'center';
-        ctx.fillText('¡BEEP!', seatScreenX, beepTop + 13);
+        ctx.fillText('¡BEEP!', seatScreenX, topY + 12);
         ctx.restore();
     }
 }
@@ -950,53 +1042,117 @@ function drawIsoHabboCar(
 export const SpeedwayGameView: FC<{}> = () =>
 {
     const { setIsSpeedwayPlaying = null } = useGameCenter();
+    const myUserId = useMemo(() => GetSessionDataManager()?.userId || 0, []);
     const myUsername = useMemo(() => GetSessionDataManager()?.userName || 'Piloto', []);
     const myFigure = useMemo(() => GetSessionDataManager()?.figure || '', []);
 
-    const [ stage, setStage ] = useState<Stage>('garage');
+    const [ screen, setScreen ] = useState<Screen>('loading');
+    const [ menuSub, setMenuSub ] = useState<'main' | 'play'>('main');
+    const [ showControls, setShowControls ] = useState<boolean>(false);
+    const [ muted, setMuted ] = useState<boolean>(false);
+
+    // Persistent Garage Slots & Power-up Stash
+    const [ garageSlots, setGarageSlots ] = useState<GarageSlotConfig[]>(() =>
+    {
+        try
+        {
+            const raw = localStorage.getItem(`habbten_speedway_garage_${ myUserId }`);
+            if(raw)
+            {
+                const parsed = JSON.parse(raw);
+                if(Array.isArray(parsed) && parsed.length === 3) return parsed;
+            }
+        }
+        catch {}
+        return DEFAULT_GARAGE_SLOTS;
+    });
+    const [ activeSlotIdx, setActiveSlotIdx ] = useState<number>(0);
+    const [ garageTab, setGarageTab ] = useState<GarageTab>('vehicle');
+
+    const [ stash, setStash ] = useState<Record<PowerupType, number>>(() =>
+    {
+        try
+        {
+            const raw = localStorage.getItem(`habbten_speedway_stash_${ myUserId }`);
+            if(raw)
+            {
+                const p = JSON.parse(raw);
+                return {
+                    boost: Math.max(0, Number(p.boost ?? 2)),
+                    glue: Math.max(0, Number(p.glue ?? 2)),
+                    missile: Math.max(0, Number(p.missile ?? 2))
+                };
+            }
+        }
+        catch {}
+        return { boost: 2, glue: 2, missile: 2 };
+    });
+
+    // Daily Draw Roulette state (Image 2)
+    const [ dailyLitIdx, setDailyLitIdx ] = useState<number>(0);
+    const [ dailyPhase, setDailyPhase ] = useState<'spinning' | 'stopping' | 'done'>('spinning');
+    const [ dailyResultText, setDailyResultText ] = useState<string>('');
+
+    // Matchmaking / Finding Players state (Image 7)
+    const [ practiceMode, setPracticeMode ] = useState<boolean>(false);
     const [ selectedTrackId, setSelectedTrackId ] = useState<string>('classic');
-    const [ selectedCarId, setSelectedCarId ] = useState<string>('c1');
-    const [ selectedPaint, setSelectedPaint ] = useState<string>('#dc2626');
-    const [ lbTab, setLbTab ] = useState<'week' | 'all' | 'friends'>('week');
-    const [ lbEntries, setLbEntries ] = useState<Array<{ username: string; score: number }>>([]);
-    const [ countdown, setCountdown ] = useState<number>(0);
-    const [ gasPressedUi, setGasPressedUi ] = useState<boolean>(false);
-    const [ hud, setHud ] = useState<{
+    const [ foundCount, setFoundCount ] = useState<number>(1);
+    const [ matchCountdown, setMatchCountdown ] = useState<number>(5);
+
+    // Pre-race Customisation state (Image 8)
+    const [ equippedPowers, setEquippedPowers ] = useState<Array<PowerupType | null>>([ null, null, null ]);
+    const [ preraceCountdown, setPreraceCountdown ] = useState<number>(7);
+
+    // Live Race & Podium Overlay state (Images 3, 4, 5)
+    const [ startBanner, setStartBanner ] = useState<'3' | '2' | '1' | 'go' | 'space' | 'fading' | 'hidden'>('3');
+    const [ raceHud, setRaceHud ] = useState<{
         lap: number;
         pos: number;
         speedPct: number;
-        powerups: PowerupType[];
-        raceTimeMs: number;
-        warning: boolean;
-        spinning: boolean;
-    }>({ lap: 1, pos: 1, speedPct: 0, powerups: [], raceTimeMs: 0, warning: false, spinning: false });
-    const [ standings, setStandings ] = useState<Array<{ name: string; isHuman: boolean; pos: number; timeMs: number; bestLapMs: number; color: string }>>([]);
-    const [ finishData, setFinishData ] = useState<{ score: number; reward_credits: number; reward_duckets: number } | null>(null);
-    const [ rematchCountdown, setRematchCountdown ] = useState<number>(15);
-    const [ rematchBusy, setRematchBusy ] = useState<boolean>(false);
-    const [ rematchError, setRematchError ] = useState<string>('');
+        powerups: Array<PowerupType | null>;
+        standings: Array<{ id: string; name: string; isHuman: boolean; progress: number; headUrl: string }>;
+    }>({ lap: 1, pos: 1, speedPct: 0, powerups: [ null, null, null ], standings: [] });
+    const [ raceFinished, setRaceFinished ] = useState<boolean>(false);
+    const [ finalStandings, setFinalStandings ] = useState<Array<{ id: string; name: string; isHuman: boolean; pos: number; fullUrl: string }>>([]);
+    const [ finishReward, setFinishReward ] = useState<{ score: number; credits: number; duckets: number } | null>(null);
+    const [ avatarTick, setAvatarTick ] = useState<number>(0);
 
-    const canvasRef = useRef<HTMLCanvasElement | null>(null);
-    const keysRef = useRef<{ gas: boolean; useSlot: number; horn: boolean }>({ gas: false, useSlot: -1, horn: false });
-    const autoRematchFiredRef = useRef<boolean>(false);
-    const raceRef = useRef<{
-        racers: Racer[];
-        hazards: Hazard[];
-        pickups: TrackPickup[];
-        smoke: SmokePuff[];
-        nextHazardId: number;
-        startTimeMs: number;
-        countdownLeft: number;
-        finished: boolean;
-        powerupsUsed: number;
-        camIx: number;
-        camIy: number;
-        camInit: boolean;
-    } | null>(null);
-
+    const activeSlot = garageSlots[activeSlotIdx] || garageSlots[0];
     const selectedTrack = useMemo(() => TRACKS.find(t => t.id === selectedTrackId) || TRACKS[0], [ selectedTrackId ]);
-    const selectedCar = useMemo(() => CARS.find(c => c.id === selectedCarId) || CARS[0], [ selectedCarId ]);
 
+    // Refs for canvases & race loop
+    const menuBgCanvasRef = useRef<HTMLCanvasElement | null>(null);
+    const garagePreviewRef = useRef<HTMLCanvasElement | null>(null);
+    const trackPreviewRef = useRef<HTMLCanvasElement | null>(null);
+    const raceCanvasRef = useRef<HTMLCanvasElement | null>(null);
+    const keysRef = useRef<{ gas: boolean; useSlot: number; horn: boolean; pressedSpaceOnce: boolean }>({
+        gas: false, useSlot: -1, horn: false, pressedSpaceOnce: false
+    });
+    const mutedRef = useRef<boolean>(false);
+    mutedRef.current = muted;
+
+    // Preloaded real Habbo Avatar bundles (player + 4 rivals)
+    const avatarBundlesRef = useRef<Map<string, AvatarSpriteBundle>>(new Map());
+    useEffect(() =>
+    {
+        const map = avatarBundlesRef.current;
+        const bump = () => setAvatarTick(t => t + 1);
+        map.set('me', loadHabboAvatarBundle(myFigure, bump));
+        AI_PILOTS.forEach((ai, idx) => map.set(`ai-${ idx }`, loadHabboAvatarBundle(ai.figure, bump)));
+    }, [ myFigure ]);
+
+    // Save garage & stash changes
+    useEffect(() =>
+    {
+        try { localStorage.setItem(`habbten_speedway_garage_${ myUserId }`, JSON.stringify(garageSlots)); } catch {}
+    }, [ garageSlots, myUserId ]);
+
+    useEffect(() =>
+    {
+        try { localStorage.setItem(`habbten_speedway_stash_${ myUserId }`, JSON.stringify(stash)); } catch {}
+    }, [ stash, myUserId ]);
+
+    // Minigame active state event (blocks room chat & notifications)
     useEffect(() =>
     {
         window.dispatchEvent(new CustomEvent('habbten-minigame-state', { detail: { active: true } }));
@@ -1006,182 +1162,473 @@ export const SpeedwayGameView: FC<{}> = () =>
         };
     }, []);
 
+    // Initial Loading -> Daily Draw (once per day) or Main Menu (Images 9 -> 2 -> 1)
     useEffect(() =>
     {
-        let alive = true;
-        fetch(`/api/games/speedway/leaderboard?period=${ lbTab }`, { credentials: 'include' })
-            .then(r => r.json())
-            .then(d => { if (alive && d?.success) setLbEntries(d.entries || []); })
-            .catch(() => {});
-        return () => { alive = false; };
-    }, [ lbTab, stage ]);
+        const timer = window.setTimeout(() =>
+        {
+            let claimedToday = false;
+            try
+            {
+                claimedToday = localStorage.getItem(`habbten_speedway_daily_${ myUserId }`) === getTodayKey();
+            }
+            catch {}
+            setScreen(claimedToday ? 'menu' : 'daily_draw');
+        }, 950);
+        return () => window.clearTimeout(timer);
+    }, [ myUserId ]);
 
-    const handleLeave = useCallback(() =>
+    const handleQuitGame = useCallback(() =>
     {
-        if (setIsSpeedwayPlaying) setIsSpeedwayPlaying(false);
+        if(setIsSpeedwayPlaying) setIsSpeedwayPlaying(false);
     }, [ setIsSpeedwayPlaying ]);
 
-    const startRace = useCallback(async () =>
+    const updateActiveSlot = useCallback((patch: Partial<GarageSlotConfig>) =>
     {
-        setRematchBusy(true);
-        setRematchError('');
-        try
-        {
-            const res = await fetch('/api/games/speedway/start', { method: 'POST', credentials: 'include' });
-            const json = await res.json();
-            if (!json?.success)
-            {
-                setRematchError(json?.error || 'No se pudo iniciar la carrera.');
-                setRematchBusy(false);
-                return;
-            }
+        setGarageSlots(prev => prev.map((s, idx) => idx === activeSlotIdx ? { ...s, ...patch } : s));
+    }, [ activeSlotIdx ]);
 
-            const aiNames = [ 'TurboPixel', 'RayoVeloz', 'NitroMax' ];
-            const aiColors = [ '#2563eb', '#16a34a', '#9333ea' ];
-            const racers: Racer[] = [
-                {
-                    id: 'me',
-                    name: myUsername,
-                    figure: myFigure,
-                    isHuman: true,
-                    color: selectedPaint,
-                    carId: selectedCar.id,
-                    slot: 1,
-                    s: 20,
-                    speed: 0,
-                    lap: 1,
-                    lapStartMs: 0,
-                    bestLapMs: 0,
-                    finished: false,
-                    finishMs: 0,
-                    spinTimer: 0,
-                    spinAngle: 0,
-                    spinGrace: 0,
-                    overSpeedTime: 0,
-                    boostTimer: 0,
-                    slowTimer: 0,
-                    hornTimer: 0,
-                    powerups: [ 'boost' ],
-                    aiSkill: 1
-                },
-                ...aiNames.map((n, idx) => ({
-                    id: `ai-${ idx }`,
-                    name: n,
-                    figure: AI_FIGURES[idx % AI_FIGURES.length],
-                    isHuman: false,
-                    color: aiColors[idx],
-                    carId: CARS[(idx + 1) % CARS.length].id,
-                    slot: idx === 0 ? 0 : (idx === 1 ? 2 : 3),
-                    s: 20,
-                    speed: 0,
-                    lap: 1,
-                    lapStartMs: 0,
-                    bestLapMs: 0,
-                    finished: false,
-                    finishMs: 0,
-                    spinTimer: 0,
-                    spinAngle: 0,
-                    spinGrace: 0,
-                    overSpeedTime: 0,
-                    boostTimer: 0,
-                    slowTimer: 0,
-                    hornTimer: 0,
-                    powerups: [] as PowerupType[],
-                    aiSkill: 0.90 + idx * 0.045
-                }))
-            ];
-
-            const puTypes: PowerupType[] = [ 'boost', 'glue', 'mine', 'missile' ];
-            const pickups: TrackPickup[] = [];
-            for (let i = 0; i < 10; i++)
-            {
-                pickups.push({
-                    s: 520 + i * 560,
-                    slot: i % 4,
-                    type: puTypes[i % puTypes.length],
-                    cooldown: 0
-                });
-            }
-
-            raceRef.current = {
-                racers,
-                hazards: [],
-                pickups,
-                smoke: [],
-                nextHazardId: 1,
-                startTimeMs: 0,
-                countdownLeft: 3.1,
-                finished: false,
-                powerupsUsed: 0,
-                camIx: 0,
-                camIy: 0,
-                camInit: false
-            };
-            setFinishData(null);
-            setCountdown(3);
-            setGasPressedUi(false);
-            autoRematchFiredRef.current = false;
-            setStage('racing');
-        }
-        catch
-        {
-            setRematchError('Error de conexión con Habbten Speedway.');
-        }
-        finally
-        {
-            setRematchBusy(false);
-        }
-    }, [ myUsername, myFigure, selectedPaint, selectedCar.id ]);
-
-    // Auto-rematch at 0 on Results screen
+    // ==================== DAILY DRAW ROULETTE LOGIC (IMAGE 2) ====================
+    const dailySpinRef = useRef<number>(0);
     useEffect(() =>
     {
-        if (stage !== 'results') return;
-        if (rematchCountdown <= 0)
+        if(screen !== 'daily_draw' || dailyPhase !== 'spinning') return;
+        const iv = window.setInterval(() =>
         {
-            if (!autoRematchFiredRef.current && !rematchBusy)
-            {
-                autoRematchFiredRef.current = true;
-                startRace();
-            }
+            dailySpinRef.current = (dailySpinRef.current + 1) % 4;
+            setDailyLitIdx(dailySpinRef.current);
+            playSfx('tick', mutedRef.current);
+        }, 110);
+        return () => window.clearInterval(iv);
+    }, [ screen, dailyPhase ]);
+
+    const triggerDailyStop = useCallback(() =>
+    {
+        if(screen !== 'daily_draw') return;
+        if(dailyPhase === 'done')
+        {
+            setScreen('menu');
             return;
         }
-        const t = setTimeout(() => setRematchCountdown(c => Math.max(0, c - 1)), 1000);
-        return () => clearTimeout(t);
-    }, [ stage, rematchCountdown, rematchBusy, startRace ]);
+        if(dailyPhase !== 'spinning') return;
 
-    // True Habbo Speedway keyboard controls: ONLY Space/Up/W accelerate, 1/2/3 power-ups, H horn!
+        setDailyPhase('stopping');
+        const target = Math.floor(Math.random() * 4); // 0=duck(nothing), 1=boost, 2=glue, 3=missile
+        let step = 0;
+        const totalSteps = 10 + ((target - dailySpinRef.current + 4) % 4);
+
+        const advance = () =>
+        {
+            dailySpinRef.current = (dailySpinRef.current + 1) % 4;
+            setDailyLitIdx(dailySpinRef.current);
+            playSfx('tick', mutedRef.current);
+            step++;
+            if(step < totalSteps)
+            {
+                window.setTimeout(advance, 95 + step * 22);
+            }
+            else
+            {
+                try { localStorage.setItem(`habbten_speedway_daily_${ myUserId }`, getTodayKey()); } catch {}
+                setDailyPhase('done');
+                const prizeIdx = dailySpinRef.current;
+                if(prizeIdx === 0)
+                {
+                    setDailyResultText('¡Salió el pato! Hoy no hubo premio, vuelve mañana.');
+                }
+                else
+                {
+                    const key: PowerupType = prizeIdx === 1 ? 'boost' : (prizeIdx === 2 ? 'glue' : 'missile');
+                    setStash(prev => ({ ...prev, [key]: prev[key] + 1 }));
+                    setDailyResultText(`¡Ganaste +1 ${ PU_META[key].label } para tu reserva!`);
+                    playSfx('win', mutedRef.current);
+                }
+                window.setTimeout(() => setScreen('menu'), 1750);
+            }
+        };
+        advance();
+    }, [ screen, dailyPhase, myUserId ]);
+
     useEffect(() =>
     {
-        if (stage !== 'racing') return;
+        if(screen !== 'daily_draw') return;
+        const onKey = (e: KeyboardEvent) =>
+        {
+            if(e.code === 'Space' || e.code === 'Enter')
+            {
+                e.preventDefault();
+                triggerDailyStop();
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [ screen, triggerDailyStop ]);
+
+    // ==================== MAIN MENU PIT-LANE ISOMETRIC SCENE (IMAGE 1) ====================
+    useEffect(() =>
+    {
+        if(screen !== 'menu') return;
+        const canvas = menuBgCanvasRef.current;
+        if(!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if(!ctx) return;
+
+        const loadIm = (src: string) => { const im = new Image(); im.src = src; return im; };
+        const grassIm = loadIm(groundGrassImg);
+        const gar1 = loadIm(propGarage1Img);
+        const gar2 = loadIm(propGarage2Img);
+        const gar3 = loadIm(propGarage3Img);
+        const barrel = loadIm(propBarrelImg);
+        const tree = loadIm(propTree1Img);
+
+        const renderMenuBg = () =>
+        {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = canvas.clientWidth || window.innerWidth;
+            const h = canvas.clientHeight || window.innerHeight;
+            canvas.width = Math.round(w * dpr);
+            canvas.height = Math.round(h * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            ctx.fillStyle = '#5c6e29';
+            ctx.fillRect(0, 0, w, h);
+            if(grassIm.complete && grassIm.naturalWidth > 0)
+            {
+                const pat = ctx.createPattern(grassIm, 'repeat');
+                if(pat) { ctx.fillStyle = pat; ctx.fillRect(0, 0, w, h); }
+            }
+
+            // Isometric crossroads tracks matching Image 1!
+            const drawIsoStrip = (x1: number, y1: number, x2: number, y2: number, roadW: number) =>
+            {
+                const ang = Math.atan2(y2 - y1, x2 - x1);
+                const nx = -Math.sin(ang);
+                const ny = Math.cos(ang);
+
+                // Red/white kerbs
+                const segs = 22;
+                for(let i = 0; i < segs; i++)
+                {
+                    const t0 = i / segs;
+                    const t1 = (i + 1) / segs;
+                    const ax = x1 + (x2 - x1) * t0;
+                    const ay = y1 + (y2 - y1) * t0;
+                    const bx = x1 + (x2 - x1) * t1;
+                    const by = y1 + (y2 - y1) * t1;
+                    for(const side of [ -1, 1 ])
+                    {
+                        const r0 = roadW * 0.5;
+                        const r1 = r0 + 13;
+                        ctx.beginPath();
+                        ctx.moveTo(ax + nx * r0 * side, ay + ny * r0 * side);
+                        ctx.lineTo(ax + nx * r1 * side, ay + ny * r1 * side);
+                        ctx.lineTo(bx + nx * r1 * side, by + ny * r1 * side);
+                        ctx.lineTo(bx + nx * r0 * side, by + ny * r0 * side);
+                        ctx.closePath();
+                        ctx.fillStyle = i % 2 === 0 ? '#c81e1e' : '#f3f4f6';
+                        ctx.fill();
+                        ctx.strokeStyle = '#18181b';
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                    }
+                }
+
+                // Dirt road fill
+                ctx.beginPath();
+                ctx.moveTo(x1 - nx * roadW * 0.5, y1 - ny * roadW * 0.5);
+                ctx.lineTo(x1 + nx * roadW * 0.5, y1 + ny * roadW * 0.5);
+                ctx.lineTo(x2 + nx * roadW * 0.5, y2 + ny * roadW * 0.5);
+                ctx.lineTo(x2 - nx * roadW * 0.5, y2 - ny * roadW * 0.5);
+                ctx.closePath();
+                ctx.fillStyle = '#9c8e70';
+                ctx.fill();
+            };
+
+            // Pit-lane white concrete apron on lower-left
+            ctx.beginPath();
+            ctx.moveTo(w * 0.02, h * 0.58);
+            ctx.lineTo(w * 0.14, h * 0.45);
+            ctx.lineTo(w * 0.48, h * 0.80);
+            ctx.lineTo(w * 0.34, h * 0.94);
+            ctx.closePath();
+            ctx.fillStyle = '#e5e7eb';
+            ctx.fill();
+            ctx.strokeStyle = '#6b7280';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Main NW-SE & SW-NE crossroads
+            drawIsoStrip(-40, h * 0.22, w * 1.04, h * 0.96, 98);
+            drawIsoStrip(w * 0.28, h * 1.05, w * 1.05, h * 0.44, 98);
+
+            // Official brick pit-lane garages along upper street!
+            if(gar1.complete && gar1.naturalWidth > 0) ctx.drawImage(gar1, w * 0.20, -24, 240, 240);
+            if(gar2.complete && gar2.naturalWidth > 0) ctx.drawImage(gar2, w * 0.45, h * 0.07, 250, 250);
+            if(gar3.complete && gar3.naturalWidth > 0) ctx.drawImage(gar3, w * 0.74, -20, 240, 240);
+            if(tree.complete && tree.naturalWidth > 0) ctx.drawImage(tree, w * 0.68, h * 0.02, 74, 86);
+            if(barrel.complete && barrel.naturalWidth > 0)
+            {
+                ctx.drawImage(barrel, w * 0.24, h * 0.74, 26, 32);
+                ctx.drawImage(barrel, w * 0.27, h * 0.78, 26, 32);
+            }
+
+            // Parked custom car in pit-lane apron
+            drawIsoHabboCar(ctx, w * 0.28, h * 0.70, 0.2, activeSlot.carId, activeSlot.paint, activeSlot.flag, avatarBundlesRef.current.get('me'), { scale: 0.92, showDriver: false });
+        };
+
+        renderMenuBg();
+        const t = window.setInterval(renderMenuBg, 400);
+        window.addEventListener('resize', renderMenuBg);
+        return () => { window.clearInterval(t); window.removeEventListener('resize', renderMenuBg); };
+    }, [ screen, activeSlot ]);
+
+    // ==================== ANIMATED GARAGE / PRE-RACE CAR PREVIEW (IMAGES 6 & 8) ====================
+    useEffect(() =>
+    {
+        if(screen !== 'garage' && screen !== 'prerace') return;
+        const canvas = garagePreviewRef.current;
+        if(!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if(!ctx) return;
+
+        let raf = 0;
+        const puffs: Array<{ x: number; y: number; r: number; a: number }> = [];
+        let last = performance.now();
+
+        const loop = (now: number) =>
+        {
+            const dt = Math.min(0.05, (now - last) / 1000);
+            last = now;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = canvas.clientWidth || 360;
+            const h = canvas.clientHeight || 220;
+            if(canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr))
+            {
+                canvas.width = Math.round(w * dpr);
+                canvas.height = Math.round(h * dpr);
+            }
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+
+            // Subtle dark crimson carbon grid backdrop
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+            ctx.fillRect(0, 0, w, h);
+
+            const cx = w * 0.54;
+            const cy = h * 0.58;
+
+            // Animated exhaust particle trail matching Garage particle option!
+            if(activeSlot.particle !== 'none' && Math.random() < 0.45)
+            {
+                puffs.push({ x: cx - 34, y: cy + 12 + (Math.random() - 0.5) * 6, r: 4 + Math.random() * 4, a: 0.92 });
+            }
+            const pCol = PARTICLE_OPTIONS.find(p => p.id === activeSlot.particle)?.color || '#bae6fd';
+            for(let i = puffs.length - 1; i >= 0; i--)
+            {
+                const pf = puffs[i];
+                pf.x -= dt * 78;
+                pf.y += dt * 36;
+                pf.r += dt * 8;
+                pf.a -= dt * 0.95;
+                if(pf.a <= 0) { puffs.splice(i, 1); continue; }
+                ctx.save();
+                ctx.globalAlpha = pf.a;
+                ctx.fillStyle = pCol;
+                ctx.beginPath();
+                ctx.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Gentle idle engine vibration + full 3D car preview with flag!
+            const bob = Math.sin(now * 0.012) * 1.2;
+            drawIsoHabboCar(ctx, cx, cy + bob, -0.58, activeSlot.carId, activeSlot.paint, activeSlot.flag, undefined, {
+                scale: 1.38,
+                showDriver: false,
+                wavePhase: now * 0.002
+            });
+
+            raf = requestAnimationFrame(loop);
+        };
+        raf = requestAnimationFrame(loop);
+        return () => cancelAnimationFrame(raf);
+    }, [ screen, activeSlot ]);
+
+    // ==================== FINDING PLAYERS FLOW & TRACK PREVIEW (IMAGE 7) ====================
+    useEffect(() =>
+    {
+        if(screen !== 'finding_players') return;
+        const canvas = trackPreviewRef.current;
+        if(!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if(!ctx) return;
+
+        const gIm = new Image();
+        gIm.src = selectedTrack.groundImg;
+        const garIm = new Image();
+        garIm.src = propGarage1Img;
+
+        const drawMiniTrack = () =>
+        {
+            const w = canvas.clientWidth || 320;
+            const h = canvas.clientHeight || 200;
+            canvas.width = w;
+            canvas.height = h;
+            ctx.fillStyle = selectedTrack.groundFallback;
+            ctx.fillRect(0, 0, w, h);
+            if(gIm.complete && gIm.naturalWidth > 0)
+            {
+                const pat = ctx.createPattern(gIm, 'repeat');
+                if(pat) { ctx.fillStyle = pat; ctx.fillRect(0, 0, w, h); }
+            }
+
+            // Isometric start/finish strip + garage building like Image 7!
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(w * 0.14, h * 0.96);
+            ctx.quadraticCurveTo(w * 0.24, h * 0.62, w * 0.45, h * 0.56);
+            ctx.lineTo(w * 0.96, h * 0.22);
+            ctx.strokeStyle = '#c81e1e';
+            ctx.lineWidth = 42;
+            ctx.stroke();
+            ctx.strokeStyle = selectedTrack.roadColor;
+            ctx.lineWidth = 34;
+            ctx.stroke();
+
+            // Checkered line across center
+            ctx.translate(w * 0.54, h * 0.50);
+            ctx.rotate(-0.46);
+            for(let r = 0; r < 2; r++)
+            {
+                for(let c = -3; c < 3; c++)
+                {
+                    ctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#111111';
+                    ctx.fillRect(c * 7, r * 7 - 7, 7, 7);
+                }
+            }
+            ctx.restore();
+
+            if(garIm.complete && garIm.naturalWidth > 0)
+            {
+                ctx.drawImage(garIm, w * 0.14, h * 0.12, 92, 92);
+            }
+        };
+
+        drawMiniTrack();
+        gIm.onload = drawMiniTrack;
+        garIm.onload = drawMiniTrack;
+    }, [ screen, selectedTrack ]);
+
+    useEffect(() =>
+    {
+        if(screen !== 'finding_players') return;
+        setFoundCount(1);
+        setMatchCountdown(5);
+
+        const findIv = window.setInterval(() =>
+        {
+            setFoundCount(c => Math.min(5, c + 1));
+        }, 700);
+
+        const countIv = window.setInterval(() =>
+        {
+            setMatchCountdown(sec =>
+            {
+                if(sec <= 1)
+                {
+                    window.clearInterval(findIv);
+                    window.clearInterval(countIv);
+                    setEquippedPowers([ null, null, null ]);
+                    setPreraceCountdown(7);
+                    setScreen('prerace');
+                    return 0;
+                }
+                return sec - 1;
+            });
+        }, 1000);
+
+        return () => { window.clearInterval(findIv); window.clearInterval(countIv); };
+    }, [ screen ]);
+
+    // ==================== PRE-RACE CUSTOMISATION COUNTDOWN (IMAGE 8) ====================
+    const launchRaceNow = useCallback(async () =>
+    {
+        setScreen('loading');
+        try
+        {
+            await fetch('/api/games/speedway/start', { method: 'POST', credentials: 'include' });
+        }
+        catch {}
+        window.setTimeout(() =>
+        {
+            setRaceFinished(false);
+            setFinishReward(null);
+            setFinalStandings([]);
+            setStartBanner('3');
+            keysRef.current = { gas: false, useSlot: -1, horn: false, pressedSpaceOnce: false };
+            setScreen('racing');
+        }, 650);
+    }, []);
+
+    useEffect(() =>
+    {
+        if(screen !== 'prerace') return;
+        if(preraceCountdown <= 0)
+        {
+            launchRaceNow();
+            return;
+        }
+        const t = window.setTimeout(() => setPreraceCountdown(c => c - 1), 1000);
+        return () => window.clearTimeout(t);
+    }, [ screen, preraceCountdown, launchRaceNow ]);
+
+    const equipPowerFromStash = useCallback((pu: PowerupType) =>
+    {
+        if((stash[pu] || 0) <= 0) return;
+        const freeIdx = equippedPowers.findIndex(p => p === null);
+        if(freeIdx < 0) return;
+        setStash(prev => ({ ...prev, [pu]: Math.max(0, prev[pu] - 1) }));
+        setEquippedPowers(prev => prev.map((v, i) => i === freeIdx ? pu : v));
+    }, [ stash, equippedPowers ]);
+
+    const unequipPowerToStash = useCallback((slotIdx: number) =>
+    {
+        const pu = equippedPowers[slotIdx];
+        if(!pu) return;
+        setEquippedPowers(prev => prev.map((v, i) => i === slotIdx ? null : v));
+        setStash(prev => ({ ...prev, [pu]: prev[pu] + 1 }));
+    }, [ equippedPowers ]);
+
+    useEffect(() =>
+    {
+        if(startBanner !== 'fading') return;
+        const t = window.setTimeout(() => setStartBanner('hidden'), 380);
+        return () => window.clearTimeout(t);
+    }, [ startBanner ]);
+
+    // ==================== LIVE RACE KEYBOARD CONTROLS ====================
+    useEffect(() =>
+    {
+        if(screen !== 'racing') return;
         const onDown = (e: KeyboardEvent) =>
         {
-            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')
+            if(e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')
             {
                 e.preventDefault();
                 keysRef.current.gas = true;
-                setGasPressedUi(true);
+                keysRef.current.pressedSpaceOnce = true;
             }
-            if (e.code === 'Digit1' || e.code === 'Numpad1') { e.preventDefault(); keysRef.current.useSlot = 0; }
-            if (e.code === 'Digit2' || e.code === 'Numpad2') { e.preventDefault(); keysRef.current.useSlot = 1; }
-            if (e.code === 'Digit3' || e.code === 'Numpad3') { e.preventDefault(); keysRef.current.useSlot = 2; }
-            if (e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight')
-            {
-                e.preventDefault();
-                keysRef.current.useSlot = 0;
-            }
-            if (e.code === 'KeyH')
-            {
-                e.preventDefault();
-                keysRef.current.horn = true;
-            }
+            if(e.code === 'Digit1' || e.code === 'Numpad1') { e.preventDefault(); keysRef.current.useSlot = 0; }
+            if(e.code === 'Digit2' || e.code === 'Numpad2') { e.preventDefault(); keysRef.current.useSlot = 1; }
+            if(e.code === 'Digit3' || e.code === 'Numpad3') { e.preventDefault(); keysRef.current.useSlot = 2; }
+            if(e.code === 'KeyF') { e.preventDefault(); keysRef.current.useSlot = 0; }
+            if(e.code === 'KeyH') { e.preventDefault(); keysRef.current.horn = true; }
         };
         const onUp = (e: KeyboardEvent) =>
         {
-            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')
+            if(e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')
             {
                 keysRef.current.gas = false;
-                setGasPressedUi(false);
             }
         };
         window.addEventListener('keydown', onDown);
@@ -1190,21 +1637,97 @@ export const SpeedwayGameView: FC<{}> = () =>
         {
             window.removeEventListener('keydown', onDown);
             window.removeEventListener('keyup', onUp);
-            keysRef.current = { gas: false, useSlot: -1, horn: false };
-            setGasPressedUi(false);
+            keysRef.current = { gas: false, useSlot: -1, horn: false, pressedSpaceOnce: false };
         };
-    }, [ stage ]);
+    }, [ screen ]);
 
-    // Main Full-Viewport Isometric Habbo Speedway Loop
+    // ==================== LIVE RACE ENGINE & CANVAS LOOP (IMAGES 3, 4, 5) ====================
     useEffect(() =>
     {
-        if (stage !== 'racing') return;
-        const canvas = canvasRef.current;
-        const race = raceRef.current;
-        if (!canvas || !race) return;
-
+        if(screen !== 'racing') return;
+        const canvas = raceCanvasRef.current;
+        if(!canvas) return;
         const ctx = canvas.getContext('2d');
-        if (!ctx) return;
+        if(!ctx) return;
+
+        const { samples, totalLen } = buildSpline(selectedTrack.points, WORLD_W, WORLD_H);
+        const startSp = sampleAt(samples, totalLen, 20);
+        const initAngle = Math.atan2(startSp.ty, startSp.tx);
+
+        const chosenCar = CARS.find(c => c.id === activeSlot.carId) || CARS[0];
+        const racers: Racer[] = [
+            {
+                id: 'me',
+                name: myUsername,
+                figure: myFigure,
+                isHuman: true,
+                color: activeSlot.paint,
+                carId: activeSlot.carId,
+                particle: activeSlot.particle,
+                flag: activeSlot.flag,
+                horn: activeSlot.horn,
+                slot: 2,
+                s: 16,
+                speed: 0,
+                visualAngle: initAngle,
+                lap: 1,
+                lapStartMs: 0,
+                bestLapMs: 0,
+                finished: false,
+                finishMs: 0,
+                spinTimer: 0,
+                spinAngle: 0,
+                spinGrace: 0,
+                overSpeedTime: 0,
+                boostTimer: 0,
+                slowTimer: 0,
+                hornTimer: 0,
+                powerups: [ ...equippedPowers ],
+                aiSkill: 1
+            },
+            ...(practiceMode ? AI_PILOTS.slice(0, 2) : AI_PILOTS).map((ai, idx) => ({
+                id: `ai-${ idx }`,
+                name: ai.name,
+                figure: ai.figure,
+                isHuman: false,
+                color: ai.color,
+                carId: ai.carId,
+                particle: 'smoke' as ParticleId,
+                flag: (idx === 0 ? 'checkered' : 'none') as FlagId,
+                horn: 'classic' as HornId,
+                slot: idx < 2 ? idx : idx + 1,
+                s: 16,
+                speed: 0,
+                visualAngle: initAngle,
+                lap: 1,
+                lapStartMs: 0,
+                bestLapMs: 0,
+                finished: false,
+                finishMs: 0,
+                spinTimer: 0,
+                spinAngle: 0,
+                spinGrace: 0,
+                overSpeedTime: 0,
+                boostTimer: 0,
+                slowTimer: 0,
+                hornTimer: 0,
+                powerups: [ 'boost', null, null ] as Array<PowerupType | null>,
+                aiSkill: ai.skill
+            }))
+        ];
+
+        const hazards: Hazard[] = [];
+        const particles: ExhaustParticle[] = [];
+        let nextHazardId = 1;
+        let powerupsUsed = 0;
+        let countdownLeft = 3.1;
+        let lastDigit = 4;
+        let goPhaseTimer = 0;
+        let startTimeMs = 0;
+        let humanFinished = false;
+        let camIx = 0;
+        let camIy = 0;
+        let camInit = false;
 
         const resizeCanvas = () =>
         {
@@ -1217,36 +1740,22 @@ export const SpeedwayGameView: FC<{}> = () =>
         resizeCanvas();
         window.addEventListener('resize', resizeCanvas);
 
-        const { samples, totalLen } = buildSpline(selectedTrack.points, WORLD_W, WORLD_H);
-        const loadImg = (src: string) => { const im = new Image(); im.src = src; return im; };
-        const groundIm = loadImg(selectedTrack.groundImg);
-        const puImgs: Record<PowerupType, HTMLImageElement> = {
-            boost: loadImg(puBoostImg),
-            glue: loadImg(puGlueImg),
-            mine: loadImg(puMineImg),
-            missile: loadImg(puMissileImg)
-        };
-        const fxGlueIm = loadImg(fxGlueImg);
-        const fxMineIm = loadImg(fxMineImg);
-        const tree1Im = loadImg(propTree1Img);
-        const pineIm = loadImg(propPineImg);
-        const barrelIm = loadImg(propBarrelImg);
+        const loadIm = (src: string) => { const im = new Image(); im.src = src; return im; };
+        const groundIm = loadIm(selectedTrack.groundImg);
+        const fxGlueIm = loadIm(fxGlueImg);
+        const treeIm = loadIm(selectedTrack.id === 'arctic' ? propSnowPinesImg : propTree1Img);
+        const pineIm = loadIm(propPineImg);
+        const barrelIm = loadIm(propBarrelImg);
+        const gar1Im = loadIm(propGarage1Img);
 
-        // Preload real Habbo avatar heads (all 8 directions) for player and AI rivals
-        const avatarHeadMap = new Map<string, AvatarHeadSet>();
-        for(const r of race.racers)
+        // Roadside props safely outside track + start-line tree cluster & billboards (Images 3 & 4!)
+        const props: Array<{ wx: number; wy: number; ix: number; iy: number; im: HTMLImageElement; scale?: number }> = [];
+        for(let i = 0; i < 42; i++)
         {
-            avatarHeadMap.set(r.id, loadHabboHeadSet(r.figure));
-        }
-
-        // Place isometric roadside scenery safely outside track
-        const props: Array<{ wx: number; wy: number; ix: number; iy: number; im: HTMLImageElement }> = [];
-        for (let i = 0; i < 48; i++)
-        {
-            const wx = 90 + ((i * 457) % (WORLD_W - 180));
-            const wy = 90 + ((i * 331) % (WORLD_H - 180));
-            const tooClose = samples.some(sp => Math.hypot(sp.wx - wx, sp.wy - wy) < ROAD_HALF_W + 72);
-            if (!tooClose)
+            const wx = 90 + ((i * 467) % (WORLD_W - 180));
+            const wy = 90 + ((i * 337) % (WORLD_H - 180));
+            const tooClose = samples.some(sp => Math.hypot(sp.wx - wx, sp.wy - wy) < ROAD_HALF_W + 76);
+            if(!tooClose)
             {
                 const iso = toIso(wx, wy);
                 props.push({
@@ -1254,43 +1763,74 @@ export const SpeedwayGameView: FC<{}> = () =>
                     wy,
                     ix: iso.ix,
                     iy: iso.iy,
-                    im: i % 4 === 0 ? barrelIm : (selectedTrack.id === 'arctic' ? pineIm : tree1Im)
+                    im: i % 5 === 0 ? barrelIm : (i % 3 === 0 ? pineIm : treeIm)
                 });
             }
         }
+        // Iconic brick garage near start/finish plaza
+        const s0 = samples[0];
+        const garWx = s0.wx - s0.nx * (ROAD_HALF_W + 115) - s0.tx * 95;
+        const garWy = s0.wy - s0.ny * (ROAD_HALF_W + 115) - s0.ty * 95;
+        const garIso = toIso(garWx, garWy);
+        props.push({ wx: garWx, wy: garWy, ix: garIso.ix, iy: garIso.iy, im: gar1Im, scale: 0.72 });
 
-        let raf = 0;
-        let lastTs = performance.now();
-        let hudAcc = 0;
-        const maxSpeedBase = 600 * selectedCar.topSpeed;
-        const gripMul = (selectedTrack.id === 'arctic' ? 0.84 : 1.0) * selectedCar.grip;
+        const maxSpeedBase = 620 * chosenCar.topSpeed;
+        const gripMul = (selectedTrack.id === 'arctic' ? 0.88 : 1.0) * chosenCar.grip;
 
-        const finishRace = async () =>
+        const firePowerup = (r: Racer, slotIdx: number) =>
         {
-            if (race.finished) return;
-            race.finished = true;
-            const nowMs = performance.now() - race.startTimeMs;
-            const ordered = [ ...race.racers ].sort((a, b) =>
+            if(slotIdx < 0 || slotIdx >= r.powerups.length) return;
+            const pu = r.powerups[slotIdx];
+            if(!pu) return;
+            r.powerups[slotIdx] = null;
+            if(r.isHuman) powerupsUsed++;
+
+            if(pu === 'boost')
             {
-                if (a.finished && b.finished) return a.finishMs - b.finishMs;
-                if (a.finished) return -1;
-                if (b.finished) return 1;
+                r.boostTimer = 2.6;
+                if(r.isHuman) playSfx('boost', mutedRef.current);
+            }
+            else if(pu === 'glue')
+            {
+                hazards.push({ id: nextHazardId++, s: Math.max(0, r.s - 55), slot: r.slot, ownerId: r.id, life: 18 });
+                if(r.isHuman) playSfx('tick', mutedRef.current);
+            }
+            else if(pu === 'missile')
+            {
+                const ahead = racers
+                    .filter(o => o.id !== r.id && !o.finished && o.s > r.s)
+                    .sort((a, b) => a.s - b.s)[0];
+                if(ahead)
+                {
+                    ahead.spinTimer = 1.1;
+                    ahead.speed *= 0.35;
+                }
+                if(r.isHuman) playSfx('spin', mutedRef.current);
+            }
+        };
+
+        const submitFinish = async () =>
+        {
+            const ordered = [ ...racers ].sort((a, b) =>
+            {
+                if(a.finished && b.finished) return a.finishMs - b.finishMs;
+                if(a.finished) return -1;
+                if(b.finished) return 1;
                 return b.s - a.s;
             });
-            const table = ordered.map((r, idx) => ({
+            const podiumRows = ordered.map((r, idx) => ({
+                id: r.id,
                 name: r.name,
                 isHuman: r.isHuman,
                 pos: idx + 1,
-                timeMs: r.finished ? r.finishMs : Math.round(nowMs + (TOTAL_LAPS * totalLen - r.s) * 2.5),
-                bestLapMs: r.bestLapMs || Math.round(nowMs / TOTAL_LAPS),
-                color: r.color
+                fullUrl: avatarBundlesRef.current.get(r.id)?.fullUrl || ''
             }));
-            setStandings(table);
-            setRematchCountdown(15);
-            autoRematchFiredRef.current = false;
-            setStage('results');
+            setFinalStandings(podiumRows);
+            setRaceFinished(true);
+            playSfx('win', mutedRef.current);
 
-            const meRow = table.find(t => t.isHuman);
+            const meRow = podiumRows.find(x => x.isHuman);
+            const me = racers[0];
             try
             {
                 const res = await fetch('/api/games/speedway/finish', {
@@ -1300,29 +1840,29 @@ export const SpeedwayGameView: FC<{}> = () =>
                     body: JSON.stringify({
                         position: meRow?.pos || 4,
                         trackName: selectedTrack.name,
-                        carId: selectedCar.id,
-                        totalTimeMs: meRow?.timeMs || 60000,
-                        bestLapMs: meRow?.bestLapMs || 20000,
-                        powerupsUsed: race.powerupsUsed
+                        carId: chosenCar.id,
+                        totalTimeMs: me.finishMs || 60000,
+                        bestLapMs: me.bestLapMs || 15000,
+                        powerupsUsed
                     })
                 });
                 const json = await res.json();
-                if (json?.success)
+                if(json?.success)
                 {
-                    setFinishData({
+                    setFinishReward({
                         score: json.score,
-                        reward_credits: json.reward_credits,
-                        reward_duckets: json.reward_duckets
+                        credits: json.reward_credits,
+                        duckets: json.reward_duckets
                     });
-                    if (Array.isArray(json.unlocked_achievements))
+                    if(Array.isArray(json.unlocked_achievements))
                     {
-                        json.unlocked_achievements.forEach((ach: { badge?: string; title?: string }, idx: number) =>
+                        json.unlocked_achievements.forEach((ach: { badge?: string; title?: string }, i: number) =>
                         {
-                            if (!ach?.badge) return;
+                            if(!ach?.badge) return;
                             window.setTimeout(() =>
                             {
                                 window.dispatchEvent(new CustomEvent('habbten-badge-unlocked', { detail: { badgeCode: ach.badge, title: ach.title } }));
-                            }, 350 + idx * 120);
+                            }, 350 + i * 120);
                         });
                     }
                 }
@@ -1330,127 +1870,116 @@ export const SpeedwayGameView: FC<{}> = () =>
             catch {}
         };
 
-        const firePowerup = (r: Racer, slotIndex: number) =>
-        {
-            if (slotIndex < 0 || slotIndex >= r.powerups.length) return;
-            const pu = r.powerups[slotIndex];
-            r.powerups.splice(slotIndex, 1);
-            if (r.isHuman) race.powerupsUsed++;
-            if (pu === 'boost')
-            {
-                r.boostTimer = 2.6;
-            }
-            else if (pu === 'glue' || pu === 'mine')
-            {
-                race.hazards.push({
-                    id: race.nextHazardId++,
-                    type: pu,
-                    s: Math.max(0, r.s - 50),
-                    slot: r.slot,
-                    ownerId: r.id,
-                    life: 16
-                });
-            }
-            else if (pu === 'missile')
-            {
-                const ahead = race.racers
-                    .filter(o => o.id !== r.id && !o.finished && o.s > r.s)
-                    .sort((a, b) => a.s - b.s)[0];
-                if (ahead)
-                {
-                    ahead.spinTimer = 1.65;
-                    ahead.speed *= 0.25;
-                }
-            }
-        };
+        let raf = 0;
+        let lastTs = performance.now();
+        let hudAcc = 0;
 
         const tick = (now: number) =>
         {
             const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
             lastTs = now;
-
             const vw = canvas.getBoundingClientRect().width || 960;
             const vh = canvas.getBoundingClientRect().height || 600;
 
-            if (race.countdownLeft > 0)
+            if(countdownLeft > 0)
             {
-                race.countdownLeft = Math.max(0, race.countdownLeft - dt);
-                setCountdown(Math.ceil(race.countdownLeft));
-                if (race.countdownLeft <= 0)
+                countdownLeft = Math.max(0, countdownLeft - dt);
+                const dig = Math.ceil(countdownLeft);
+                if(dig !== lastDigit && dig > 0)
                 {
-                    race.startTimeMs = now;
-                    for (const r of race.racers) r.lapStartMs = now;
+                    lastDigit = dig;
+                    setStartBanner(dig === 3 ? '3' : (dig === 2 ? '2' : '1'));
+                    playSfx('countdown', mutedRef.current);
+                }
+                if(countdownLeft <= 0)
+                {
+                    startTimeMs = now;
+                    goPhaseTimer = 1.0;
+                    setStartBanner('go');
+                    playSfx('go', mutedRef.current);
+                    for(const r of racers) r.lapStartMs = now;
                 }
             }
-            else if (!race.finished)
+            else
             {
-                const me = race.racers[0];
+                // Manage GO! -> press spacebar! -> smooth fade out when Space is pressed!
+                if(goPhaseTimer > 0)
+                {
+                    goPhaseTimer -= dt;
+                    if(goPhaseTimer <= 0)
+                    {
+                        if(keysRef.current.pressedSpaceOnce) setStartBanner('hidden');
+                        else setStartBanner('space');
+                    }
+                }
+                else if(keysRef.current.pressedSpaceOnce)
+                {
+                    setStartBanner(prev => (prev === 'space' || prev === 'go') ? 'fading' : prev);
+                }
 
-                if (keysRef.current.horn)
+                const me = racers[0];
+                if(keysRef.current.horn)
                 {
                     keysRef.current.horn = false;
                     me.hornTimer = 1.0;
-                    playHornBeep();
+                    playSfx('beep', mutedRef.current, me.horn);
                 }
-
-                if (keysRef.current.useSlot >= 0)
+                if(keysRef.current.useSlot >= 0)
                 {
                     const idx = keysRef.current.useSlot;
                     keysRef.current.useSlot = -1;
                     firePowerup(me, idx);
                 }
 
-                for (const p of race.pickups)
+                for(let i = hazards.length - 1; i >= 0; i--)
                 {
-                    if (p.cooldown > 0) p.cooldown = Math.max(0, p.cooldown - dt);
+                    hazards[i].life -= dt;
+                    if(hazards[i].life <= 0) hazards.splice(i, 1);
                 }
-                for (let i = race.hazards.length - 1; i >= 0; i--)
+                for(let i = particles.length - 1; i >= 0; i--)
                 {
-                    race.hazards[i].life -= dt;
-                    if (race.hazards[i].life <= 0) race.hazards.splice(i, 1);
-                }
-                for (let i = race.smoke.length - 1; i >= 0; i--)
-                {
-                    race.smoke[i].r += dt * 22;
-                    race.smoke[i].alpha -= dt * 1.4;
-                    if (race.smoke[i].alpha <= 0) race.smoke.splice(i, 1);
+                    particles[i].r += dt * 16;
+                    particles[i].wz += dt * 10;
+                    particles[i].alpha -= dt * 1.35;
+                    if(particles[i].alpha <= 0) particles.splice(i, 1);
                 }
 
-                for (const r of race.racers)
+                for(const r of racers)
                 {
-                    if (r.finished) continue;
-                    if (r.boostTimer > 0) r.boostTimer = Math.max(0, r.boostTimer - dt);
-                    if (r.slowTimer > 0) r.slowTimer = Math.max(0, r.slowTimer - dt);
-                    if (r.hornTimer > 0) r.hornTimer = Math.max(0, r.hornTimer - dt);
-                    if (r.spinGrace > 0) r.spinGrace = Math.max(0, r.spinGrace - dt);
+                    if(r.boostTimer > 0) r.boostTimer = Math.max(0, r.boostTimer - dt);
+                    if(r.slowTimer > 0) r.slowTimer = Math.max(0, r.slowTimer - dt);
+                    if(r.hornTimer > 0) r.hornTimer = Math.max(0, r.hornTimer - dt);
+                    if(r.spinGrace > 0) r.spinGrace = Math.max(0, r.spinGrace - dt);
 
                     const sp = sampleAt(samples, totalLen, r.s);
-                    const spAhead = sampleAt(samples, totalLen, r.s + 165);
-                    const maxCurv = Math.max(sp.curvature, spAhead.curvature * 0.8);
-                    // Balanced Habbo Speedway cornering speed: gentle curves are full-throttle, sharp hairpins require briefly lifting off gas
-                    const safeCurveSpeed = maxCurv > 0.0029
-                        ? Math.max(335, (1.92 / Math.max(0.0029, maxCurv)) * 0.72 * gripMul)
+                    const spAhead = sampleAt(samples, totalLen, r.s + 170);
+                    const maxCurv = Math.max(sp.curvature, spAhead.curvature * 0.78);
+
+                    // Playable, responsive Habbo Speedway curve grip
+                    const safeCurveSpeed = maxCurv > 0.0031
+                        ? Math.max(350, (2.05 / Math.max(0.0031, maxCurv)) * 0.72 * gripMul)
                         : maxSpeedBase * 1.6;
 
-                    if (r.spinTimer > 0)
+                    if(r.spinTimer > 0)
                     {
                         r.spinTimer = Math.max(0, r.spinTimer - dt);
-                        r.spinAngle += dt * 15.5; // Rapid spinning top ("trompo")
-                        r.speed = Math.max(120, r.speed * Math.pow(0.28, dt));
-                        if (r.spinTimer <= 0)
+                        r.spinAngle += dt * 15.0;
+                        r.speed = Math.max(135, r.speed * Math.pow(0.32, dt));
+                        if(r.spinTimer <= 0)
                         {
-                            r.spinGrace = 1.45;
+                            r.spinGrace = 1.5;
                             r.overSpeedTime = 0;
                         }
-                        if (Math.random() < 0.75)
+                        if(Math.random() < 0.7)
                         {
                             const off = SLOT_OFFSETS[r.slot];
-                            race.smoke.push({
-                                wx: sp.wx + sp.nx * off + (Math.random() - 0.5) * 18,
-                                wy: sp.wy + sp.ny * off + (Math.random() - 0.5) * 18,
-                                r: 6 + Math.random() * 6,
+                            particles.push({
+                                wx: sp.wx + sp.nx * off + (Math.random() - 0.5) * 16,
+                                wy: sp.wy + sp.ny * off + (Math.random() - 0.5) * 16,
+                                wz: 4,
+                                r: 5 + Math.random() * 5,
                                 alpha: 0.85,
-                                dark: Math.random() < 0.25
+                                color: '#e2e8f0'
                             });
                         }
                     }
@@ -1458,7 +1987,12 @@ export const SpeedwayGameView: FC<{}> = () =>
                     {
                         r.spinAngle = 0;
                         let gas = false;
-                        if (r.isHuman)
+                        if(r.finished)
+                        {
+                            // Keep cruising smoothly past finish line while Podium overlay is visible (like Image 5!)
+                            gas = r.speed < 210;
+                        }
+                        else if(r.isHuman)
                         {
                             gas = keysRef.current.gas;
                         }
@@ -1466,26 +2000,42 @@ export const SpeedwayGameView: FC<{}> = () =>
                         {
                             const aiTarget = Math.min(maxSpeedBase * r.aiSkill, safeCurveSpeed * (0.94 + Math.random() * 0.05));
                             gas = r.speed < aiTarget;
-                            if (r.powerups.length > 0 && Math.random() < dt * 0.65)
+                            if(r.powerups.some(Boolean) && Math.random() < dt * 0.14)
                             {
-                                firePowerup(r, 0);
+                                const pi = r.powerups.findIndex(Boolean);
+                                if(pi >= 0) firePowerup(r, pi);
                             }
                         }
 
-                        const topSpd = maxSpeedBase * (r.boostTimer > 0 ? 1.30 : 1) * (r.slowTimer > 0 ? 0.55 : 1);
-                        if (gas) r.speed = Math.min(topSpd, r.speed + 460 * dt);
-                        else r.speed = Math.max(0, r.speed - 640 * dt); // Responsive engine braking when lifting off Space
+                        const topSpd = maxSpeedBase * (r.boostTimer > 0 ? 1.28 : 1) * (r.slowTimer > 0 ? 0.56 : 1);
+                        if(gas) r.speed = Math.min(topSpd, r.speed + 470 * dt);
+                        else r.speed = Math.max(0, r.speed - 680 * dt);
 
-                        // Only trigger spin-out ("trompo") if player keeps flooring gas through a sharp curve for > 0.24s
-                        const overCurveLimit = sp.curvature > 0.0030 && r.speed > safeCurveSpeed * 1.12 && gas && r.boostTimer <= 0 && r.spinGrace <= 0;
-                        if (overCurveLimit)
+                        // Exhaust trail particles behind moving cars (like Image 5!)
+                        if(r.speed > 130 && r.particle !== 'none' && Math.random() < 0.36)
+                        {
+                            const off = SLOT_OFFSETS[r.slot];
+                            const pColor = PARTICLE_OPTIONS.find(p => p.id === r.particle)?.color || '#bae6fd';
+                            particles.push({
+                                wx: sp.wx + sp.nx * off - sp.tx * 24,
+                                wy: sp.wy + sp.ny * off - sp.ty * 24,
+                                wz: 6,
+                                r: 4 + Math.random() * 3,
+                                alpha: 0.78,
+                                color: pColor
+                            });
+                        }
+
+                        const overLimit = !r.finished && sp.curvature > 0.0032 && r.speed > safeCurveSpeed * 1.14 && gas && r.boostTimer <= 0 && r.spinGrace <= 0;
+                        if(overLimit)
                         {
                             r.overSpeedTime += dt;
-                            if (r.overSpeedTime >= 0.24)
+                            if(r.overSpeedTime >= 0.28)
                             {
-                                r.spinTimer = 0.95;
+                                r.spinTimer = 0.90;
                                 r.spinAngle = 0;
                                 r.overSpeedTime = 0;
+                                if(r.isHuman) playSfx('spin', mutedRef.current);
                             }
                         }
                         else
@@ -1496,103 +2046,98 @@ export const SpeedwayGameView: FC<{}> = () =>
 
                     const prevLapIdx = Math.floor(r.s / totalLen);
                     r.s += r.speed * dt;
+                    const nextSp = sampleAt(samples, totalLen, r.s);
+                    const targetAng = Math.atan2(nextSp.ty, nextSp.tx);
+                    // Smooth continuous car rotation following every bend of the track!
+                    r.visualAngle = lerpAngle(r.visualAngle, targetAng, 1 - Math.pow(0.0001, dt));
+
                     const newLapIdx = Math.floor(r.s / totalLen);
-                    if (newLapIdx > prevLapIdx)
+                    if(!r.finished && newLapIdx > prevLapIdx)
                     {
                         const lapMs = now - r.lapStartMs;
-                        if (r.bestLapMs === 0 || lapMs < r.bestLapMs) r.bestLapMs = lapMs;
+                        if(r.bestLapMs === 0 || lapMs < r.bestLapMs) r.bestLapMs = lapMs;
                         r.lapStartMs = now;
                         r.lap = newLapIdx + 1;
-                        if (r.lap > TOTAL_LAPS)
+                        if(r.lap > TOTAL_LAPS)
                         {
                             r.finished = true;
-                            r.finishMs = now - race.startTimeMs;
-                            if (r.isHuman) finishRace();
-                        }
-                    }
-
-                    // Pickup collection (on matching slot rail)
-                    const wrappedS = ((r.s % totalLen) + totalLen) % totalLen;
-                    for (const p of race.pickups)
-                    {
-                        if (p.cooldown <= 0 && p.slot === r.slot && Math.abs(p.s - wrappedS) < 38)
-                        {
-                            if (r.powerups.length < 3)
+                            r.finishMs = now - startTimeMs;
+                            if(r.isHuman && !humanFinished)
                             {
-                                r.powerups.push(p.type);
+                                humanFinished = true;
+                                submitFinish();
                             }
-                            p.cooldown = 6.5;
                         }
                     }
 
                     // Hazard collision
-                    for (let i = race.hazards.length - 1; i >= 0; i--)
+                    const wrappedS = ((r.s % totalLen) + totalLen) % totalLen;
+                    for(let i = hazards.length - 1; i >= 0; i--)
                     {
-                        const hz = race.hazards[i];
-                        if (hz.ownerId === r.id) continue;
+                        const hz = hazards[i];
+                        if(hz.ownerId === r.id) continue;
                         const hzS = ((hz.s % totalLen) + totalLen) % totalLen;
-                        if (hz.slot === r.slot && Math.abs(hzS - wrappedS) < 34)
+                        if(hz.slot === r.slot && Math.abs(hzS - wrappedS) < 38)
                         {
-                            if (hz.type === 'glue') r.slowTimer = 2.4;
-                            else { r.spinTimer = 1.5; r.speed *= 0.28; }
-                            race.hazards.splice(i, 1);
+                            r.slowTimer = 2.4;
+                            hazards.splice(i, 1);
                         }
                     }
                 }
 
-                // Update HUD at ~10Hz
+                // Update HUD (~12 Hz)
                 hudAcc += dt;
-                if (hudAcc >= 0.1)
+                if(hudAcc >= 0.08)
                 {
                     hudAcc = 0;
-                    const sorted = [ ...race.racers ].sort((a, b) => b.s - a.s);
-                    const myPos = sorted.findIndex(r => r.isHuman) + 1;
-                    const spMe = sampleAt(samples, totalLen, me.s + 195);
-                    const warning = spMe.curvature > 0.0030 && me.speed > 420;
-                    setHud({
+                    const sorted = [ ...racers ].sort((a, b) =>
+                    {
+                        if(a.finished && b.finished) return a.finishMs - b.finishMs;
+                        if(a.finished) return -1;
+                        if(b.finished) return 1;
+                        return b.s - a.s;
+                    });
+                    const totalRaceDist = totalLen * TOTAL_LAPS;
+                    setRaceHud({
                         lap: Math.min(TOTAL_LAPS, me.lap),
-                        pos: myPos,
-                        speedPct: Math.min(100, Math.round((me.speed / (maxSpeedBase * 1.25)) * 100)),
+                        pos: sorted.findIndex(x => x.isHuman) + 1,
+                        speedPct: Math.min(100, Math.round((me.speed / (maxSpeedBase * 1.12)) * 100)),
                         powerups: [ ...me.powerups ],
-                        raceTimeMs: race.startTimeMs ? (now - race.startTimeMs) : 0,
-                        warning,
-                        spinning: me.spinTimer > 0
+                        standings: sorted.map(r => ({
+                            id: r.id,
+                            name: r.name,
+                            isHuman: r.isHuman,
+                            progress: Math.max(0, Math.min(100, (r.s / totalRaceDist) * 100)),
+                            headUrl: avatarBundlesRef.current.get(r.id)?.headUrl || ''
+                        }))
                     });
                 }
             }
 
-            // ==================== ISOMETRIC CAMERA TRACKING PLAYER CAR ====================
-            const me = race.racers[0];
+            // Smooth isometric camera tracking player car (Images 3, 4, 5)
+            const me = racers[0];
             const meSp = sampleAt(samples, totalLen, me.s);
             const meOff = SLOT_OFFSETS[me.slot];
-            const meWx = meSp.wx + meSp.nx * meOff + meSp.tx * 70; // Slight look-ahead
-            const meWy = meSp.wy + meSp.ny * meOff + meSp.ty * 70;
-            const targetIso = toIso(meWx, meWy);
-            if (!race.camInit)
-            {
-                race.camIx = targetIso.ix;
-                race.camIy = targetIso.iy;
-                race.camInit = true;
-            }
+            const lookDist = humanFinished ? 20 : 85;
+            const targetIso = toIso(meSp.wx + meSp.nx * meOff + meSp.tx * lookDist, meSp.wy + meSp.ny * meOff + meSp.ty * lookDist);
+            if(!camInit) { camIx = targetIso.ix; camIy = targetIso.iy; camInit = true; }
             else
             {
-                const smooth = 1 - Math.pow(0.004, dt);
-                race.camIx += (targetIso.ix - race.camIx) * smooth;
-                race.camIy += (targetIso.iy - race.camIy) * smooth;
+                const sm = 1 - Math.pow(0.005, dt);
+                camIx += (targetIso.ix - camIx) * sm;
+                camIy += (targetIso.iy - camIy) * sm;
             }
 
-            const camOffsetX = vw * 0.5 - race.camIx;
-            const camOffsetY = vh * 0.52 - race.camIy;
+            const camOffsetX = vw * 0.5 - camIx;
+            const camOffsetY = vh * 0.52 - camIy;
 
-            // ==================== RENDER ISOMETRIC ARENA ====================
+            // ==================== RENDER ISOMETRIC SPEEDWAY MAP ====================
             ctx.fillStyle = selectedTrack.groundFallback;
             ctx.fillRect(0, 0, vw, vh);
-
-            // Scrolling tiled pixel ground texture across the whole viewport!
-            if (groundIm.complete && groundIm.naturalWidth > 0)
+            if(groundIm.complete && groundIm.naturalWidth > 0)
             {
                 const pat = ctx.createPattern(groundIm, 'repeat');
-                if (pat)
+                if(pat)
                 {
                     ctx.save();
                     ctx.translate(camOffsetX % groundIm.naturalWidth, camOffsetY % groundIm.naturalHeight);
@@ -1605,38 +2150,21 @@ export const SpeedwayGameView: FC<{}> = () =>
             ctx.save();
             ctx.translate(camOffsetX, camOffsetY);
 
-            // 1. Isometric Track Outer Shadow / Embankment
-            ctx.beginPath();
-            samples.forEach((sp, i) =>
-            {
-                const p = toIso(sp.wx, sp.wy);
-                if (i === 0) ctx.moveTo(p.ix, p.iy + 7);
-                else ctx.lineTo(p.ix, p.iy + 7);
-            });
-            ctx.closePath();
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
-            ctx.lineWidth = ROAD_HALF_W * 1.92;
-            ctx.lineJoin = 'round';
-            ctx.stroke();
-
-            // 2. Alternating 3D Red/White Isometric Kerbs along outer & inner borders (matching Percorso classico!)
+            // 1. Alternating Red/White 3D Isometric Kerbs
             const step = 3;
-            for (let i = 0; i < samples.length; i += step)
+            for(let i = 0; i < samples.length; i += step)
             {
                 const a = samples[i];
                 const b = samples[(i + step) % samples.length];
-                const isA = Math.floor(i / step) % 2 === 0;
-                const kerbCol = isA ? selectedTrack.curbA : selectedTrack.curbB;
-
-                for (const side of [ -1, 1 ])
+                const kerbCol = Math.floor(i / step) % 2 === 0 ? selectedTrack.curbA : selectedTrack.curbB;
+                for(const side of [ -1, 1 ])
                 {
                     const innerR = ROAD_HALF_W - 6;
-                    const outerR = ROAD_HALF_W + 10;
+                    const outerR = ROAD_HALF_W + 11;
                     const p1 = toIso(a.wx + a.nx * innerR * side, a.wy + a.ny * innerR * side);
                     const p2 = toIso(a.wx + a.nx * outerR * side, a.wy + a.ny * outerR * side);
                     const p3 = toIso(b.wx + b.nx * outerR * side, b.wy + b.ny * outerR * side);
                     const p4 = toIso(b.wx + b.nx * innerR * side, b.wy + b.ny * innerR * side);
-
                     ctx.beginPath();
                     ctx.moveTo(p1.ix, p1.iy);
                     ctx.lineTo(p2.ix, p2.iy);
@@ -1651,8 +2179,8 @@ export const SpeedwayGameView: FC<{}> = () =>
                 }
             }
 
-            // 3. Road Surface Polygon Strip (authentic tan dirt/asphalt!)
-            for (let i = 0; i < samples.length; i++)
+            // 2. Road Surface Strip
+            for(let i = 0; i < samples.length; i++)
             {
                 const a = samples[i];
                 const b = samples[(i + 1) % samples.length];
@@ -1671,14 +2199,14 @@ export const SpeedwayGameView: FC<{}> = () =>
                 ctx.fill();
             }
 
-            // 4. White inner road edge lines + 4 subtle slot-car rail grooves + curve skid marks
-            for (const edge of [ -(ROAD_HALF_W - 9), ROAD_HALF_W - 9 ])
+            // 3. White road border lines + subtle lane rails
+            for(const edge of [ -(ROAD_HALF_W - 9), ROAD_HALF_W - 9 ])
             {
                 ctx.beginPath();
                 samples.forEach((sp, i) =>
                 {
                     const p = toIso(sp.wx + sp.nx * edge, sp.wy + sp.ny * edge);
-                    if (i === 0) ctx.moveTo(p.ix, p.iy);
+                    if(i === 0) ctx.moveTo(p.ix, p.iy);
                     else ctx.lineTo(p.ix, p.iy);
                 });
                 ctx.closePath();
@@ -1687,50 +2215,30 @@ export const SpeedwayGameView: FC<{}> = () =>
                 ctx.stroke();
             }
 
-            for (const off of SLOT_OFFSETS)
+            for(const off of SLOT_OFFSETS)
             {
                 ctx.beginPath();
                 samples.forEach((sp, i) =>
                 {
                     const p = toIso(sp.wx + sp.nx * off, sp.wy + sp.ny * off);
-                    if (i === 0) ctx.moveTo(p.ix, p.iy);
+                    if(i === 0) ctx.moveTo(p.ix, p.iy);
                     else ctx.lineTo(p.ix, p.iy);
                 });
                 ctx.closePath();
-                ctx.strokeStyle = 'rgba(28, 24, 20, 0.34)';
-                ctx.lineWidth = 2;
+                ctx.strokeStyle = 'rgba(28, 24, 20, 0.28)';
+                ctx.lineWidth = 1.6;
                 ctx.stroke();
             }
 
-            // Curve tire skid marks (like f0 (4).png)
-            ctx.strokeStyle = 'rgba(34, 28, 22, 0.25)';
-            ctx.lineWidth = 3;
-            for (let i = 0; i < samples.length; i += 2)
+            // 4. Wide Checkered Start/Finish Line (Images 3, 4, 5!)
+            for(let row = 0; row < 3; row++)
             {
-                const sp = samples[i];
-                if (sp.curvature < 0.0017) continue;
-                const sp2 = samples[(i + 2) % samples.length];
-                for (const off of [ -44, 44 ])
+                for(let col = -6; col < 6; col++)
                 {
-                    const p1 = toIso(sp.wx + sp.nx * off, sp.wy + sp.ny * off);
-                    const p2 = toIso(sp2.wx + sp2.nx * off, sp2.wy + sp2.ny * off);
-                    ctx.beginPath();
-                    ctx.moveTo(p1.ix, p1.iy);
-                    ctx.lineTo(p2.ix, p2.iy);
-                    ctx.stroke();
-                }
-            }
-
-            // 5. Checkered Start/Finish Line
-            const s0 = samples[0];
-            for (let row = 0; row < 2; row++)
-            {
-                for (let col = -6; col < 6; col++)
-                {
-                    const u0 = row * 14;
-                    const u1 = (row + 1) * 14;
-                    const v0 = col * 18;
-                    const v1 = (col + 1) * 18;
+                    const u0 = -28 + row * 15;
+                    const u1 = u0 + 15;
+                    const v0 = col * 19;
+                    const v1 = v0 + 19;
                     const c1 = toIso(s0.wx + s0.tx * u0 + s0.nx * v0, s0.wy + s0.ty * u0 + s0.ny * v0);
                     const c2 = toIso(s0.wx + s0.tx * u0 + s0.nx * v1, s0.wy + s0.ty * u0 + s0.ny * v1);
                     const c3 = toIso(s0.wx + s0.tx * u1 + s0.nx * v1, s0.wy + s0.ty * u1 + s0.ny * v1);
@@ -1746,76 +2254,97 @@ export const SpeedwayGameView: FC<{}> = () =>
                 }
             }
 
-            // 6. Pickups & Hazards on road
-            for (const p of race.pickups)
-            {
-                if (p.cooldown > 0) continue;
-                const sp = sampleAt(samples, totalLen, p.s);
-                const off = SLOT_OFFSETS[p.slot];
-                const iso = toIso(sp.wx + sp.nx * off, sp.wy + sp.ny * off);
-                const im = puImgs[p.type];
-                if (im.complete && im.naturalWidth > 0)
-                {
-                    const bob = Math.sin(now * 0.006 + p.s) * 3;
-                    ctx.drawImage(im, iso.ix - 17, iso.iy - 22 + bob, 34, 34);
-                }
-            }
-
-            for (const hz of race.hazards)
+            // 5. Glue hazards
+            for(const hz of hazards)
             {
                 const sp = sampleAt(samples, totalLen, hz.s);
                 const off = SLOT_OFFSETS[hz.slot];
                 const iso = toIso(sp.wx + sp.nx * off, sp.wy + sp.ny * off);
-                const im = hz.type === 'glue' ? fxGlueIm : fxMineIm;
-                if (im.complete && im.naturalWidth > 0)
+                if(fxGlueIm.complete && fxGlueIm.naturalWidth > 0)
                 {
-                    ctx.drawImage(im, iso.ix - 18, iso.iy - 14, 36, 28);
+                    ctx.drawImage(fxGlueIm, iso.ix - 20, iso.iy - 15, 40, 30);
                 }
             }
 
-            // 7. Tire smoke puffs
-            for (const sm of race.smoke)
+            // 6. Exhaust & spinout smoke puffs
+            for(const pt of particles)
             {
-                const iso = toIso(sm.wx, sm.wy);
+                const iso = toIso(pt.wx, pt.wy);
                 ctx.save();
-                ctx.globalAlpha = Math.max(0, sm.alpha);
-                ctx.fillStyle = sm.dark ? '#64748b' : '#f1f5f9';
+                ctx.globalAlpha = Math.max(0, pt.alpha);
+                ctx.fillStyle = pt.color;
                 ctx.beginPath();
-                ctx.arc(iso.ix, iso.iy - 4, sm.r, 0, Math.PI * 2);
+                ctx.arc(iso.ix, iso.iy - pt.wz, pt.r, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.restore();
             }
 
-            // 8. Depth-sorted Props + Isometric Habbo Cars!
+            // 7. Depth-sorted Props, Sponsor Billboards, & Turning 2.5D Habbo Cars!
+            const rankedIds = [ ...racers ].sort((a, b) => b.s - a.s).map(r => r.id);
             type RenderEntity = { iy: number; draw: () => void };
             const entities: RenderEntity[] = [];
 
-            for (const pr of props)
+            for(const pr of props)
             {
                 entities.push({
                     iy: pr.iy,
                     draw: () =>
                     {
-                        if (pr.im.complete && pr.im.naturalWidth > 0)
+                        if(pr.im.complete && pr.im.naturalWidth > 0)
                         {
-                            const w = Math.min(82, pr.im.naturalWidth);
-                            const h = Math.min(92, pr.im.naturalHeight);
-                            ctx.drawImage(pr.im, pr.ix - w * 0.5, pr.iy - h + 10, w, h);
+                            const sc = pr.scale || 1;
+                            const w = Math.min(180, pr.im.naturalWidth * sc);
+                            const h = Math.min(180, pr.im.naturalHeight * sc);
+                            ctx.drawImage(pr.im, pr.ix - w * 0.5, pr.iy - h + 14, w, h);
                         }
                     }
                 });
             }
 
-            for (const r of race.racers)
+            // Iconic white-framed black Speedway track billboards near start/finish (Images 3 & 4!)
+            for(const bOff of [ -130, 175 ])
+            {
+                const bWx = s0.wx - s0.nx * (ROAD_HALF_W + 28) + s0.tx * bOff;
+                const bWy = s0.wy - s0.ny * (ROAD_HALF_W + 28) + s0.ty * bOff;
+                const bIso = toIso(bWx, bWy);
+                entities.push({
+                    iy: bIso.iy,
+                    draw: () =>
+                    {
+                        ctx.save();
+                        ctx.translate(bIso.ix, bIso.iy);
+                        ctx.beginPath();
+                        ctx.moveTo(-36, -6);
+                        ctx.lineTo(36, -42);
+                        ctx.lineTo(36, -78);
+                        ctx.lineTo(-36, -42);
+                        ctx.closePath();
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fill();
+                        ctx.strokeStyle = '#111827';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.moveTo(-31, -12);
+                        ctx.lineTo(31, -43);
+                        ctx.lineTo(31, -72);
+                        ctx.lineTo(-31, -41);
+                        ctx.closePath();
+                        ctx.fillStyle = '#111827';
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                });
+            }
+
+            for(const r of racers)
             {
                 const sp = sampleAt(samples, totalLen, r.s);
                 const off = SLOT_OFFSETS[r.slot];
-                const wx = sp.wx + sp.nx * off;
-                const wy = sp.wy + sp.ny * off;
-                const iso = toIso(wx, wy);
-                // True world heading angle (stays upright in 2.5D isometric projection!)
-                const baseWorldAngle = Math.atan2(sp.ty, sp.tx);
-                const drawWorldAngle = r.spinTimer > 0 ? (baseWorldAngle + r.spinAngle) : baseWorldAngle;
+                const iso = toIso(sp.wx + sp.nx * off, sp.wy + sp.ny * off);
+                const drawWorldAngle = r.spinTimer > 0 ? (r.visualAngle + r.spinAngle) : r.visualAngle;
+                const rank = rankedIds.indexOf(r.id) + 1;
 
                 entities.push({
                     iy: iso.iy,
@@ -1826,61 +2355,23 @@ export const SpeedwayGameView: FC<{}> = () =>
                         drawWorldAngle,
                         r.carId,
                         r.color,
-                        avatarHeadMap.get(r.id),
-                        r.boostTimer > 0,
-                        r.spinTimer > 0,
-                        r.name,
-                        r.isHuman,
-                        r.hornTimer
+                        r.flag,
+                        avatarBundlesRef.current.get(r.id),
+                        {
+                            scale: 0.90,
+                            isBoost: r.boostTimer > 0,
+                            isSpinning: r.spinTimer > 0,
+                            rankBadge: rank,
+                            isHuman: r.isHuman,
+                            hornTimer: r.hornTimer,
+                            wavePhase: now * 0.0025
+                        }
                     )
                 });
             }
 
             entities.sort((a, b) => a.iy - b.iy);
-            for (const ent of entities) ent.draw();
-
-            ctx.restore();
-
-            // 9. Mini Track Radar Overlay (top-left under race info)
-            const mapX = 16;
-            const mapY = 92;
-            const mapW = 148;
-            const mapH = 112;
-            ctx.save();
-            ctx.fillStyle = 'rgba(26, 30, 36, 0.85)';
-            ctx.strokeStyle = '#000000';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.roundRect(mapX, mapY, mapW, mapH, 5);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.beginPath();
-            samples.forEach((sp, i) =>
-            {
-                const rx = mapX + 10 + (sp.wx / WORLD_W) * (mapW - 20);
-                const ry = mapY + 10 + (sp.wy / WORLD_H) * (mapH - 20);
-                if (i === 0) ctx.moveTo(rx, ry);
-                else ctx.lineTo(rx, ry);
-            });
-            ctx.closePath();
-            ctx.strokeStyle = '#9ca3af';
-            ctx.lineWidth = 4;
-            ctx.stroke();
-
-            for (const r of race.racers)
-            {
-                const sp = sampleAt(samples, totalLen, r.s);
-                const rx = mapX + 10 + (sp.wx / WORLD_W) * (mapW - 20);
-                const ry = mapY + 10 + (sp.wy / WORLD_H) * (mapH - 20);
-                ctx.fillStyle = r.isHuman ? '#facc15' : r.color;
-                ctx.strokeStyle = '#000000';
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.arc(rx, ry, r.isHuman ? 5 : 3.8, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-            }
+            for(const ent of entities) ent.draw();
             ctx.restore();
 
             raf = requestAnimationFrame(tick);
@@ -1892,252 +2383,663 @@ export const SpeedwayGameView: FC<{}> = () =>
             cancelAnimationFrame(raf);
             window.removeEventListener('resize', resizeCanvas);
         };
-    }, [ stage, selectedTrack, selectedCar ]);
+    }, [ screen, selectedTrack, activeSlot, equippedPowers, practiceMode, myUsername, myFigure ]);
+
+    // Duck outline SVG for Daily Draw slot 0 (Image 2: duck means no prize!)
+    const duckSvg = (
+        <svg viewBox="0 0 64 64" fill="none" stroke="#d1d5db" strokeWidth="2.5" strokeLinejoin="round">
+            <path d="M22 46c-8 0-14-5-14-12 0-5 3-8 7-9 1-7 7-13 15-13 6 0 11 4 12 10 4 0 8 2 10 5-3 3-7 3-10 3 1 9-6 16-20 16z" />
+            <circle cx="34" cy="21" r="2" fill="#d1d5db" />
+        </svg>
+    );
+
+    const selectedCarMeta = CARS.find(c => c.id === activeSlot.carId) || CARS[0];
+    const selectedHornMeta = HORN_OPTIONS.find(h => h.id === activeSlot.horn) || HORN_OPTIONS[0];
+    void avatarTick;
 
     return (
-        <div
-            className="speedway-game-root"
-            style={ { backgroundImage: stage === 'garage' ? `linear-gradient(180deg, rgba(16,22,30,0.68) 0%, rgba(12,16,22,0.88) 100%), url(${ speedwayCockpitImg })` : undefined } }
-        >
-            { stage === 'garage' && (
-                <div className="sw-garage-wrap">
-                    <div className="sw-grandstand-hero" style={ { backgroundImage: `url(${ speedwayGrandstandImg })` } }>
-                        <div className="sw-grandstand-scrim">
-                            <img src={ slotcarLogoImg } alt="Habbten Speedway" className="sw-hero-logo" />
-                            <div className="sw-hero-copy">
-                                <div className="sw-hero-tag">SLOT-CAR ISOMÉTRICO</div>
-                                <div className="sw-hero-sub">Mantén ESPACIO o el botón rojo para acelerar. Suelta antes de las curvas o harás un trompo.</div>
-                            </div>
-                            <button type="button" className="sw-retro-exit-btn" onClick={ handleLeave }>
-                                ✕ Salir
-                            </button>
-                        </div>
+        <div className="speedway-game-root">
+            {/* ==================== 1. LOADING SCREEN (IMAGE 9) ==================== */}
+            { screen === 'loading' && (
+                <div className="sw-loading-screen">
+                    <img src={ slotcarLogoImg } alt="Habbten Speedway" className="sw-loading-logo" />
+                    <div className="sw-loading-text">cargando</div>
+                </div>
+            ) }
+
+            {/* ==================== 2. DAILY DRAW ROULETTE (IMAGE 2) ==================== */}
+            { screen === 'daily_draw' && (
+                <div className="sw-daily-screen">
+                    <div className="sw-daily-quit">
+                        <button type="button" className="sw-chevron-btn is-back is-compact" onClick={ () => setScreen('menu') }>
+                            Salir
+                        </button>
                     </div>
-
-                    <div className="sw-garage-shell">
-                        <div className="sw-garage-left">
-                            <div className="sw-panel-title">1. Elige tu circuito</div>
-                            <div className="sw-track-grid">
-                                { TRACKS.map(tr => (
-                                    <button
-                                        key={ tr.id }
-                                        type="button"
-                                        className={ `sw-track-card ${ selectedTrackId === tr.id ? 'is-selected' : '' }` }
-                                        onClick={ () => setSelectedTrackId(tr.id) }
-                                    >
-                                        <div className="sw-track-thumb" style={ { backgroundImage: `url(${ tr.groundImg })` } } />
-                                        <div className="sw-track-meta">
-                                            <b>{ tr.name }</b>
-                                            <span>{ tr.subtitle }</span>
-                                        </div>
-                                    </button>
-                                )) }
+                    <div className="sw-daily-stage" style={ { backgroundImage: `url(${ speedwayCockpitImg })` } }>
+                        <div className="sw-daily-monitor">
+                            <div className="sw-daily-header">
+                                <h2>¡El Sorteo Diario!</h2>
+                                <p>Tu oportunidad de ganar un poder gratis una vez al día</p>
                             </div>
-
-                            <div className="sw-panel-title mt-1">2. Tu coche y pintura en spray</div>
-                            <div className="sw-car-grid">
-                                { CARS.map(c => (
-                                    <button
-                                        key={ c.id }
-                                        type="button"
-                                        className={ `sw-car-card ${ selectedCarId === c.id ? 'is-selected' : '' }` }
-                                        onClick={ () => { setSelectedCarId(c.id); setSelectedPaint(c.bodyColor); } }
-                                    >
-                                        <img src={ c.thumb } alt={ c.name } />
-                                        <span>{ c.name }</span>
-                                    </button>
-                                )) }
-                            </div>
-                            <div className="sw-paint-row">
-                                <span className="sw-paint-label">Spray:</span>
-                                { PAINT_COLORS.map(pc => (
-                                    <button
-                                        key={ pc.id }
-                                        type="button"
-                                        className={ `sw-spray-btn ${ selectedPaint === pc.hex ? 'is-selected' : '' }` }
-                                        title={ pc.label }
-                                        onClick={ () => setSelectedPaint(pc.hex) }
-                                    >
-                                        <img src={ pc.spray } alt={ pc.label } />
-                                    </button>
-                                )) }
-                            </div>
-
-                            <div className="sw-howto-banner">
-                                <img src={ speedwayHowtoImg } alt="Cómo jugar a Habbten Speedway" />
-                                <div className="sw-controls-hint">
-                                    <b>Controles originales:</b> <code>Espacio</code> o botón rojo = Acelerar · Suelta en curvas para no hacer trompo · <code>1</code>/<code>2</code>/<code>3</code> = Poderes · <code>H</code> = Bocina
+                            <div className="sw-daily-roulette-row">
+                                <div className={ `sw-daily-item ${ dailyLitIdx === 0 ? (dailyPhase === 'done' ? 'is-winner' : 'is-lit') : '' }` }>
+                                    { duckSvg }
+                                </div>
+                                <div className={ `sw-daily-item ${ dailyLitIdx === 1 ? (dailyPhase === 'done' ? 'is-winner' : 'is-lit') : '' }` }>
+                                    <img src={ puBoostImg } alt="Turbo" />
+                                </div>
+                                <div className={ `sw-daily-item ${ dailyLitIdx === 2 ? (dailyPhase === 'done' ? 'is-winner' : 'is-lit') : '' }` }>
+                                    <img src={ puGlueImg } alt="Pegamento" />
+                                </div>
+                                <div className={ `sw-daily-item ${ dailyLitIdx === 3 ? (dailyPhase === 'done' ? 'is-winner' : 'is-lit') : '' }` }>
+                                    <img src={ puMissileImg } alt="Misil" />
                                 </div>
                             </div>
-
-                            { rematchError && <div className="sw-error">{ rematchError }</div> }
-
-                            <button type="button" className="sw-start-btn" disabled={ rematchBusy } onClick={ startRace }>
-                                { rematchBusy ? 'Preparando pista...' : '¡ARRANCAR CARRERA!' }
-                            </button>
-                        </div>
-
-                        <div className="sw-garage-right">
-                            <div className="sw-panel-title">Clasificación Speedway</div>
-                            <div className="sw-lb-tabs">
-                                { ([ [ 'week', 'Semana' ], [ 'all', 'Histórico' ], [ 'friends', 'Amigos' ] ] as const).map(([ k, lbl ]) => (
-                                    <button key={ k } type="button" className={ lbTab === k ? 'is-active' : '' } onClick={ () => setLbTab(k) }>{ lbl }</button>
-                                )) }
-                            </div>
-                            <div className="sw-lb-list">
-                                { lbEntries.length === 0 ? (
-                                    <div className="sw-lb-empty">Sé el primer campeón de Habbten Speedway esta semana.</div>
-                                ) : lbEntries.map((e, i) => (
-                                    <div key={ e.username } className="sw-lb-row">
-                                        <span className="sw-lb-rank">#{ i + 1 }</span>
-                                        <span className="sw-lb-user">{ e.username }</span>
-                                        <span className="sw-lb-score">{ e.score } pts</span>
-                                    </div>
-                                )) }
+                            <div className={ `sw-daily-prompt ${ dailyPhase === 'done' ? 'is-win' : '' }` }>
+                                { dailyPhase === 'done' ? dailyResultText : '! Pulsa Espacio !' }
                             </div>
                         </div>
+                        <button
+                            type="button"
+                            className="sw-daily-red-hotspot"
+                            title="Pulsa Espacio o haz clic para detener la ruleta"
+                            onClick={ triggerDailyStop }
+                        />
                     </div>
                 </div>
             ) }
 
-            { stage === 'racing' && (
-                <div className="sw-race-fullscreen">
-                    <canvas ref={ canvasRef } className="sw-canvas-full" />
-
-                    {/* Top-left classic Habbo Speedway riveted metal HUD */}
-                    <div className="sw-retro-race-box">
-                        <div className="sw-retro-stat">
-                            <span>POS</span>
-                            <b>{ hud.pos }°/4</b>
-                        </div>
-                        <div className="sw-retro-stat">
-                            <span>VUELTA</span>
-                            <b>{ hud.lap }/{ TOTAL_LAPS }</b>
-                        </div>
-                        <div className="sw-retro-stat">
-                            <span>TIEMPO</span>
-                            <b>{ formatMs(hud.raceTimeMs) }</b>
-                        </div>
-                    </div>
-
-                    {/* Curve / Spinout alert banner */}
-                    { (hud.spinning || hud.warning) && (
-                        <div className={ `sw-retro-alert ${ hud.spinning ? 'is-spin' : 'is-curve' }` }>
-                            { hud.spinning ? '¡TROMPO! PERDISTE TRACCIÓN' : '¡CURVA CERRADA! SUELTA EL ACELERADOR' }
-                        </div>
-                    ) }
-
-                    {/* Top-right classic Speedway metal Exit button (NO modern navbar!) */}
-                    <button type="button" className="sw-retro-exit-btn is-floating" onClick={ handleLeave }>
-                        ✕ Salir
+            {/* ==================== 3. MAIN MENU (IMAGE 1) ==================== */}
+            { screen === 'menu' && (
+                <div className="sw-menu-screen">
+                    <canvas ref={ menuBgCanvasRef } className="sw-menu-bg-canvas" />
+                    <button
+                        type="button"
+                        className={ `sw-sound-btn sw-menu-sound ${ muted ? 'is-muted' : '' }` }
+                        title={ muted ? 'Activar sonido' : 'Silenciar sonido' }
+                        onClick={ () => setMuted(m => !m) }
+                    >
+                        { muted ? <FaVolumeMute /> : <FaVolumeUp /> }
                     </button>
 
-                    {/* Official 3-Light Starting Gantry */}
-                    { countdown > 0 && (
-                        <div className="sw-countdown-overlay">
-                            <div className="sw-gantry-box">
-                                <img src={ speedwayLightsImg } alt="Semáforo" className="sw-gantry-img" />
-                                <div className={ `sw-gantry-lamp lamp-top ${ countdown <= 3 ? 'is-red' : '' }` } />
-                                <div className={ `sw-gantry-lamp lamp-bl ${ countdown <= 2 ? 'is-red' : '' }` } />
-                                <div className={ `sw-gantry-lamp lamp-br ${ countdown <= 1 ? 'is-amber' : '' }` } />
-                                <div className="sw-countdown-num">{ countdown }</div>
-                            </div>
-                        </div>
-                    ) }
-
-                    {/* Bottom-left Speedometer + Horn */}
-                    <div className="sw-hud-bl">
-                        <div className="sw-speedo-box">
-                            <img src={ speedGaugeImg } alt="Velocímetro" className="sw-speedo-img" />
-                            <div className="sw-speedo-bar">
-                                <div className="sw-speedo-fill" style={ { width: `${ hud.speedPct }%` } } />
-                            </div>
-                            <span className="sw-speedo-text">{ Math.round(hud.speedPct * 2.4) } km/h</span>
-                        </div>
-                        <button
-                            type="button"
-                            className="sw-horn-btn"
-                            title="Bocina (H)"
-                            onClick={ () => { keysRef.current.horn = true; } }
-                        >
-                            Bocina (H)
-                        </button>
-                    </div>
-
-                    {/* Bottom-center Official 3-Slot Metallic Power-Up Bar (Image 63) */}
-                    <div className="sw-hud-bc" style={ { backgroundImage: `url(${ speedwayPuSlotsImg })` } }>
-                        { [ 0, 1, 2 ].map(slotIdx =>
-                        {
-                            const pu = hud.powerups[slotIdx] || null;
-                            return (
-                                <button
-                                    key={ slotIdx }
-                                    type="button"
-                                    className={ `sw-pu-slot ${ pu ? 'has-pu' : '' }` }
-                                    disabled={ !pu }
-                                    title={ pu ? `${ PU_LABELS[pu] } (Tecla ${ slotIdx + 1 })` : `Ranura ${ slotIdx + 1 } vacía` }
-                                    onClick={ () => { keysRef.current.useSlot = slotIdx; } }
-                                >
-                                    <span className="sw-pu-key">{ slotIdx + 1 }</span>
-                                    { pu && <img src={ PU_ICONS[pu] } alt={ PU_LABELS[pu] } /> }
-                                </button>
-                            );
-                        }) }
-                    </div>
-
-                    {/* Bottom-right Official Big Red Accelerate Button (Image 47) */}
-                    <div className="sw-hud-br">
-                        <button
-                            type="button"
-                            className={ `sw-big-red-btn ${ gasPressedUi ? 'is-pressed' : '' }` }
-                            onMouseDown={ () => { keysRef.current.gas = true; setGasPressedUi(true); } }
-                            onMouseUp={ () => { keysRef.current.gas = false; setGasPressedUi(false); } }
-                            onMouseLeave={ () => { keysRef.current.gas = false; setGasPressedUi(false); } }
-                            onTouchStart={ e => { e.preventDefault(); keysRef.current.gas = true; setGasPressedUi(true); } }
-                            onTouchEnd={ () => { keysRef.current.gas = false; setGasPressedUi(false); } }
-                        >
-                            <img src={ speedwayRedBtnImg } alt="Acelerar" />
-                            <span>ACELERAR (ESPACIO)</span>
-                        </button>
-                    </div>
-                </div>
-            ) }
-
-            { stage === 'results' && (
-                <div className="sw-results-shell">
-                    <button type="button" className="sw-retro-exit-btn is-floating" onClick={ handleLeave }>
-                        ✕ Salir
-                    </button>
-                    <div className="sw-podium-frame" style={ { backgroundImage: `url(${ speedwayPodiumImg })` } }>
-                        <div className="sw-podium-inner">
-                            <div className="sw-podium-title">Resultados · { selectedTrack.name }</div>
-                            <div className="sw-results-list">
-                                { standings.map(st => (
-                                    <div key={ st.name } className={ `sw-res-row ${ st.isHuman ? 'is-me' : '' }` }>
-                                        <span className="sw-res-pos">{ st.pos }°</span>
-                                        <span className="sw-res-dot" style={ { backgroundColor: st.color } } />
-                                        <span className="sw-res-name">{ st.name }</span>
-                                        <span className="sw-res-time">{ formatMs(st.timeMs) }</span>
-                                    </div>
-                                )) }
-                            </div>
-                            { finishData && (
-                                <div className="sw-rewards-box">
-                                    <b>+{ finishData.score } pts</b> · <b>+{ finishData.reward_credits } Créditos</b> · <b>+{ finishData.reward_duckets } Duckets</b>
-                                </div>
+                    <div className="sw-menu-center">
+                        <img src={ slotcarLogoImg } alt="Habbten Speedway" className="sw-menu-logo" />
+                        <div className="sw-menu-stack">
+                            { menuSub === 'main' ? (
+                                <>
+                                    <button type="button" className="sw-chevron-btn" onClick={ () => setMenuSub('play') }>
+                                        Jugar
+                                    </button>
+                                    <button type="button" className="sw-chevron-btn" onClick={ () => setScreen('garage') }>
+                                        Mi Garaje
+                                    </button>
+                                    <button type="button" className="sw-chevron-btn" onClick={ () => setShowControls(true) }>
+                                        Controles
+                                    </button>
+                                    <button type="button" className="sw-chevron-btn" onClick={ handleQuitGame }>
+                                        Salir
+                                    </button>
+                                </>
+                            ) : (
+                                <>
+                                    <button
+                                        type="button"
+                                        className="sw-chevron-btn"
+                                        onClick={ () =>
+                                        {
+                                            setPracticeMode(false);
+                                            const rnd = TRACKS[Math.floor(Math.random() * TRACKS.length)];
+                                            setSelectedTrackId(rnd.id);
+                                            setScreen('finding_players');
+                                        } }
+                                    >
+                                        Unirse a partida
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="sw-chevron-btn"
+                                        onClick={ () =>
+                                        {
+                                            setPracticeMode(true);
+                                            setSelectedTrackId(TRACKS[0].id);
+                                            setEquippedPowers([ null, null, null ]);
+                                            setPreraceCountdown(7);
+                                            setScreen('prerace');
+                                        } }
+                                    >
+                                        Practicar
+                                    </button>
+                                    <button type="button" className="sw-chevron-btn" onClick={ () => setMenuSub('main') }>
+                                        Volver
+                                    </button>
+                                </>
                             ) }
-                            { rematchError && <div className="sw-error">{ rematchError }</div> }
-                            <div className="sw-rematch-bar">
-                                <span>Revancha automática en <b>{ rematchCountdown }s</b></span>
-                                <div className="sw-res-actions">
-                                    <button type="button" className="sw-btn-secondary" onClick={ () => setStage('garage') }>Garaje</button>
-                                    <button type="button" className="sw-start-btn sw-btn-compact" disabled={ rematchBusy } onClick={ startRace }>
-                                        { rematchBusy ? 'Iniciando...' : 'Correr otra vez' }
+                        </div>
+                    </div>
+
+                    { showControls && (
+                        <div className="sw-controls-backdrop" onClick={ () => setShowControls(false) }>
+                            <div className="sw-controls-modal" onClick={ e => e.stopPropagation() }>
+                                <h3>Controles de Habbten Speedway</h3>
+                                <img src={ speedwayHowtoImg } alt="Controles de Speedway" />
+                                <ul>
+                                    <li><code>Espacio</code>: Mantén pulsado para acelerar en las rectas.</li>
+                                    <li><b>Curvas cerradas:</b> Suelta <code>Espacio</code> al entrar en curvas fuertes para no hacer un trompo.</li>
+                                    <li><code>1</code>, <code>2</code>, <code>3</code> (o clic en las casillas): Activa tus poderes equipados.</li>
+                                    <li><code>H</code> (o botón inferior derecho): Tocar la bocina.</li>
+                                </ul>
+                                <div style={ { display: 'flex', justifyContent: 'center' } }>
+                                    <button type="button" className="sw-chevron-btn" onClick={ () => setShowControls(false) }>
+                                        Cerrar
                                     </button>
                                 </div>
                             </div>
                         </div>
+                    ) }
+                </div>
+            ) }
+
+            {/* ==================== 4. MY GARAGE (IMAGE 6) ==================== */}
+            { screen === 'garage' && (
+                <div className="sw-carbon-screen">
+                    <div className="sw-carbon-topbar">
+                        <button type="button" className="sw-chevron-btn is-back" onClick={ () => { setMenuSub('main'); setScreen('menu'); } }>
+                            Volver
+                        </button>
+                        <div className="sw-carbon-title">Mi Garaje</div>
+                        <button
+                            type="button"
+                            className={ `sw-sound-btn ${ muted ? 'is-muted' : '' }` }
+                            onClick={ () => setMuted(m => !m) }
+                        >
+                            { muted ? <FaVolumeMute /> : <FaVolumeUp /> }
+                        </button>
                     </div>
+
+                    <div className="sw-garage-layout">
+                        <div className="sw-garage-upper">
+                            <div className="sw-garage-stage-frame">
+                                <div className="sw-frame-red-title">Espacios de Garaje..</div>
+                                <div className="sw-garage-preview-wrap">
+                                    <button
+                                        type="button"
+                                        className="sw-tri-arrow is-left"
+                                        title="Espacio anterior"
+                                        onClick={ () => setActiveSlotIdx(i => (i + 2) % 3) }
+                                    />
+                                    <canvas ref={ garagePreviewRef } className="sw-garage-preview-canvas" />
+                                    <button
+                                        type="button"
+                                        className="sw-tri-arrow is-right"
+                                        title="Siguiente espacio"
+                                        onClick={ () => setActiveSlotIdx(i => (i + 1) % 3) }
+                                    />
+                                </div>
+                                <div className="sw-garage-slot-meta">
+                                    <div>Bocina : { selectedHornMeta.label }</div>
+                                    <div>Espacio { activeSlotIdx + 1 } : { selectedCarMeta.name }</div>
+                                </div>
+                            </div>
+
+                            <div className="sw-garage-hinge">
+                                <span />
+                                <span />
+                            </div>
+
+                            <div className="sw-garage-options-panel">
+                                <div className="sw-options-heading">Opciones...</div>
+                                <div className="sw-options-scroll">
+                                    { garageTab === 'vehicle' && CARS.map(c => (
+                                        <button
+                                            key={ c.id }
+                                            type="button"
+                                            className={ `sw-option-tile ${ activeSlot.carId === c.id ? 'is-selected' : '' }` }
+                                            onClick={ () => updateActiveSlot({ carId: c.id }) }
+                                        >
+                                            <img src={ c.thumb } alt={ c.name } />
+                                            <span>{ c.name }</span>
+                                        </button>
+                                    )) }
+
+                                    { garageTab === 'paint' && PAINT_COLORS.map(pc => (
+                                        <button
+                                            key={ pc.id }
+                                            type="button"
+                                            className={ `sw-option-tile ${ activeSlot.paint === pc.hex ? 'is-selected' : '' }` }
+                                            onClick={ () => updateActiveSlot({ paint: pc.hex }) }
+                                        >
+                                            <img src={ pc.spray } alt={ pc.label } />
+                                            <span>{ pc.label }</span>
+                                        </button>
+                                    )) }
+
+                                    { garageTab === 'particles' && PARTICLE_OPTIONS.map(pt => (
+                                        <button
+                                            key={ pt.id }
+                                            type="button"
+                                            className={ `sw-option-tile ${ activeSlot.particle === pt.id ? 'is-selected' : '' }` }
+                                            onClick={ () => updateActiveSlot({ particle: pt.id }) }
+                                        >
+                                            <span className="sw-option-swatch" style={ { backgroundColor: pt.color } } />
+                                            <span>{ pt.label }</span>
+                                        </button>
+                                    )) }
+
+                                    { garageTab === 'flags' && FLAG_OPTIONS.map(fl => (
+                                        <button
+                                            key={ fl.id }
+                                            type="button"
+                                            className={ `sw-option-tile ${ activeSlot.flag === fl.id ? 'is-selected' : '' }` }
+                                            onClick={ () => updateActiveSlot({ flag: fl.id }) }
+                                        >
+                                            <span className="sw-option-swatch" style={ { backgroundColor: fl.color } } />
+                                            <span>{ fl.label }</span>
+                                        </button>
+                                    )) }
+
+                                    { garageTab === 'horns' && HORN_OPTIONS.map(hn => (
+                                        <button
+                                            key={ hn.id }
+                                            type="button"
+                                            className={ `sw-option-tile ${ activeSlot.horn === hn.id ? 'is-selected' : '' }` }
+                                            onClick={ () => { updateActiveSlot({ horn: hn.id }); if(hn.id !== 'none') playSfx('beep', muted, hn.id); } }
+                                        >
+                                            <FaBullhorn style={ { fontSize: 18, color: '#facc15' } } />
+                                            <span>{ hn.label }</span>
+                                        </button>
+                                    )) }
+                                </div>
+                            </div>
+
+                            <div className="sw-garage-tabs">
+                                { ([
+                                    [ 'vehicle',   'Tipos de Vehículo' ],
+                                    [ 'paint',     'Color de Pintura' ],
+                                    [ 'particles', 'Efectos de Partículas' ],
+                                    [ 'flags',     'Banderas' ],
+                                    [ 'horns',     'Bocinas' ]
+                                ] as const).map(([ id, label ]) => (
+                                    <button
+                                        key={ id }
+                                        type="button"
+                                        className={ `sw-ribbon-tab ${ garageTab === id ? 'is-active' : '' }` }
+                                        onClick={ () => setGarageTab(id) }
+                                    >
+                                        { label }
+                                    </button>
+                                )) }
+                            </div>
+                        </div>
+
+                        <div className="sw-stash-bar">
+                            <div className="sw-stash-copy">
+                                <b>Mi Reserva de Poderes...</b>
+                                <span>Los poderes que ganes en el sorteo diario o recargues aquí se guardan para tus carreras.</span>
+                                <button
+                                    type="button"
+                                    className="sw-chevron-btn is-compact"
+                                    onClick={ () => setStash(p => ({ boost: Math.min(9, p.boost + 1), glue: Math.min(9, p.glue + 1), missile: Math.min(9, p.missile + 1) })) }
+                                >
+                                    Recargar
+                                </button>
+                            </div>
+                            <div className="sw-stash-tiles">
+                                { ([ 'boost', 'glue', 'missile' ] as const).map(pu => (
+                                    <div key={ pu } className="sw-stash-tile" style={ { backgroundImage: `url(${ slotBlueImg })` } } title={ PU_META[pu].label }>
+                                        <span className="sw-stash-count">{ stash[pu] }</span>
+                                        <img src={ PU_META[pu].img } alt={ PU_META[pu].label } />
+                                    </div>
+                                )) }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            ) }
+
+            {/* ==================== 5. FINDING PLAYERS (IMAGE 7) ==================== */}
+            { screen === 'finding_players' && (
+                <div className="sw-carbon-screen">
+                    <div className="sw-carbon-topbar">
+                        <button type="button" className="sw-chevron-btn is-back" onClick={ () => setScreen('menu') }>
+                            Volver
+                        </button>
+                        <div className="sw-carbon-title">Buscando Pilotos</div>
+                        <button
+                            type="button"
+                            className={ `sw-sound-btn ${ muted ? 'is-muted' : '' }` }
+                            onClick={ () => setMuted(m => !m) }
+                        >
+                            { muted ? <FaVolumeMute /> : <FaVolumeUp /> }
+                        </button>
+                    </div>
+
+                    <div className="sw-finding-body">
+                        <div className="sw-metal-panel">
+                            <div className="sw-metal-panel-title">Pista Elegida (Selección aleatoria)...</div>
+                            <div className="sw-metal-inner">
+                                <div className="sw-track-info-grid">
+                                    <span className="k">Título de Pista</span><span className="c">:</span><span className="v">{ selectedTrack.name }</span>
+                                    <span className="k">Creador</span><span className="c">:</span><span className="v">{ selectedTrack.creator }</span>
+                                    <span className="k">Dificultad</span><span className="c">:</span><span className="v">{ selectedTrack.difficulty }</span>
+                                </div>
+                                <canvas ref={ trackPreviewRef } className="sw-track-preview-canvas" />
+                            </div>
+                        </div>
+
+                        <div className="sw-garage-hinge">
+                            <span />
+                            <span />
+                        </div>
+
+                        <div className="sw-metal-panel">
+                            <div className="sw-metal-panel-title">Pilotos Encontrados...</div>
+                            <div className="sw-metal-inner">
+                                <div className="sw-players-grid">
+                                    { Array.from({ length: 8 }).map((_, idx) =>
+                                    {
+                                        const isMe = idx === 0;
+                                        const ai = idx > 0 && idx <= AI_PILOTS.length ? AI_PILOTS[idx - 1] : null;
+                                        const joined = idx < foundCount && (isMe || ai);
+                                        const avUrl = isMe
+                                            ? avatarBundlesRef.current.get('me')?.fullUrl
+                                            : (ai ? avatarBundlesRef.current.get(`ai-${ idx - 1 }`)?.fullUrl : '');
+                                        return (
+                                            <div key={ idx } className="sw-player-slot">
+                                                { joined ? (
+                                                    <>
+                                                        <div className="sw-player-av-box">
+                                                            { avUrl && <img src={ avUrl } alt="" /> }
+                                                        </div>
+                                                        <span className={ `sw-player-name ${ isMe ? 'is-me' : '' }` }>
+                                                            { isMe ? myUsername : ai?.name }
+                                                        </span>
+                                                    </>
+                                                ) : (
+                                                    <div className="sw-dot-spinner" />
+                                                ) }
+                                            </div>
+                                        );
+                                    }) }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="sw-bottom-countdown">
+                        <span>La carrera comienza en { matchCountdown }</span>
+                    </div>
+                </div>
+            ) }
+
+            {/* ==================== 6. PRE-RACE CUSTOMISATION (IMAGE 8) ==================== */}
+            { screen === 'prerace' && (
+                <div className="sw-carbon-screen">
+                    <div className="sw-carbon-topbar">
+                        <button type="button" className="sw-chevron-btn is-back" onClick={ () => setScreen('menu') }>
+                            Volver
+                        </button>
+                        <div className="sw-carbon-title">Personalización Pre-carrera</div>
+                        <button
+                            type="button"
+                            className={ `sw-sound-btn ${ muted ? 'is-muted' : '' }` }
+                            onClick={ () => setMuted(m => !m) }
+                        >
+                            { muted ? <FaVolumeMute /> : <FaVolumeUp /> }
+                        </button>
+                    </div>
+
+                    <div className="sw-prerace-layout">
+                        <div className="sw-stash-bar">
+                            <div className="sw-stash-copy">
+                                <b>Elegir Poderes...</b>
+                                <span>Elige hasta tres poderes de tu reserva para llevar a la carrera.</span>
+                                <button
+                                    type="button"
+                                    className="sw-chevron-btn is-compact"
+                                    onClick={ () => setStash(p => ({ boost: Math.min(9, p.boost + 1), glue: Math.min(9, p.glue + 1), missile: Math.min(9, p.missile + 1) })) }
+                                >
+                                    Recargar
+                                </button>
+                            </div>
+                            <div className="sw-stash-tiles">
+                                { ([ 'boost', 'glue', 'missile' ] as const).map(pu => (
+                                    <button
+                                        key={ pu }
+                                        type="button"
+                                        className="sw-stash-tile"
+                                        style={ { backgroundImage: `url(${ slotBlueImg })` } }
+                                        disabled={ stash[pu] <= 0 || equippedPowers.every(Boolean) }
+                                        title={ `Equipar ${ PU_META[pu].label }` }
+                                        onClick={ () => equipPowerFromStash(pu) }
+                                    >
+                                        <span className="sw-stash-count">{ stash[pu] }</span>
+                                        <img src={ PU_META[pu].img } alt={ PU_META[pu].label } />
+                                    </button>
+                                )) }
+                            </div>
+                        </div>
+
+                        <div className="sw-prerace-lower">
+                            <div className="sw-prerace-car-box">
+                                <div className="sw-frame-red-title">¿Con qué coche correrás?</div>
+                                <div className="sw-garage-preview-wrap">
+                                    <button type="button" className="sw-tri-arrow is-left" onClick={ () => setActiveSlotIdx(i => (i + 2) % 3) } />
+                                    <canvas ref={ garagePreviewRef } className="sw-garage-preview-canvas" />
+                                    <button type="button" className="sw-tri-arrow is-white-right" onClick={ () => setActiveSlotIdx(i => (i + 1) % 3) } />
+                                </div>
+                                <div className="sw-garage-slot-meta">
+                                    <div>Bocina : { selectedHornMeta.label }</div>
+                                    <div>Espacio { activeSlotIdx + 1 } : { selectedCarMeta.name }</div>
+                                </div>
+                            </div>
+
+                            <div className="sw-prerace-rack-wrap">
+                                <div className="sw-prerace-rack" style={ { backgroundImage: `url(${ preraceRackImg })` } }>
+                                    { [ 0, 1, 2 ].map(slotIdx =>
+                                    {
+                                        const pu = equippedPowers[slotIdx];
+                                        return (
+                                            <button
+                                                key={ slotIdx }
+                                                type="button"
+                                                className={ `sw-rack-slot slot-${ slotIdx }` }
+                                                title={ pu ? `Quitar ${ PU_META[pu].label }` : `Ranura ${ slotIdx + 1 } vacía` }
+                                                onClick={ () => unequipPowerToStash(slotIdx) }
+                                            >
+                                                { pu && <img src={ PU_META[pu].img } alt={ PU_META[pu].label } /> }
+                                            </button>
+                                        );
+                                    }) }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="sw-bottom-countdown">
+                        <span>La carrera comienza en : { preraceCountdown }</span>
+                        <button type="button" className="sw-chevron-btn is-compact" onClick={ launchRaceNow }>
+                            ¡Correr ya!
+                        </button>
+                    </div>
+                </div>
+            ) }
+
+            {/* ==================== 7 & 8. LIVE RACE + PODIUM OVERLAY ON SAME MAP (IMAGES 3, 4, 5) ==================== */}
+            { screen === 'racing' && (
+                <div className="sw-race-fullscreen">
+                    <canvas
+                        ref={ raceCanvasRef }
+                        className="sw-canvas-full"
+                        onTouchStart={ () => { keysRef.current.gas = true; keysRef.current.pressedSpaceOnce = true; } }
+                        onTouchEnd={ () => { keysRef.current.gas = false; } }
+                    />
+
+                    {/* Top horizontal progress bar with checkered origin/destination & live avatar heads (Image 3) */}
+                    { !raceFinished && (
+                        <div className="sw-progress-rail">
+                            <div className="sw-progress-flag" />
+                            <div className="sw-progress-track">
+                                { raceHud.standings.map(st => (
+                                    <div
+                                        key={ st.id }
+                                        className={ `sw-progress-head ${ st.isHuman ? 'is-me' : '' }` }
+                                        style={ { left: `${ Math.max(2, Math.min(98, st.progress)) }%` } }
+                                        title={ st.name }
+                                    >
+                                        { st.headUrl && <img src={ st.headUrl } alt={ st.name } /> }
+                                    </div>
+                                )) }
+                            </div>
+                            <div className="sw-progress-flag" />
+                        </div>
+                    ) }
+
+                    {/* Top-left Official Lap & Position Trapezoid + Quit + Live Standings (Image 3) */}
+                    { !raceFinished && (
+                        <div className="sw-hud-tl">
+                            <div className="sw-lap-trapezoid" style={ { backgroundImage: `url(${ hudLapBoxImg })` } }>
+                                <div className="sw-lap-line">
+                                    <b>{ raceHud.lap }/{ TOTAL_LAPS }</b>
+                                    <span>vuelta actual</span>
+                                </div>
+                                <div className="sw-lap-line">
+                                    <b>{ raceHud.pos }</b>
+                                    <span>posición</span>
+                                </div>
+                            </div>
+                            <button type="button" className="sw-race-quit-btn" onClick={ () => { setMenuSub('main'); setScreen('menu'); } }>
+                                Salir
+                            </button>
+                            <div className="sw-live-standings">
+                                { raceHud.standings.map((st, idx) => (
+                                    <div key={ st.id } className={ st.isHuman ? 'is-me' : '' }>
+                                        { idx + 1 }. { st.name }
+                                    </div>
+                                )) }
+                            </div>
+                        </div>
+                    ) }
+
+                    {/* Top-right Official Speedometer Bars + Mute button (Image 3) */}
+                    { !raceFinished && (
+                        <div className="sw-hud-tr">
+                            <div className="sw-speedo-trapezoid">
+                                <img src={ hudSpeedBgImg } alt="" />
+                                <img
+                                    src={ hudSpeedFillImg }
+                                    alt="Velocímetro"
+                                    style={ { clipPath: `inset(0 ${ Math.max(0, 100 - raceHud.speedPct) }% 0 0)` } }
+                                />
+                            </div>
+                            <div className="sw-race-sound-wrap">
+                                <button
+                                    type="button"
+                                    className={ `sw-sound-btn ${ muted ? 'is-muted' : '' }` }
+                                    onClick={ () => setMuted(m => !m) }
+                                >
+                                    { muted ? <FaVolumeMute /> : <FaVolumeUp /> }
+                                </button>
+                            </div>
+                        </div>
+                    ) }
+
+                    {/* Start Countdown 3 -> 2 -> 1 -> ¡YA! -> ¡Pulsa Espacio! (Image 4) */}
+                    { !raceFinished && startBanner !== 'hidden' && (
+                        <div className={ `sw-start-banner ${ startBanner === 'fading' ? 'is-fading' : '' }` }>
+                            { (startBanner === '3' || startBanner === '2' || startBanner === '1') && (
+                                <div className="sw-start-digit">{ startBanner }</div>
+                            ) }
+                            { startBanner === 'go' && (
+                                <div className="sw-start-go">¡YA!</div>
+                            ) }
+                            { (startBanner === 'space' || startBanner === 'fading') && (
+                                <div className="sw-start-press-space">¡Pulsa Espacio!</div>
+                            ) }
+                        </div>
+                    ) }
+
+                    {/* Bottom-left Official Blue 3 Power-up Buttons (Image 3) */}
+                    { !raceFinished && (
+                        <div className="sw-race-pu-bar">
+                            { [ 0, 1, 2 ].map(slotIdx =>
+                            {
+                                const pu = raceHud.powerups[slotIdx] || null;
+                                return (
+                                    <button
+                                        key={ slotIdx }
+                                        type="button"
+                                        className="sw-race-pu-btn"
+                                        style={ { backgroundImage: `url(${ pu ? slotBlueImg : slotDarkImg })` } }
+                                        disabled={ !pu }
+                                        title={ pu ? `${ PU_META[pu].label } (Tecla ${ slotIdx + 1 })` : `Ranura ${ slotIdx + 1 } vacía` }
+                                        onClick={ () => { keysRef.current.useSlot = slotIdx; } }
+                                    >
+                                        <span className="sw-pu-num">{ slotIdx + 1 }</span>
+                                        { pu && <img src={ PU_META[pu].img } alt={ PU_META[pu].label } /> }
+                                    </button>
+                                );
+                            }) }
+                        </div>
+                    ) }
+
+                    {/* Bottom-right Official Square Horn Button (Image 3) */}
+                    { !raceFinished && (
+                        <div className="sw-race-horn-wrap">
+                            <button
+                                type="button"
+                                className="sw-race-horn-btn"
+                                style={ { backgroundImage: `url(${ slotDarkImg })` } }
+                                title="Bocina (Tecla H)"
+                                onClick={ () => { keysRef.current.horn = true; } }
+                            >
+                                <FaBullhorn />
+                            </button>
+                        </div>
+                    ) }
+
+                    {/* Results Podium Overlay directly on top of the live map with single "Continuar" button (Image 5) */}
+                    { raceFinished && (
+                        <div className="sw-podium-overlay">
+                            <div className="sw-podium-frame" style={ { backgroundImage: `url(${ speedwayPodiumImg })` } }>
+                                { finalStandings[0]?.fullUrl && (
+                                    <div className="sw-podium-avatar rank-1">
+                                        <img src={ finalStandings[0].fullUrl } alt={ finalStandings[0].name } />
+                                    </div>
+                                ) }
+                                { finalStandings[1]?.fullUrl && (
+                                    <div className="sw-podium-avatar rank-2">
+                                        <img src={ finalStandings[1].fullUrl } alt={ finalStandings[1].name } />
+                                    </div>
+                                ) }
+                                { finalStandings[2]?.fullUrl && (
+                                    <div className="sw-podium-avatar rank-3">
+                                        <img src={ finalStandings[2].fullUrl } alt={ finalStandings[2].name } />
+                                    </div>
+                                ) }
+                                <div className="sw-podium-inner">
+                                    <div className="sw-podium-list">
+                                        { finalStandings.map(st => (
+                                            <div key={ st.id } className={ `sw-podium-row ${ st.isHuman ? 'is-me' : '' }` }>
+                                                <span>{ st.pos } . { st.name }</span>
+                                            </div>
+                                        )) }
+                                    </div>
+                                    { finishReward && (
+                                        <div className="sw-podium-rewards">
+                                            +{ finishReward.score } pts · +{ finishReward.credits } Créditos · +{ finishReward.duckets } Duckets
+                                        </div>
+                                    ) }
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                className="sw-chevron-btn sw-podium-continue"
+                                onClick={ () => { setMenuSub('main'); setScreen('menu'); } }
+                            >
+                                Continuar
+                            </button>
+                        </div>
+                    ) }
                 </div>
             ) }
         </div>
