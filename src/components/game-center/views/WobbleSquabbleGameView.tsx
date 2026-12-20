@@ -2533,15 +2533,15 @@ export const WobbleSquabbleGameView: FC = () =>
                                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 800, color: m.won ? '#15803d' : '#b91c1c', whiteSpace: 'nowrap' }}>
                                                         <span>{ m.score } pts</span>
                                                         { m.reward_duckets > 0 && (
-                                                            <span title="Duckets" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#7e22ce' }}>
+                                                            <span title="Duckets" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#7e22ce', whiteSpace: 'nowrap', flexShrink: 0 }}>
                                                                 +{ m.reward_duckets }
-                                                                <img src={ ducketIconImg } alt="Duckets" style={{ width: '15px', height: '15px', objectFit: 'contain', imageRendering: 'pixelated' }} />
+                                                                <img src={ ducketIconImg } alt="Duckets" style={{ display: 'block', width: '23px', height: '22px', minWidth: '23px', flex: '0 0 23px', objectFit: 'contain', imageRendering: 'pixelated' }} />
                                                             </span>
                                                         ) }
                                                         { m.reward_credits > 0 && (
-                                                            <span title="Créditos" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#b45309' }}>
+                                                            <span title="Créditos" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#b45309', whiteSpace: 'nowrap', flexShrink: 0 }}>
                                                                 +{ m.reward_credits }
-                                                                <img src={ creditIconImg } alt="Créditos" style={{ width: '15px', height: '15px', objectFit: 'contain', imageRendering: 'pixelated' }} />
+                                                                <img src={ creditIconImg } alt="Créditos" style={{ display: 'block', width: '23px', height: '22px', minWidth: '23px', flex: '0 0 23px', objectFit: 'contain', imageRendering: 'pixelated' }} />
                                                             </span>
                                                         ) }
                                                     </span>
