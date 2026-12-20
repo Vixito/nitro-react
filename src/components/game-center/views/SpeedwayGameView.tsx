@@ -1,6 +1,7 @@
 import { AvatarScaleType, AvatarSetType } from '@nitrots/nitro-renderer';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GetAvatarRenderManager, GetSessionDataManager } from '../../../api';
+import { LayoutCurrencyIcon } from '../../../common';
 import { useGameCenter } from '../../../hooks';
 import speedwayBgmMainUrl from '../../../assets/images/gamecenter/speedway/speedway_bgm_main.ogg';
 import speedwayBgmDesertUrl from '../../../assets/images/gamecenter/speedway/speedway_bgm_desert.ogg';
@@ -1528,13 +1529,13 @@ export const SpeedwayGameView: FC<{}> = () =>
             const data = await res.json();
             if(!res.ok || !data?.success)
             {
-                setStashMsg({ text: data?.error || 'Duckets insuficientes.', ok: false });
+                setStashMsg({ text: 'Saldo insuficiente para comprar el pack.', ok: false });
             }
             else
             {
                 if(data.stash) setStash(data.stash);
                 if(typeof data.user_duckets === 'number') setUserDuckets(data.user_duckets);
-                setStashMsg({ text: `+1 de cada poder comprado (-${ data.cost_duckets || packCostDuckets } Duckets)`, ok: true });
+                setStashMsg({ text: '+1 de cada poder añadido a tu reserva.', ok: true });
                 playSfx('win', mutedRef.current);
             }
         }
@@ -2999,7 +3000,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                                                 />
                                             ) }
                                             <span className="un">{ row.username }</span>
-                                            { typeof row.wins === 'number' && <span className="wn">{ row.wins } victorias</span> }
+                                            { typeof row.wins === 'number' && <span className="wn">{ row.wins } { row.wins === 1 ? 'victoria' : 'victorias' }</span> }
                                             <span className="sc">{ Number(row.score || 0).toLocaleString() } pts</span>
                                         </div>
                                     )) }
@@ -3151,9 +3152,13 @@ export const SpeedwayGameView: FC<{}> = () =>
                                         disabled={ buyingPack }
                                         onClick={ buyPowerupPack }
                                     >
-                                        { buyingPack ? 'Comprando...' : `Comprar (${ packCostDuckets } Duckets)` }
+                                        { buyingPack ? 'Comprando...' : (
+                                            <span className="sw-cur-val">Comprar { packCostDuckets } <LayoutCurrencyIcon type={ 0 } /></span>
+                                        ) }
                                     </button>
-                                    <span className="sw-stash-duckets">Duckets: { userDuckets }</span>
+                                    <span className="sw-stash-duckets sw-cur-val">
+                                        <LayoutCurrencyIcon type={ 0 } /> { userDuckets }
+                                    </span>
                                 </div>
                                 { stashMsg && <div className={ `sw-stash-msg ${ stashMsg.ok ? 'is-ok' : '' }` }>{ stashMsg.text }</div> }
                             </div>
@@ -3262,9 +3267,13 @@ export const SpeedwayGameView: FC<{}> = () =>
                                         disabled={ buyingPack }
                                         onClick={ buyPowerupPack }
                                     >
-                                        { buyingPack ? 'Comprando...' : `Comprar (${ packCostDuckets } Duckets)` }
+                                        { buyingPack ? 'Comprando...' : (
+                                            <span className="sw-cur-val">Comprar { packCostDuckets } <LayoutCurrencyIcon type={ 0 } /></span>
+                                        ) }
                                     </button>
-                                    <span className="sw-stash-duckets">Duckets: { userDuckets }</span>
+                                    <span className="sw-stash-duckets sw-cur-val">
+                                        <LayoutCurrencyIcon type={ 0 } /> { userDuckets }
+                                    </span>
                                 </div>
                                 { stashMsg && <div className={ `sw-stash-msg ${ stashMsg.ok ? 'is-ok' : '' }` }>{ stashMsg.text }</div> }
                             </div>
@@ -3487,7 +3496,9 @@ export const SpeedwayGameView: FC<{}> = () =>
                                     </div>
                                     { finishReward && (
                                         <div className="sw-podium-rewards">
-                                            +{ finishReward.score } pts · +{ finishReward.credits } Créditos · +{ finishReward.duckets } Duckets
+                                            <span>+{ finishReward.score } pts</span>
+                                            <span className="sw-cur-val">+{ finishReward.credits } <LayoutCurrencyIcon type={ -1 } /></span>
+                                            <span className="sw-cur-val">+{ finishReward.duckets } <LayoutCurrencyIcon type={ 0 } /></span>
                                         </div>
                                     ) }
                                 </div>
