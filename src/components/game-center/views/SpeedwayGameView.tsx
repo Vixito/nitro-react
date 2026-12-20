@@ -212,6 +212,8 @@ interface Racer
     finishMs: number;
     spinTimer: number;
     spinAngle: number;
+    spinGrace: number;
+    overSpeedTime: number;
     boostTimer: number;
     slowTimer: number;
     hornTimer: number;
@@ -371,7 +373,50 @@ function playHornBeep(): void
 
 interface AvatarHeadSet
 {
-    dirs: Array<HTMLImageElement | null>;
+    dirs: Array<HTMLCanvasElement | HTMLImageElement | null>;
+}
+
+function trimTransparentHead(img: HTMLImageElement): HTMLCanvasElement
+{
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    const tmp = document.createElement('canvas');
+    tmp.width = w;
+    tmp.height = h;
+    const tctx = tmp.getContext('2d');
+    if(!tctx || w <= 0 || h <= 0) return tmp;
+    tctx.drawImage(img, 0, 0);
+    try
+    {
+        const data = tctx.getImageData(0, 0, w, h).data;
+        let minX = w, minY = h, maxX = -1, maxY = -1;
+        for(let y = 0; y < h; y++)
+        {
+            for(let x = 0; x < w; x++)
+            {
+                if(data[(y * w + x) * 4 + 3] > 12)
+                {
+                    if(x < minX) minX = x;
+                    if(y < minY) minY = y;
+                    if(x > maxX) maxX = x;
+                    if(y > maxY) maxY = y;
+                }
+            }
+        }
+        if(maxX >= minX && maxY >= minY)
+        {
+            const cw = maxX - minX + 1;
+            const ch = maxY - minY + 1;
+            const out = document.createElement('canvas');
+            out.width = cw;
+            out.height = ch;
+            const octx = out.getContext('2d');
+            if(octx) octx.drawImage(tmp, minX, minY, cw, ch, 0, 0, cw, ch);
+            return out;
+        }
+    }
+    catch {}
+    return tmp;
 }
 
 function loadHabboHeadSet(figure: string, onUpdate?: () => void): AvatarHeadSet
@@ -408,7 +453,11 @@ function loadHabboHeadSet(figure: string, onUpdate?: () => void): AvatarHeadSet
                 if(cropped && cropped.src)
                 {
                     const im = new Image();
-                    im.onload = () => { set.dirs[dir] = im; if(onUpdate) onUpdate(); };
+                    im.onload = () =>
+                    {
+                        set.dirs[dir] = trimTransparentHead(im);
+                        if(onUpdate) onUpdate();
+                    };
                     im.src = cropped.src;
                 }
             }
@@ -802,30 +851,35 @@ function drawIsoHabboCar(
     const seatRy = seatX * sinA;
     const seatScreenX = sx + (seatRx - seatRy) * 0.72;
     const seatScreenY = sy + (seatRx + seatRy) * 0.36 - seatZ;
+    let headTopY = seatScreenY - 34;
 
     queue.push({
         depth: seatRx + seatRy + seatZ * 0.45 + 6,
         run: () =>
         {
-            // Driver shoulders / racing suit collar inside cockpit
+            // Driver shoulders / racing suit collar seated inside cockpit
             ctx.save();
             ctx.fillStyle = isHuman ? '#ffffff' : shadeHex(color, 1.3);
             ctx.strokeStyle = '#0f1116';
             ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.roundRect(seatScreenX - 8, seatScreenY - 8, 16, 10, 4);
+            ctx.roundRect(seatScreenX - 8, seatScreenY - 7, 16, 10, 4);
             ctx.fill();
             ctx.stroke();
 
-            // Real Habbo Avatar Head sprite facing exact direction!
-            const headImg = avatarHeads?.dirs[habboDir] || avatarHeads?.dirs[2] || avatarHeads?.dirs.find(Boolean) || null;
-            if(headImg && headImg.complete && headImg.naturalWidth > 0)
+            // Trimmed real Habbo Avatar Head sprite seated right on the shoulders!
+            const headSpr = avatarHeads?.dirs[habboDir] || avatarHeads?.dirs[2] || avatarHeads?.dirs.find(Boolean) || null;
+            const sw = headSpr ? (headSpr instanceof HTMLCanvasElement ? headSpr.width : headSpr.naturalWidth) : 0;
+            const sh = headSpr ? (headSpr instanceof HTMLCanvasElement ? headSpr.height : headSpr.naturalHeight) : 0;
+            if(headSpr && sw > 0 && sh > 0)
             {
                 ctx.imageSmoothingEnabled = false;
-                const scale = 0.88;
-                const drawW = Math.round(headImg.naturalWidth * scale);
-                const drawH = Math.round(headImg.naturalHeight * scale);
-                ctx.drawImage(headImg, Math.round(seatScreenX - drawW * 0.5), Math.round(seatScreenY - drawH - 2), drawW, drawH);
+                const scale = 0.85;
+                const drawW = Math.round(sw * scale);
+                const drawH = Math.round(sh * scale);
+                const drawY = Math.round(seatScreenY - drawH - 3);
+                headTopY = drawY;
+                ctx.drawImage(headSpr, Math.round(seatScreenX - drawW * 0.5), drawY, drawW, drawH);
             }
             else
             {
@@ -837,6 +891,7 @@ function drawIsoHabboCar(
                 ctx.stroke();
                 ctx.fillStyle = '#111827';
                 ctx.fillRect(seatScreenX - 4, seatScreenY - 17, 8, 5);
+                headTopY = seatScreenY - 24;
             }
             ctx.restore();
         }
@@ -858,7 +913,21 @@ function drawIsoHabboCar(
         ctx.restore();
     }
 
-    // 5. Horn speech bubble
+    // 5. Driver nameplate cleanly above the avatar's head (never covering the face!)
+    ctx.save();
+    ctx.font = isHuman ? 'bold 12px Ubuntu, sans-serif' : '11px Ubuntu, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.74)';
+    const labelW = ctx.measureText(name).width + 10;
+    const labelTop = headTopY - 20;
+    ctx.beginPath();
+    ctx.roundRect(seatScreenX - labelW * 0.5, labelTop, labelW, 16, 3);
+    ctx.fill();
+    ctx.fillStyle = isHuman ? '#fde047' : '#ffffff';
+    ctx.fillText(name, seatScreenX, labelTop + 12);
+    ctx.restore();
+
+    // 6. Horn speech bubble cleanly above the nameplate
     if(hornTimer > 0)
     {
         ctx.save();
@@ -866,28 +935,16 @@ function drawIsoHabboCar(
         ctx.fillStyle = '#ffffff';
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 2;
+        const beepTop = labelTop - 22;
         ctx.beginPath();
-        ctx.roundRect(seatScreenX - 24, seatScreenY - 68, 48, 18, 5);
+        ctx.roundRect(seatScreenX - 24, beepTop, 48, 18, 5);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#dc2626';
         ctx.textAlign = 'center';
-        ctx.fillText('¡BEEP!', seatScreenX, seatScreenY - 55);
+        ctx.fillText('¡BEEP!', seatScreenX, beepTop + 13);
         ctx.restore();
     }
-
-    // 6. Crisp driver nameplate above the avatar head
-    ctx.save();
-    ctx.font = isHuman ? 'bold 12px Ubuntu, sans-serif' : '11px Ubuntu, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-    const labelW = ctx.measureText(name).width + 10;
-    ctx.beginPath();
-    ctx.roundRect(seatScreenX - labelW * 0.5, seatScreenY - 56, labelW, 15, 3);
-    ctx.fill();
-    ctx.fillStyle = isHuman ? '#fde047' : '#ffffff';
-    ctx.fillText(name, seatScreenX, seatScreenY - 45);
-    ctx.restore();
 }
 
 export const SpeedwayGameView: FC<{}> = () =>
@@ -999,6 +1056,8 @@ export const SpeedwayGameView: FC<{}> = () =>
                     finishMs: 0,
                     spinTimer: 0,
                     spinAngle: 0,
+                    spinGrace: 0,
+                    overSpeedTime: 0,
                     boostTimer: 0,
                     slowTimer: 0,
                     hornTimer: 0,
@@ -1022,6 +1081,8 @@ export const SpeedwayGameView: FC<{}> = () =>
                     finishMs: 0,
                     spinTimer: 0,
                     spinAngle: 0,
+                    spinGrace: 0,
+                    overSpeedTime: 0,
                     boostTimer: 0,
                     slowTimer: 0,
                     hornTimer: 0,
@@ -1361,21 +1422,26 @@ export const SpeedwayGameView: FC<{}> = () =>
                     if (r.boostTimer > 0) r.boostTimer = Math.max(0, r.boostTimer - dt);
                     if (r.slowTimer > 0) r.slowTimer = Math.max(0, r.slowTimer - dt);
                     if (r.hornTimer > 0) r.hornTimer = Math.max(0, r.hornTimer - dt);
+                    if (r.spinGrace > 0) r.spinGrace = Math.max(0, r.spinGrace - dt);
 
                     const sp = sampleAt(samples, totalLen, r.s);
-                    const spAhead = sampleAt(samples, totalLen, r.s + 170);
-                    const maxCurv = Math.max(sp.curvature, spAhead.curvature * 0.85);
-                    // Safe cornering speed — going too fast causes a real slot-car spin-out ("trompo")!
-                    const safeCurveSpeed = maxCurv > 0.0016
-                        ? Math.max(220, (1.18 / Math.max(0.0016, maxCurv)) * 0.56 * gripMul)
+                    const spAhead = sampleAt(samples, totalLen, r.s + 165);
+                    const maxCurv = Math.max(sp.curvature, spAhead.curvature * 0.8);
+                    // Balanced Habbo Speedway cornering speed: gentle curves are full-throttle, sharp hairpins require briefly lifting off gas
+                    const safeCurveSpeed = maxCurv > 0.0029
+                        ? Math.max(335, (1.92 / Math.max(0.0029, maxCurv)) * 0.72 * gripMul)
                         : maxSpeedBase * 1.6;
 
                     if (r.spinTimer > 0)
                     {
                         r.spinTimer = Math.max(0, r.spinTimer - dt);
-                        r.spinAngle += dt * 16.5; // Rapid spinning top ("trompo")!
-                        r.speed = Math.max(40, r.speed * Math.pow(0.22, dt));
-                        // Spawn white/grey tire smoke puffs
+                        r.spinAngle += dt * 15.5; // Rapid spinning top ("trompo")
+                        r.speed = Math.max(120, r.speed * Math.pow(0.28, dt));
+                        if (r.spinTimer <= 0)
+                        {
+                            r.spinGrace = 1.45;
+                            r.overSpeedTime = 0;
+                        }
                         if (Math.random() < 0.75)
                         {
                             const off = SLOT_OFFSETS[r.slot];
@@ -1398,7 +1464,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                         }
                         else
                         {
-                            const aiTarget = Math.min(maxSpeedBase * r.aiSkill, safeCurveSpeed * (0.91 + Math.random() * 0.07));
+                            const aiTarget = Math.min(maxSpeedBase * r.aiSkill, safeCurveSpeed * (0.94 + Math.random() * 0.05));
                             gas = r.speed < aiTarget;
                             if (r.powerups.length > 0 && Math.random() < dt * 0.65)
                             {
@@ -1406,15 +1472,25 @@ export const SpeedwayGameView: FC<{}> = () =>
                             }
                         }
 
-                        const topSpd = maxSpeedBase * (r.boostTimer > 0 ? 1.32 : 1) * (r.slowTimer > 0 ? 0.52 : 1);
-                        if (gas) r.speed = Math.min(topSpd, r.speed + 450 * dt);
-                        else r.speed = Math.max(0, r.speed - 385 * dt);
+                        const topSpd = maxSpeedBase * (r.boostTimer > 0 ? 1.30 : 1) * (r.slowTimer > 0 ? 0.55 : 1);
+                        if (gas) r.speed = Math.min(topSpd, r.speed + 460 * dt);
+                        else r.speed = Math.max(0, r.speed - 640 * dt); // Responsive engine braking when lifting off Space
 
-                        // Trigger real Habbo Speedway spin-out ("trompo") when entering sharp curve too fast!
-                        if (sp.curvature > 0.0017 && r.speed > safeCurveSpeed * 1.16 && r.boostTimer <= 0)
+                        // Only trigger spin-out ("trompo") if player keeps flooring gas through a sharp curve for > 0.24s
+                        const overCurveLimit = sp.curvature > 0.0030 && r.speed > safeCurveSpeed * 1.12 && gas && r.boostTimer <= 0 && r.spinGrace <= 0;
+                        if (overCurveLimit)
                         {
-                            r.spinTimer = 1.35;
-                            r.spinAngle = 0;
+                            r.overSpeedTime += dt;
+                            if (r.overSpeedTime >= 0.24)
+                            {
+                                r.spinTimer = 0.95;
+                                r.spinAngle = 0;
+                                r.overSpeedTime = 0;
+                            }
+                        }
+                        else
+                        {
+                            r.overSpeedTime = Math.max(0, r.overSpeedTime - dt * 2.5);
                         }
                     }
 
@@ -1471,8 +1547,8 @@ export const SpeedwayGameView: FC<{}> = () =>
                     hudAcc = 0;
                     const sorted = [ ...race.racers ].sort((a, b) => b.s - a.s);
                     const myPos = sorted.findIndex(r => r.isHuman) + 1;
-                    const spMe = sampleAt(samples, totalLen, me.s + 185);
-                    const warning = spMe.curvature > 0.0017 && me.speed > 320;
+                    const spMe = sampleAt(samples, totalLen, me.s + 195);
+                    const warning = spMe.curvature > 0.0030 && me.speed > 420;
                     setHud({
                         lap: Math.min(TOTAL_LAPS, me.lap),
                         pos: myPos,
