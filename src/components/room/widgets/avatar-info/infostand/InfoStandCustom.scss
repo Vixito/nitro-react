@@ -325,11 +325,25 @@ body .nitro-infostand-container .nitro-infostand.has-custom-plate,
     &.is-pill.pill-left {
         left: -13px;
         bottom: -4px;
+
+        &.is-native-badge {
+            left: -16px;
+            top: 50%;
+            bottom: auto;
+            transform: translateY(-50%);
+        }
     }
 
     &.is-pill.pill-right {
         right: -13px;
         bottom: -4px;
+
+        &.is-native-badge {
+            right: -16px;
+            top: 50%;
+            bottom: auto;
+            transform: translateY(-50%);
+        }
     }
 }
 
@@ -597,6 +611,10 @@ body.is-mobile-ui .nitro-infostand-container .nitro-infostand .body-image.infost
 
         .sw-plate-emblem {
             margin-right: 4px !important;
+        }
+
+        &.plate-habbten_staff {
+            padding-left: 26px !important;
         }
 
         .infostand-plate-sprite-emblem {

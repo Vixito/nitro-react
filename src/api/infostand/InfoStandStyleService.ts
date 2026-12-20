@@ -56,6 +56,7 @@ export interface InfoStandPlateDecorItem
     img?: string;
     furniId?: number;
     size?: number;
+    preserveNativeSize?: boolean;
 }
 
 export interface InfoStandPlateDef
@@ -379,7 +380,7 @@ export const INFOSTAND_PLATES: InfoStandPlateDef[] = [
         bgImageUrl: staffPlateBgImg,
         bgImageOpacity: 0.96,
         decors: [
-            { slot: 'br', img: admStaffBadgeImg, size: 40 }
+            { slot: 'br', img: admStaffBadgeImg, size: 40, preserveNativeSize: true }
         ],
         pattern: 'none'
     },

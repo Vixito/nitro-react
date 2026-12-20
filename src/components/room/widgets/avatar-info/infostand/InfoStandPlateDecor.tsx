@@ -14,6 +14,19 @@ const DecorSprite: FC<{ item: InfoStandPlateDecorItem; compact?: boolean; pillSi
 
     if(pillSide)
     {
+        if(item.preserveNativeSize)
+        {
+            const px = item.size || 40;
+            return (
+                <img
+                    src={ src }
+                    alt=""
+                    className={ `infostand-plate-decor is-pill pill-${ pillSide } is-native-badge` }
+                    style={ { width: `${ px }px`, height: `${ px }px`, maxWidth: `${ px }px`, maxHeight: `${ px }px` } }
+                    draggable={ false }
+                />
+            );
+        }
         const px = Math.min(28, Math.round((item.size || 32) * 0.72));
         return (
             <img
@@ -26,14 +39,14 @@ const DecorSprite: FC<{ item: InfoStandPlateDecorItem; compact?: boolean; pillSi
         );
     }
 
-    const px = compact ? Math.round((item.size || 32) * 0.78) : (item.size || 34);
+    const px = item.preserveNativeSize ? (item.size || 40) : (compact ? Math.round((item.size || 32) * 0.78) : (item.size || 34));
 
     return (
         <img
             src={ src }
             alt=""
-            className={ `infostand-plate-decor slot-${ item.slot }` }
-            style={ { maxWidth: `${ px }px`, maxHeight: `${ px }px` } }
+            className={ `infostand-plate-decor slot-${ item.slot } ${ item.preserveNativeSize ? 'is-native-badge' : '' }` }
+            style={ item.preserveNativeSize ? { width: `${ px }px`, height: `${ px }px`, maxWidth: `${ px }px`, maxHeight: `${ px }px` } : { maxWidth: `${ px }px`, maxHeight: `${ px }px` } }
             draggable={ false }
         />
     );

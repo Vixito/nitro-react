@@ -735,7 +735,7 @@ export const InfoStandShockwaveView: FC<InfoStandShockwaveViewProps> = props =>
 
                 {/* Pill Capsule */}
                 <div
-                    className={ `stage-pill ${ !avatarInfo ? 'empty' : '' } ${ isUser && customPlate.id !== 'default' ? `has-custom-plate infostand-pattern-${ customPlate.pattern || 'none' }` : '' }` }
+                    className={ `stage-pill ${ !avatarInfo ? 'empty' : '' } ${ isUser && customPlate.id !== 'default' ? `has-custom-plate plate-${ customPlate.id } infostand-pattern-${ customPlate.pattern || 'none' }` : '' }` }
                     style={ (isUser && customPlate.id !== 'default') ? ({
                         '--is-plate-bg': customPlate.bgStyle,
                         '--is-plate-border': customPlate.borderColor,
