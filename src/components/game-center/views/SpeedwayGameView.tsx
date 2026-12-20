@@ -21,6 +21,8 @@ import speedwayGrandstandImg from '../../../assets/images/gamecenter/speedway/sp
 import speedwayHowtoImg from '../../../assets/images/gamecenter/speedway/speedway_howto.webp';
 import speedwayPodiumImg from '../../../assets/images/gamecenter/speedway/speedway_podium.webp';
 import speedwayLightsImg from '../../../assets/images/gamecenter/speedway/speedway_lights.png';
+import speedwayRedBtnImg from '../../../assets/images/gamecenter/speedway/speedway_red_btn.png';
+import speedwayPuSlotsImg from '../../../assets/images/gamecenter/speedway/speedway_pu_slots.png';
 import sprayRedImg from '../../../assets/images/gamecenter/speedway/spray_red.png';
 import sprayBlueImg from '../../../assets/images/gamecenter/speedway/spray_blue.png';
 import sprayYellowImg from '../../../assets/images/gamecenter/speedway/spray_yellow.png';
@@ -47,7 +49,8 @@ interface TrackDef
     subtitle: string;
     groundImg: string;
     groundFallback: string;
-    trackColor: string;
+    roadColor: string;
+    roadEdgeLine: string;
     curbA: string;
     curbB: string;
     points: Array<{ x: number; y: number }>;
@@ -66,11 +69,11 @@ interface CarDef
 
 const CARS: CarDef[] = [
     { id: 'c1',  name: 'Fórmula Habbten', thumb: carC1Img,  bodyColor: '#dc2626', accentColor: '#facc15', topSpeed: 1.04, grip: 1.00 },
-    { id: 'c2',  name: 'Descapotable',    thumb: carC2Img,  bodyColor: '#2563eb', accentColor: '#e2e8f0', topSpeed: 0.99, grip: 1.06 },
+    { id: 'c2',  name: 'Descapotable',    thumb: carC2Img,  bodyColor: '#2563eb', accentColor: '#e2e8f0', topSpeed: 0.99, grip: 1.07 },
     { id: 'c3',  name: 'Deportivo GT',    thumb: carC3Img,  bodyColor: '#f97316', accentColor: '#111827', topSpeed: 1.03, grip: 1.02 },
-    { id: 'c10', name: 'Tractor Turbo',   thumb: carC10Img, bodyColor: '#16a34a', accentColor: '#fde047', topSpeed: 0.96, grip: 1.12 },
+    { id: 'c10', name: 'Tractor Turbo',   thumb: carC10Img, bodyColor: '#16a34a', accentColor: '#fde047', topSpeed: 0.96, grip: 1.13 },
     { id: 'c11', name: 'OVNI Galáctico',  thumb: carC11Img, bodyColor: '#7c3aed', accentColor: '#38bdf8', topSpeed: 1.05, grip: 0.98 },
-    { id: 'c12', name: 'Furgoneta Retro', thumb: carC12Img, bodyColor: '#0ea5e9', accentColor: '#ffffff', topSpeed: 0.98, grip: 1.08 },
+    { id: 'c12', name: 'Furgoneta Retro', thumb: carC12Img, bodyColor: '#0ea5e9', accentColor: '#ffffff', topSpeed: 0.98, grip: 1.09 },
     { id: 'c13', name: 'Pato Móvil',      thumb: carC13Img, bodyColor: '#eab308', accentColor: '#ea580c', topSpeed: 1.01, grip: 1.05 }
 ];
 
@@ -88,47 +91,50 @@ const TRACKS: TrackDef[] = [
     {
         id: 'classic',
         name: 'Circuito Clásico',
-        subtitle: 'Óvalo con chicana rápida sobre pradera',
+        subtitle: 'Tierra clásica con chicana rápida sobre pradera',
         groundImg: groundGrassImg,
-        groundFallback: '#3d6e29',
-        trackColor: '#363b42',
-        curbA: '#ef4444',
-        curbB: '#ffffff',
+        groundFallback: '#6b7e34',
+        roadColor: '#9c8e70',
+        roadEdgeLine: '#f2efe6',
+        curbA: '#c81e1e',
+        curbB: '#ececec',
         points: [
-            { x: 0.24, y: 0.24 }, { x: 0.50, y: 0.17 }, { x: 0.78, y: 0.22 },
-            { x: 0.87, y: 0.44 }, { x: 0.78, y: 0.68 }, { x: 0.60, y: 0.78 },
-            { x: 0.48, y: 0.64 }, { x: 0.34, y: 0.78 }, { x: 0.16, y: 0.70 },
-            { x: 0.12, y: 0.44 }
+            { x: 0.18, y: 0.22 }, { x: 0.50, y: 0.15 }, { x: 0.82, y: 0.22 },
+            { x: 0.88, y: 0.46 }, { x: 0.78, y: 0.74 }, { x: 0.58, y: 0.82 },
+            { x: 0.48, y: 0.63 }, { x: 0.34, y: 0.80 }, { x: 0.14, y: 0.72 },
+            { x: 0.11, y: 0.45 }
         ]
     },
     {
         id: 'desert',
         name: 'Desierto Turbo',
-        subtitle: 'Curvas amplias de alta velocidad',
+        subtitle: 'Curvas amplias de alta velocidad sobre arena',
         groundImg: groundSandImg,
-        groundFallback: '#d4a652',
-        trackColor: '#403b36',
-        curbA: '#f59e0b',
+        groundFallback: '#d6a856',
+        roadColor: '#8e7c62',
+        roadEdgeLine: '#fff6de',
+        curbA: '#d97706',
         curbB: '#1f2937',
         points: [
-            { x: 0.20, y: 0.28 }, { x: 0.42, y: 0.16 }, { x: 0.68, y: 0.28 },
-            { x: 0.84, y: 0.22 }, { x: 0.88, y: 0.50 }, { x: 0.76, y: 0.78 },
-            { x: 0.46, y: 0.82 }, { x: 0.22, y: 0.74 }, { x: 0.13, y: 0.52 }
+            { x: 0.18, y: 0.26 }, { x: 0.42, y: 0.14 }, { x: 0.68, y: 0.28 },
+            { x: 0.85, y: 0.20 }, { x: 0.89, y: 0.52 }, { x: 0.76, y: 0.80 },
+            { x: 0.46, y: 0.84 }, { x: 0.20, y: 0.76 }, { x: 0.12, y: 0.52 }
         ]
     },
     {
         id: 'arctic',
         name: 'Pista Ártica',
-        subtitle: 'Curvas técnicas sobre hielo resbaladizo',
+        subtitle: 'Curvas cerradas sobre hielo resbaladizo',
         groundImg: groundSnowImg,
-        groundFallback: '#cbe5f5',
-        trackColor: '#3a4b5c',
-        curbA: '#38bdf8',
+        groundFallback: '#cde6f5',
+        roadColor: '#7e9cb0',
+        roadEdgeLine: '#ffffff',
+        curbA: '#0284c7',
         curbB: '#ffffff',
         points: [
-            { x: 0.22, y: 0.20 }, { x: 0.56, y: 0.16 }, { x: 0.82, y: 0.28 },
-            { x: 0.72, y: 0.48 }, { x: 0.86, y: 0.68 }, { x: 0.62, y: 0.82 },
-            { x: 0.32, y: 0.78 }, { x: 0.14, y: 0.60 }, { x: 0.24, y: 0.40 }
+            { x: 0.20, y: 0.18 }, { x: 0.56, y: 0.14 }, { x: 0.84, y: 0.28 },
+            { x: 0.72, y: 0.49 }, { x: 0.86, y: 0.70 }, { x: 0.60, y: 0.84 },
+            { x: 0.30, y: 0.80 }, { x: 0.13, y: 0.60 }, { x: 0.23, y: 0.39 }
         ]
     },
     {
@@ -136,25 +142,43 @@ const TRACKS: TrackDef[] = [
         name: 'Gran Premio Urbano',
         subtitle: 'Circuito técnico de 4 esquinas rápidas',
         groundImg: groundCityImg,
-        groundFallback: '#9aa3ad',
-        trackColor: '#2d3138',
-        curbA: '#facc15',
-        curbB: '#111827',
+        groundFallback: '#8f98a3',
+        roadColor: '#565c66',
+        roadEdgeLine: '#f8fafc',
+        curbA: '#eab308',
+        curbB: '#18181b',
         points: [
-            { x: 0.18, y: 0.22 }, { x: 0.82, y: 0.20 }, { x: 0.86, y: 0.50 },
-            { x: 0.66, y: 0.52 }, { x: 0.66, y: 0.78 }, { x: 0.18, y: 0.80 },
-            { x: 0.14, y: 0.48 }
+            { x: 0.16, y: 0.20 }, { x: 0.84, y: 0.18 }, { x: 0.87, y: 0.50 },
+            { x: 0.65, y: 0.52 }, { x: 0.65, y: 0.80 }, { x: 0.16, y: 0.82 },
+            { x: 0.13, y: 0.48 }
         ]
     }
 ];
 
 const TOTAL_LAPS = 3;
-const LANE_OFFSETS = [ -18, -6, 6, 18 ];
+const WORLD_W = 1900;
+const WORLD_H = 1480;
+const ROAD_HALF_W = 76;
+const SLOT_OFFSETS = [ -42, -14, 14, 42 ]; // 4 fixed slot-car rails!
+
+const PU_ICONS: Record<PowerupType, string> = {
+    boost: puBoostImg,
+    glue: puGlueImg,
+    mine: puMineImg,
+    missile: puMissileImg
+};
+
+const PU_LABELS: Record<PowerupType, string> = {
+    boost: 'Turbo',
+    glue: 'Pegamento',
+    mine: 'Mina',
+    missile: 'Misil'
+};
 
 interface SampledPoint
 {
-    x: number;
-    y: number;
+    wx: number;
+    wy: number;
     tx: number;
     ty: number;
     nx: number;
@@ -170,21 +194,21 @@ interface Racer
     isHuman: boolean;
     color: string;
     carId: string;
-    lane: number;
-    laneVisual: number;
-    s: number; // distance along track
-    speed: number; // px/sec
+    slot: number; // Fixed slot rail 0..3 (NO left/right lane switching!)
+    s: number;
+    speed: number;
     lap: number;
     lapStartMs: number;
     bestLapMs: number;
     finished: boolean;
     finishMs: number;
     spinTimer: number;
+    spinAngle: number;
     boostTimer: number;
     slowTimer: number;
-    powerup: PowerupType | null;
+    hornTimer: number;
+    powerups: PowerupType[]; // Up to 3 power-up slots (official Image 63!)
     aiSkill: number;
-    aiLaneTimer: number;
 }
 
 interface Hazard
@@ -192,7 +216,7 @@ interface Hazard
     id: number;
     type: 'glue' | 'mine';
     s: number;
-    lane: number;
+    slot: number;
     ownerId: string;
     life: number;
 }
@@ -200,16 +224,34 @@ interface Hazard
 interface TrackPickup
 {
     s: number;
-    lane: number;
+    slot: number;
     type: PowerupType;
     cooldown: number;
 }
 
+interface SmokePuff
+{
+    wx: number;
+    wy: number;
+    r: number;
+    alpha: number;
+    dark: boolean;
+}
+
+function toIso(wx: number, wy: number): { ix: number; iy: number }
+{
+    return {
+        ix: (wx - wy) * 0.72,
+        iy: (wx + wy) * 0.36
+    };
+}
+
 function buildSpline(pts: Array<{ x: number; y: number }>, w: number, h: number): { samples: SampledPoint[]; totalLen: number }
 {
-    const raw: Array<{ x: number; y: number }> = [];
+    const raw: Array<{ wx: number; wy: number }> = [];
     const n = pts.length;
-    const stepsPerSeg = 28;
+    const stepsPerSeg = 34;
+
     for (let i = 0; i < n; i++)
     {
         const p0 = pts[(i - 1 + n) % n];
@@ -223,156 +265,349 @@ function buildSpline(pts: Array<{ x: number; y: number }>, w: number, h: number)
             const t3 = t2 * t;
             const x = 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
             const y = 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);
-            raw.push({ x: x * w, y: y * h });
+            raw.push({ wx: x * w, wy: y * h });
         }
     }
 
     const samples: SampledPoint[] = [];
-    let totalLen = 0;
+    let dist = 0;
     for (let i = 0; i < raw.length; i++)
     {
         const prev = raw[(i - 1 + raw.length) % raw.length];
-        const curr = raw[i];
+        const cur = raw[i];
         const next = raw[(i + 1) % raw.length];
-        if (i > 0) totalLen += Math.hypot(curr.x - prev.x, curr.y - prev.y);
-        const dx = next.x - prev.x;
-        const dy = next.y - prev.y;
+        if (i > 0) dist += Math.hypot(cur.wx - prev.wx, cur.wy - prev.wy);
+        const dx = next.wx - prev.wx;
+        const dy = next.wy - prev.wy;
         const len = Math.hypot(dx, dy) || 1;
         const tx = dx / len;
         const ty = dy / len;
         const nx = -ty;
         const ny = tx;
 
-        const prevDx = curr.x - prev.x;
-        const prevDy = curr.y - prev.y;
-        const nextDx = next.x - curr.x;
-        const nextDy = next.y - curr.y;
-        const a1 = Math.atan2(prevDy, prevDx);
-        const a2 = Math.atan2(nextDy, nextDx);
-        let da = Math.abs(a2 - a1);
-        if (da > Math.PI) da = Math.PI * 2 - da;
+        const v1x = cur.wx - prev.wx;
+        const v1y = cur.wy - prev.wy;
+        const v2x = next.wx - cur.wx;
+        const v2y = next.wy - cur.wy;
+        const l1 = Math.hypot(v1x, v1y) || 1;
+        const l2 = Math.hypot(v2x, v2y) || 1;
+        const dot = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (l1 * l2)));
+        const angleDiff = Math.acos(dot);
+        const curvature = angleDiff / Math.max(1, (l1 + l2) * 0.5);
 
-        samples.push({ x: curr.x, y: curr.y, tx, ty, nx, ny, curvature: da, dist: totalLen });
+        samples.push({ wx: cur.wx, wy: cur.wy, tx, ty, nx, ny, curvature, dist });
     }
-    totalLen += Math.hypot(raw[0].x - raw[raw.length - 1].x, raw[0].y - raw[raw.length - 1].y);
+    const last = raw[raw.length - 1];
+    const first = raw[0];
+    const totalLen = dist + Math.hypot(first.wx - last.wx, first.wy - last.wy);
     return { samples, totalLen };
 }
 
 function sampleAt(samples: SampledPoint[], totalLen: number, s: number): SampledPoint
 {
     const wrapped = ((s % totalLen) + totalLen) % totalLen;
-    const approxIdx = Math.floor((wrapped / totalLen) * samples.length) % samples.length;
-    return samples[approxIdx] || samples[0];
+    let lo = 0;
+    let hi = samples.length - 1;
+    while (lo < hi)
+    {
+        const mid = (lo + hi + 1) >> 1;
+        if (samples[mid].dist <= wrapped) lo = mid;
+        else hi = mid - 1;
+    }
+    return samples[lo];
 }
 
 function formatMs(ms: number): string
 {
-    if (!ms || ms <= 0) return '--:--.--';
-    const mins = Math.floor(ms / 60000);
-    const secs = Math.floor((ms % 60000) / 1000);
-    const hun = Math.floor((ms % 1000) / 10);
-    return `${ String(mins).padStart(2, '0') }:${ String(secs).padStart(2, '0') }.${ String(hun).padStart(2, '0') }`;
+    const clamped = Math.max(0, Math.round(ms));
+    const mins = Math.floor(clamped / 60000);
+    const secs = Math.floor((clamped % 60000) / 1000);
+    const cent = Math.floor((clamped % 1000) / 10);
+    return `${ String(mins).padStart(2, '0') }:${ String(secs).padStart(2, '0') }.${ String(cent).padStart(2, '0') }`;
+}
+
+function shadeHex(hex: string, factor: number): string
+{
+    const clean = hex.replace('#', '');
+    if(clean.length !== 6) return hex;
+    const r = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(0, 2), 16) * factor)));
+    const g = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(2, 4), 16) * factor)));
+    const b = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(4, 6), 16) * factor)));
+    return `rgb(${ r },${ g },${ b })`;
+}
+
+function playHornBeep(): void
+{
+    try
+    {
+        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if(!Ctx) return;
+        const ctx = new Ctx();
+        const now = ctx.currentTime;
+        [ 440, 554.37 ].forEach(freq =>
+        {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(0.08, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.24);
+        });
+    }
+    catch {}
+}
+
+function drawIsoCar(
+    ctx: CanvasRenderingContext2D,
+    sx: number,
+    sy: number,
+    isoAngle: number,
+    color: string,
+    isBoost: boolean,
+    isSpinning: boolean,
+    name: string,
+    isHuman: boolean,
+    hornTimer: number
+)
+{
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    // Ground drop shadow (oval)
+    ctx.save();
+    ctx.scale(1, 0.58);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+    ctx.beginPath();
+    ctx.arc(2, 12, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.rotate(isoAngle);
+
+    // 4 chunky Habbo wheels
+    ctx.fillStyle = '#111827';
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 1.5;
+    const wheelRects: Array<[number, number, number, number]> = [
+        [ -16, -13, 10, 5 ], [ 7, -13, 10, 5 ],
+        [ -16, 8, 10, 5 ], [ 7, 8, 10, 5 ]
+    ];
+    for(const [ wx, wy, ww, wh ] of wheelRects)
+    {
+        ctx.fillRect(wx, wy, ww, wh);
+        ctx.strokeRect(wx, wy, ww, wh);
+    }
+
+    // Lower 3D chassis depth skirt
+    ctx.fillStyle = shadeHex(color, 0.62);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-20, -8, 40, 20, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Main top painted body (lifted slightly for 2.5D Habbo pixel feel)
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(-20, -12, 40, 18, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Hood highlight & racing stripe
+    ctx.fillStyle = shadeHex(color, 1.25);
+    ctx.fillRect(-14, -10, 28, 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-14, -4, 30, 3);
+
+    // Rear spoiler wing
+    ctx.fillStyle = shadeHex(color, 0.78);
+    ctx.fillRect(-23, -13, 6, 20);
+    ctx.strokeRect(-23, -13, 6, 20);
+
+    // Cockpit opening
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(-7, -9, 15, 12, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // White Habbo racing helmet driver inside cockpit!
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, -3, 6.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Visor
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(2, -6, 4, 6);
+
+    // Turbo flame exhaust
+    if(isBoost)
+    {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(-23, -6);
+        ctx.lineTo(-38 - Math.random() * 14, -3);
+        ctx.lineTo(-23, 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(-23, -4);
+        ctx.lineTo(-31 - Math.random() * 8, -3);
+        ctx.lineTo(-23, -1);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    ctx.restore();
+
+    // Spinning-top ("trompo") motion rings around car when spinning out!
+    if(isSpinning)
+    {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([ 6, 5 ]);
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + 2, 28, 15, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // Horn bubble
+    if(hornTimer > 0)
+    {
+        ctx.save();
+        ctx.font = 'bold 11px Ubuntu, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(sx - 24, sy - 46, 48, 17, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#dc2626';
+        ctx.textAlign = 'center';
+        ctx.fillText('¡BEEP!', sx, sy - 34);
+        ctx.restore();
+    }
+
+    // Driver name plate
+    ctx.save();
+    ctx.font = isHuman ? 'bold 12px Ubuntu, sans-serif' : '11px Ubuntu, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000000';
+    ctx.fillText(name, sx + 1, sy - 23);
+    ctx.fillStyle = isHuman ? '#fde047' : '#ffffff';
+    ctx.fillText(name, sx, sy - 24);
+    ctx.restore();
 }
 
 export const SpeedwayGameView: FC<{}> = () =>
 {
-    const { setIsSpeedwayPlaying, setIsVisible } = useGameCenter();
-    const myUsername = GetSessionDataManager()?.userName || 'Piloto';
+    const { setIsSpeedwayPlaying = null } = useGameCenter();
+    const myUsername = useMemo(() => GetSessionDataManager()?.userName || 'Piloto', []);
 
     const [ stage, setStage ] = useState<Stage>('garage');
     const [ selectedTrackId, setSelectedTrackId ] = useState<string>('classic');
     const [ selectedCarId, setSelectedCarId ] = useState<string>('c1');
     const [ selectedPaint, setSelectedPaint ] = useState<string>('#dc2626');
-    const [ countdown, setCountdown ] = useState<number>(3);
-    const [ rematchCountdown, setRematchCountdown ] = useState<number>(15);
-    const [ rematchBusy, setRematchBusy ] = useState<boolean>(false);
-    const [ rematchError, setRematchError ] = useState<string | null>(null);
-    const autoRematchFiredRef = useRef<boolean>(false);
-
+    const [ lbTab, setLbTab ] = useState<'week' | 'all' | 'friends'>('week');
+    const [ lbEntries, setLbEntries ] = useState<Array<{ username: string; score: number }>>([]);
+    const [ countdown, setCountdown ] = useState<number>(0);
+    const [ gasPressedUi, setGasPressedUi ] = useState<boolean>(false);
     const [ hud, setHud ] = useState<{
         lap: number;
         pos: number;
         speedPct: number;
-        powerup: PowerupType | null;
+        powerups: PowerupType[];
         raceTimeMs: number;
-        bestLapMs: number;
         warning: boolean;
-    }>({ lap: 1, pos: 1, speedPct: 0, powerup: null, raceTimeMs: 0, bestLapMs: 0, warning: false });
-
+        spinning: boolean;
+    }>({ lap: 1, pos: 1, speedPct: 0, powerups: [], raceTimeMs: 0, warning: false, spinning: false });
     const [ standings, setStandings ] = useState<Array<{ name: string; isHuman: boolean; pos: number; timeMs: number; bestLapMs: number; color: string }>>([]);
     const [ finishData, setFinishData ] = useState<{ score: number; reward_credits: number; reward_duckets: number } | null>(null);
-    const [ lbTab, setLbTab ] = useState<'week' | 'all' | 'friends'>('week');
-    const [ lbEntries, setLbEntries ] = useState<Array<{ username: string; score: number; wins: number; best_lap_ms: number }>>([]);
+    const [ rematchCountdown, setRematchCountdown ] = useState<number>(15);
+    const [ rematchBusy, setRematchBusy ] = useState<boolean>(false);
+    const [ rematchError, setRematchError ] = useState<string>('');
 
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
-    const keysRef = useRef<{ gas: boolean; left: boolean; right: boolean; usePu: boolean }>({ gas: false, left: false, right: false, usePu: false });
+    const keysRef = useRef<{ gas: boolean; useSlot: number; horn: boolean }>({ gas: false, useSlot: -1, horn: false });
+    const autoRematchFiredRef = useRef<boolean>(false);
     const raceRef = useRef<{
         racers: Racer[];
         hazards: Hazard[];
         pickups: TrackPickup[];
+        smoke: SmokePuff[];
         nextHazardId: number;
         startTimeMs: number;
         countdownLeft: number;
-        powerupsUsed: number;
         finished: boolean;
+        powerupsUsed: number;
+        camIx: number;
+        camIy: number;
+        camInit: boolean;
     } | null>(null);
 
     const selectedTrack = useMemo(() => TRACKS.find(t => t.id === selectedTrackId) || TRACKS[0], [ selectedTrackId ]);
     const selectedCar = useMemo(() => CARS.find(c => c.id === selectedCarId) || CARS[0], [ selectedCarId ]);
 
-    const loadLeaderboard = useCallback(async (tab: 'week' | 'all' | 'friends') =>
+    useEffect(() =>
     {
-        try
+        window.dispatchEvent(new CustomEvent('habbten-minigame-state', { detail: { active: true } }));
+        return () =>
         {
-            const res = await fetch(`/api/games/speedway/leaderboard?type=${ tab }`, { credentials: 'include' });
-            const json = await res.json();
-            if (json?.success && Array.isArray(json.entries)) setLbEntries(json.entries);
-        }
-        catch {}
+            window.dispatchEvent(new CustomEvent('habbten-minigame-state', { detail: { active: false } }));
+        };
     }, []);
 
     useEffect(() =>
     {
-        if (stage === 'garage' || stage === 'results') loadLeaderboard(lbTab);
-    }, [ stage, lbTab, loadLeaderboard ]);
+        let alive = true;
+        fetch(`/api/games/speedway/leaderboard?period=${ lbTab }`, { credentials: 'include' })
+            .then(r => r.json())
+            .then(d => { if (alive && d?.success) setLbEntries(d.entries || []); })
+            .catch(() => {});
+        return () => { alive = false; };
+    }, [ lbTab, stage ]);
 
     const handleLeave = useCallback(() =>
     {
-        setIsSpeedwayPlaying(false);
-        setIsVisible(true);
-    }, [ setIsSpeedwayPlaying, setIsVisible ]);
+        if (setIsSpeedwayPlaying) setIsSpeedwayPlaying(false);
+    }, [ setIsSpeedwayPlaying ]);
 
     const startRace = useCallback(async () =>
     {
         setRematchBusy(true);
-        setRematchError(null);
+        setRematchError('');
         try
         {
-            const res = await fetch('/api/games/speedway/start', {
-                method: 'POST',
-                credentials: 'include',
-                headers: { 'Content-Type': 'application/json' }
-            });
-            const data = await res.json();
-            if (!res.ok || !data.success)
+            const res = await fetch('/api/games/speedway/start', { method: 'POST', credentials: 'include' });
+            const json = await res.json();
+            if (!json?.success)
             {
-                setRematchError(data.error || 'No se pudo iniciar la carrera.');
+                setRematchError(json?.error || 'No se pudo iniciar la carrera.');
                 setRematchBusy(false);
                 return;
             }
-            const botNames = [ 'TurboMax', 'NitroVix', 'RayoPixel' ];
-            const botColors = [ '#2563eb', '#16a34a', '#9333ea' ];
-            const botCars = [ 'c3', 'c11', 'c13' ];
+
+            const aiNames = [ 'TurboPixel', 'RayoVeloz', 'NitroMax' ];
+            const aiColors = [ '#2563eb', '#16a34a', '#9333ea' ];
             const racers: Racer[] = [
                 {
-                    id: 'human',
+                    id: 'me',
                     name: myUsername,
                     isHuman: true,
                     color: selectedPaint,
                     carId: selectedCar.id,
-                    lane: 1,
-                    laneVisual: 1,
-                    s: 0,
+                    slot: 1,
+                    s: 20,
                     speed: 0,
                     lap: 1,
                     lapStartMs: 0,
@@ -380,21 +615,21 @@ export const SpeedwayGameView: FC<{}> = () =>
                     finished: false,
                     finishMs: 0,
                     spinTimer: 0,
+                    spinAngle: 0,
                     boostTimer: 0,
                     slowTimer: 0,
-                    powerup: null,
-                    aiSkill: 1,
-                    aiLaneTimer: 0
+                    hornTimer: 0,
+                    powerups: [ 'boost' ],
+                    aiSkill: 1
                 },
-                ...botNames.map((bname, i) => ({
-                    id: `bot_${ i }`,
-                    name: bname,
+                ...aiNames.map((n, idx) => ({
+                    id: `ai-${ idx }`,
+                    name: n,
                     isHuman: false,
-                    color: botColors[i],
-                    carId: botCars[i],
-                    lane: i === 0 ? 0 : (i === 1 ? 2 : 3),
-                    laneVisual: i === 0 ? 0 : (i === 1 ? 2 : 3),
-                    s: -12 * (i + 1),
+                    color: aiColors[idx],
+                    carId: CARS[(idx + 1) % CARS.length].id,
+                    slot: idx === 0 ? 0 : (idx === 1 ? 2 : 3),
+                    s: 20,
                     speed: 0,
                     lap: 1,
                     lapStartMs: 0,
@@ -402,34 +637,44 @@ export const SpeedwayGameView: FC<{}> = () =>
                     finished: false,
                     finishMs: 0,
                     spinTimer: 0,
+                    spinAngle: 0,
                     boostTimer: 0,
                     slowTimer: 0,
-                    powerup: null,
-                    aiSkill: 0.86 + i * 0.055,
-                    aiLaneTimer: 1.5 + i
+                    hornTimer: 0,
+                    powerups: [] as PowerupType[],
+                    aiSkill: 0.90 + idx * 0.045
                 }))
             ];
 
             const puTypes: PowerupType[] = [ 'boost', 'glue', 'mine', 'missile' ];
-            const pickups: TrackPickup[] = [ 0.2, 0.45, 0.68, 0.88 ].map((frac, idx) => ({
-                s: frac,
-                lane: idx % 4,
-                type: puTypes[idx % puTypes.length],
-                cooldown: 0
-            }));
+            const pickups: TrackPickup[] = [];
+            for (let i = 0; i < 10; i++)
+            {
+                pickups.push({
+                    s: 420 + i * 440,
+                    slot: i % 4,
+                    type: puTypes[i % puTypes.length],
+                    cooldown: 0
+                });
+            }
 
             raceRef.current = {
                 racers,
                 hazards: [],
                 pickups,
+                smoke: [],
                 nextHazardId: 1,
                 startTimeMs: 0,
-                countdownLeft: 3.0,
+                countdownLeft: 3.1,
+                finished: false,
                 powerupsUsed: 0,
-                finished: false
+                camIx: 0,
+                camIy: 0,
+                camInit: false
             };
             setFinishData(null);
             setCountdown(3);
+            setGasPressedUi(false);
             autoRematchFiredRef.current = false;
             setStage('racing');
         }
@@ -460,7 +705,7 @@ export const SpeedwayGameView: FC<{}> = () =>
         return () => clearTimeout(t);
     }, [ stage, rematchCountdown, rematchBusy, startRace ]);
 
-    // Keyboard controls
+    // True Habbo Speedway keyboard controls: ONLY Space/Up/W accelerate, 1/2/3 power-ups, H horn!
     useEffect(() =>
     {
         if (stage !== 'racing') return;
@@ -470,26 +715,29 @@ export const SpeedwayGameView: FC<{}> = () =>
             {
                 e.preventDefault();
                 keysRef.current.gas = true;
+                setGasPressedUi(true);
             }
-            if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'KeyQ')
-            {
-                e.preventDefault();
-                keysRef.current.left = true;
-            }
-            if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'KeyE')
-            {
-                e.preventDefault();
-                keysRef.current.right = true;
-            }
+            if (e.code === 'Digit1' || e.code === 'Numpad1') { e.preventDefault(); keysRef.current.useSlot = 0; }
+            if (e.code === 'Digit2' || e.code === 'Numpad2') { e.preventDefault(); keysRef.current.useSlot = 1; }
+            if (e.code === 'Digit3' || e.code === 'Numpad3') { e.preventDefault(); keysRef.current.useSlot = 2; }
             if (e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight')
             {
                 e.preventDefault();
-                keysRef.current.usePu = true;
+                keysRef.current.useSlot = 0;
+            }
+            if (e.code === 'KeyH')
+            {
+                e.preventDefault();
+                keysRef.current.horn = true;
             }
         };
         const onUp = (e: KeyboardEvent) =>
         {
-            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keysRef.current.gas = false;
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')
+            {
+                keysRef.current.gas = false;
+                setGasPressedUi(false);
+            }
         };
         window.addEventListener('keydown', onDown);
         window.addEventListener('keyup', onUp);
@@ -497,11 +745,12 @@ export const SpeedwayGameView: FC<{}> = () =>
         {
             window.removeEventListener('keydown', onDown);
             window.removeEventListener('keyup', onUp);
-            keysRef.current = { gas: false, left: false, right: false, usePu: false };
+            keysRef.current = { gas: false, useSlot: -1, horn: false };
+            setGasPressedUi(false);
         };
     }, [ stage ]);
 
-    // Main Canvas Race Loop
+    // Main Full-Viewport Isometric Habbo Speedway Loop
     useEffect(() =>
     {
         if (stage !== 'racing') return;
@@ -512,12 +761,18 @@ export const SpeedwayGameView: FC<{}> = () =>
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        const W = 900;
-        const H = 560;
-        canvas.width = W;
-        canvas.height = H;
+        const resizeCanvas = () =>
+        {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = Math.max(640, Math.round(rect.width * dpr));
+            canvas.height = Math.max(420, Math.round(rect.height * dpr));
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
 
-        const { samples, totalLen } = buildSpline(selectedTrack.points, W, H);
+        const { samples, totalLen } = buildSpline(selectedTrack.points, WORLD_W, WORLD_H);
         const loadImg = (src: string) => { const im = new Image(); im.src = src; return im; };
         const groundIm = loadImg(selectedTrack.groundImg);
         const puImgs: Record<PowerupType, HTMLImageElement> = {
@@ -532,24 +787,31 @@ export const SpeedwayGameView: FC<{}> = () =>
         const pineIm = loadImg(propPineImg);
         const barrelIm = loadImg(propBarrelImg);
 
-        // Decorative props positioned safely outside track centerline
-        const props: Array<{ x: number; y: number; im: HTMLImageElement }> = [];
-        for (let i = 0; i < 18; i++)
+        // Place isometric roadside scenery safely outside track
+        const props: Array<{ wx: number; wy: number; ix: number; iy: number; im: HTMLImageElement }> = [];
+        for (let i = 0; i < 42; i++)
         {
-            const px = 40 + ((i * 197) % (W - 80));
-            const py = 40 + ((i * 131) % (H - 80));
-            const tooClose = samples.some(sp => Math.hypot(sp.x - px, sp.y - py) < 62);
+            const wx = 80 + ((i * 397) % (WORLD_W - 160));
+            const wy = 80 + ((i * 271) % (WORLD_H - 160));
+            const tooClose = samples.some(sp => Math.hypot(sp.wx - wx, sp.wy - wy) < ROAD_HALF_W + 58);
             if (!tooClose)
             {
-                props.push({ x: px, y: py, im: i % 3 === 0 ? barrelIm : (selectedTrack.id === 'arctic' ? pineIm : tree1Im) });
+                const iso = toIso(wx, wy);
+                props.push({
+                    wx,
+                    wy,
+                    ix: iso.ix,
+                    iy: iso.iy,
+                    im: i % 4 === 0 ? barrelIm : (selectedTrack.id === 'arctic' ? pineIm : tree1Im)
+                });
             }
         }
 
         let raf = 0;
         let lastTs = performance.now();
         let hudAcc = 0;
-        const maxSpeedBase = 290 * selectedCar.topSpeed;
-        const gripMul = (selectedTrack.id === 'arctic' ? 0.86 : 1.0) * selectedCar.grip;
+        const maxSpeedBase = 480 * selectedCar.topSpeed;
+        const gripMul = (selectedTrack.id === 'arctic' ? 0.84 : 1.0) * selectedCar.grip;
 
         const finishRace = async () =>
         {
@@ -567,7 +829,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                 name: r.name,
                 isHuman: r.isHuman,
                 pos: idx + 1,
-                timeMs: r.finished ? r.finishMs : Math.round(nowMs + (TOTAL_LAPS * totalLen - r.s) * 4),
+                timeMs: r.finished ? r.finishMs : Math.round(nowMs + (TOTAL_LAPS * totalLen - r.s) * 2.5),
                 bestLapMs: r.bestLapMs || Math.round(nowMs / TOTAL_LAPS),
                 color: r.color
             }));
@@ -616,10 +878,47 @@ export const SpeedwayGameView: FC<{}> = () =>
             catch {}
         };
 
+        const firePowerup = (r: Racer, slotIndex: number) =>
+        {
+            if (slotIndex < 0 || slotIndex >= r.powerups.length) return;
+            const pu = r.powerups[slotIndex];
+            r.powerups.splice(slotIndex, 1);
+            if (r.isHuman) race.powerupsUsed++;
+            if (pu === 'boost')
+            {
+                r.boostTimer = 2.6;
+            }
+            else if (pu === 'glue' || pu === 'mine')
+            {
+                race.hazards.push({
+                    id: race.nextHazardId++,
+                    type: pu,
+                    s: Math.max(0, r.s - 50),
+                    slot: r.slot,
+                    ownerId: r.id,
+                    life: 16
+                });
+            }
+            else if (pu === 'missile')
+            {
+                const ahead = race.racers
+                    .filter(o => o.id !== r.id && !o.finished && o.s > r.s)
+                    .sort((a, b) => a.s - b.s)[0];
+                if (ahead)
+                {
+                    ahead.spinTimer = 1.65;
+                    ahead.speed *= 0.25;
+                }
+            }
+        };
+
         const tick = (now: number) =>
         {
             const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
             lastTs = now;
+
+            const vw = canvas.getBoundingClientRect().width || 960;
+            const vh = canvas.getBoundingClientRect().height || 600;
 
             if (race.countdownLeft > 0)
             {
@@ -633,411 +932,507 @@ export const SpeedwayGameView: FC<{}> = () =>
             }
             else if (!race.finished)
             {
-                const elapsedMs = now - race.startTimeMs;
+                const me = race.racers[0];
 
-                // Update pickups & hazards
-                for (const pk of race.pickups)
+                if (keysRef.current.horn)
                 {
-                    if (pk.cooldown > 0) pk.cooldown = Math.max(0, pk.cooldown - dt);
+                    keysRef.current.horn = false;
+                    me.hornTimer = 1.0;
+                    playHornBeep();
+                }
+
+                if (keysRef.current.useSlot >= 0)
+                {
+                    const idx = keysRef.current.useSlot;
+                    keysRef.current.useSlot = -1;
+                    firePowerup(me, idx);
+                }
+
+                for (const p of race.pickups)
+                {
+                    if (p.cooldown > 0) p.cooldown = Math.max(0, p.cooldown - dt);
                 }
                 for (let i = race.hazards.length - 1; i >= 0; i--)
                 {
                     race.hazards[i].life -= dt;
                     if (race.hazards[i].life <= 0) race.hazards.splice(i, 1);
                 }
+                for (let i = race.smoke.length - 1; i >= 0; i--)
+                {
+                    race.smoke[i].r += dt * 22;
+                    race.smoke[i].alpha -= dt * 1.4;
+                    if (race.smoke[i].alpha <= 0) race.smoke.splice(i, 1);
+                }
 
                 for (const r of race.racers)
                 {
                     if (r.finished) continue;
-                    if (r.spinTimer > 0) r.spinTimer = Math.max(0, r.spinTimer - dt);
                     if (r.boostTimer > 0) r.boostTimer = Math.max(0, r.boostTimer - dt);
                     if (r.slowTimer > 0) r.slowTimer = Math.max(0, r.slowTimer - dt);
+                    if (r.hornTimer > 0) r.hornTimer = Math.max(0, r.hornTimer - dt);
 
-                    const pt = sampleAt(samples, totalLen, r.s);
-                    const aheadPt = sampleAt(samples, totalLen, r.s + 46);
-                    const curv = Math.max(pt.curvature, aheadPt.curvature * 0.85);
-                    const safeSpeed = Math.max(135, (315 - curv * 950) * gripMul);
+                    const sp = sampleAt(samples, totalLen, r.s);
+                    const spAhead = sampleAt(samples, totalLen, r.s + 135);
+                    const maxCurv = Math.max(sp.curvature, spAhead.curvature * 0.85);
+                    // Safe cornering speed — going too fast causes a real slot-car spin-out ("trompo")!
+                    const safeCurveSpeed = maxCurv > 0.0020
+                        ? Math.max(175, (1.18 / Math.max(0.0020, maxCurv)) * 0.56 * gripMul)
+                        : maxSpeedBase * 1.6;
 
-                    let gas = false;
-                    if (r.isHuman)
-                    {
-                        gas = keysRef.current.gas;
-                        if (keysRef.current.left)
-                        {
-                            r.lane = Math.max(0, r.lane - 1);
-                            keysRef.current.left = false;
-                        }
-                        if (keysRef.current.right)
-                        {
-                            r.lane = Math.min(3, r.lane + 1);
-                            keysRef.current.right = false;
-                        }
-                        if (keysRef.current.usePu && r.powerup)
-                        {
-                            keysRef.current.usePu = false;
-                            const pu = r.powerup;
-                            r.powerup = null;
-                            race.powerupsUsed++;
-                            if (pu === 'boost')
-                            {
-                                r.boostTimer = 2.6;
-                            }
-                            else if (pu === 'glue' || pu === 'mine')
-                            {
-                                race.hazards.push({
-                                    id: race.nextHazardId++,
-                                    type: pu,
-                                    s: ((r.s - 24) % totalLen + totalLen) % totalLen,
-                                    lane: r.lane,
-                                    ownerId: r.id,
-                                    life: 16
-                                });
-                            }
-                            else if (pu === 'missile')
-                            {
-                                // Slows nearest rival ahead
-                                const ahead = race.racers
-                                    .filter(o => o.id !== r.id && !o.finished && o.s > r.s)
-                                    .sort((a, b) => a.s - b.s)[0];
-                                if (ahead)
-                                {
-                                    ahead.spinTimer = Math.max(ahead.spinTimer, 1.3);
-                                    ahead.speed *= 0.35;
-                                }
-                            }
-                        }
-                    }
-                    else
-                    {
-                        // Competitive AI throttle & lane switching
-                        gas = r.speed < safeSpeed * r.aiSkill;
-                        r.aiLaneTimer -= dt;
-                        if (r.aiLaneTimer <= 0)
-                        {
-                            r.aiLaneTimer = 1.6 + Math.random() * 2.2;
-                            r.lane = Math.floor(Math.random() * 4);
-                        }
-                        if (r.powerup === 'boost' && curv < 0.08)
-                        {
-                            r.powerup = null;
-                            r.boostTimer = 2.0;
-                        }
-                    }
-
-                    const top = maxSpeedBase * (r.isHuman ? 1 : r.aiSkill) * (r.boostTimer > 0 ? 1.32 : 1) * (r.slowTimer > 0 ? 0.52 : 1);
                     if (r.spinTimer > 0)
                     {
-                        r.speed = Math.max(0, r.speed - 280 * dt);
-                    }
-                    else if (gas)
-                    {
-                        r.speed = Math.min(top, r.speed + 235 * dt);
+                        r.spinTimer = Math.max(0, r.spinTimer - dt);
+                        r.spinAngle += dt * 16.5; // Rapid spinning top ("trompo")!
+                        r.speed = Math.max(35, r.speed * Math.pow(0.22, dt));
+                        // Spawn white/grey tire smoke puffs
+                        if (Math.random() < 0.75)
+                        {
+                            const off = SLOT_OFFSETS[r.slot];
+                            race.smoke.push({
+                                wx: sp.wx + sp.nx * off + (Math.random() - 0.5) * 14,
+                                wy: sp.wy + sp.ny * off + (Math.random() - 0.5) * 14,
+                                r: 5 + Math.random() * 5,
+                                alpha: 0.85,
+                                dark: Math.random() < 0.25
+                            });
+                        }
                     }
                     else
                     {
-                        r.speed = Math.max(0, r.speed - 190 * dt);
+                        r.spinAngle = 0;
+                        let gas = false;
+                        if (r.isHuman)
+                        {
+                            gas = keysRef.current.gas;
+                        }
+                        else
+                        {
+                            const aiTarget = Math.min(maxSpeedBase * r.aiSkill, safeCurveSpeed * (0.91 + Math.random() * 0.07));
+                            gas = r.speed < aiTarget;
+                            if (r.powerups.length > 0 && Math.random() < dt * 0.65)
+                            {
+                                firePowerup(r, 0);
+                            }
+                        }
+
+                        const topSpd = maxSpeedBase * (r.boostTimer > 0 ? 1.32 : 1) * (r.slowTimer > 0 ? 0.52 : 1);
+                        if (gas) r.speed = Math.min(topSpd, r.speed + 360 * dt);
+                        else r.speed = Math.max(0, r.speed - 310 * dt);
+
+                        // Trigger real Habbo Speedway spin-out ("trompo") when entering sharp curve too fast!
+                        if (sp.curvature > 0.0022 && r.speed > safeCurveSpeed * 1.16 && r.boostTimer <= 0)
+                        {
+                            r.spinTimer = 1.35;
+                            r.spinAngle = 0;
+                        }
                     }
 
-                    // Derailment / spin-out if taking sharp curve too fast without easing throttle
-                    if (r.spinTimer <= 0 && r.boostTimer <= 0 && curv > 0.145 && r.speed > safeSpeed * 1.18)
-                    {
-                        r.spinTimer = 1.15;
-                        r.speed *= 0.35;
-                    }
-
-                    const prevLapIdx = Math.floor(Math.max(0, r.s) / totalLen);
+                    const prevLapIdx = Math.floor(r.s / totalLen);
                     r.s += r.speed * dt;
-                    r.laneVisual += (r.lane - r.laneVisual) * Math.min(1, dt * 10);
-                    const nextLapIdx = Math.floor(Math.max(0, r.s) / totalLen);
-
-                    if (nextLapIdx > prevLapIdx)
+                    const newLapIdx = Math.floor(r.s / totalLen);
+                    if (newLapIdx > prevLapIdx)
                     {
-                        const lapMs = Math.round(now - r.lapStartMs);
-                        if (lapMs > 2000 && (r.bestLapMs === 0 || lapMs < r.bestLapMs)) r.bestLapMs = lapMs;
+                        const lapMs = now - r.lapStartMs;
+                        if (r.bestLapMs === 0 || lapMs < r.bestLapMs) r.bestLapMs = lapMs;
                         r.lapStartMs = now;
-                        r.lap = nextLapIdx + 1;
-                        if (nextLapIdx >= TOTAL_LAPS)
+                        r.lap = newLapIdx + 1;
+                        if (r.lap > TOTAL_LAPS)
                         {
                             r.finished = true;
-                            r.finishMs = Math.round(elapsedMs);
-                            if (r.isHuman)
-                            {
-                                finishRace();
-                                return;
-                            }
+                            r.finishMs = now - race.startTimeMs;
+                            if (r.isHuman) finishRace();
                         }
                     }
 
-                    // Check pickup collision
-                    const wrapS = ((r.s % totalLen) + totalLen) % totalLen;
-                    for (const pk of race.pickups)
+                    // Pickup collection (on matching slot rail)
+                    const wrappedS = ((r.s % totalLen) + totalLen) % totalLen;
+                    for (const p of race.pickups)
                     {
-                        if (pk.cooldown > 0) continue;
-                        const pkS = pk.s * totalLen;
-                        if (Math.abs(wrapS - pkS) < 22 && Math.round(r.laneVisual) === pk.lane)
+                        if (p.cooldown <= 0 && p.slot === r.slot && Math.abs(p.s - wrappedS) < 38)
                         {
-                            r.powerup = pk.type;
-                            pk.cooldown = 7.5;
+                            if (r.powerups.length < 3)
+                            {
+                                r.powerups.push(p.type);
+                            }
+                            p.cooldown = 6.5;
                         }
                     }
 
-                    // Check hazard collision
-                    for (let hi = race.hazards.length - 1; hi >= 0; hi--)
+                    // Hazard collision
+                    for (let i = race.hazards.length - 1; i >= 0; i--)
                     {
-                        const hz = race.hazards[hi];
+                        const hz = race.hazards[i];
                         if (hz.ownerId === r.id) continue;
-                        if (Math.abs(wrapS - hz.s) < 20 && Math.round(r.laneVisual) === hz.lane)
+                        const hzS = ((hz.s % totalLen) + totalLen) % totalLen;
+                        if (hz.slot === r.slot && Math.abs(hzS - wrappedS) < 34)
                         {
-                            if (hz.type === 'mine')
-                            {
-                                r.spinTimer = 1.4;
-                                r.speed *= 0.25;
-                            }
-                            else
-                            {
-                                r.slowTimer = 2.4;
-                            }
-                            race.hazards.splice(hi, 1);
+                            if (hz.type === 'glue') r.slowTimer = 2.4;
+                            else { r.spinTimer = 1.5; r.speed *= 0.28; }
+                            race.hazards.splice(i, 1);
                         }
                     }
                 }
 
-                // Sync React HUD at ~10Hz
+                // Update HUD at ~10Hz
                 hudAcc += dt;
                 if (hudAcc >= 0.1)
                 {
                     hudAcc = 0;
-                    const me = race.racers[0];
-                    const ordered = [ ...race.racers ].sort((a, b) => b.s - a.s);
-                    const pos = ordered.findIndex(r => r.isHuman) + 1;
-                    const aheadPt = sampleAt(samples, totalLen, me.s + 52);
+                    const sorted = [ ...race.racers ].sort((a, b) => b.s - a.s);
+                    const myPos = sorted.findIndex(r => r.isHuman) + 1;
+                    const spMe = sampleAt(samples, totalLen, me.s + 150);
+                    const warning = spMe.curvature > 0.0022 && me.speed > 260;
                     setHud({
                         lap: Math.min(TOTAL_LAPS, me.lap),
-                        pos,
+                        pos: myPos,
                         speedPct: Math.min(100, Math.round((me.speed / (maxSpeedBase * 1.25)) * 100)),
-                        powerup: me.powerup,
-                        raceTimeMs: Math.round(elapsedMs),
-                        bestLapMs: me.bestLapMs,
-                        warning: aheadPt.curvature > 0.14 && me.speed > 190
+                        powerups: [ ...me.powerups ],
+                        raceTimeMs: race.startTimeMs ? (now - race.startTimeMs) : 0,
+                        warning,
+                        spinning: me.spinTimer > 0
                     });
                 }
             }
 
-            // DRAW FRAME
+            // ==================== ISOMETRIC CAMERA TRACKING PLAYER CAR ====================
+            const me = race.racers[0];
+            const meSp = sampleAt(samples, totalLen, me.s);
+            const meOff = SLOT_OFFSETS[me.slot];
+            const meWx = meSp.wx + meSp.nx * meOff + meSp.tx * 70; // Slight look-ahead
+            const meWy = meSp.wy + meSp.ny * meOff + meSp.ty * 70;
+            const targetIso = toIso(meWx, meWy);
+            if (!race.camInit)
+            {
+                race.camIx = targetIso.ix;
+                race.camIy = targetIso.iy;
+                race.camInit = true;
+            }
+            else
+            {
+                const smooth = 1 - Math.pow(0.004, dt);
+                race.camIx += (targetIso.ix - race.camIx) * smooth;
+                race.camIy += (targetIso.iy - race.camIy) * smooth;
+            }
+
+            const camOffsetX = vw * 0.5 - race.camIx;
+            const camOffsetY = vh * 0.52 - race.camIy;
+
+            // ==================== RENDER ISOMETRIC ARENA ====================
             ctx.fillStyle = selectedTrack.groundFallback;
-            ctx.fillRect(0, 0, W, H);
+            ctx.fillRect(0, 0, vw, vh);
+
+            // Scrolling tiled pixel ground texture across the whole viewport!
             if (groundIm.complete && groundIm.naturalWidth > 0)
             {
                 const pat = ctx.createPattern(groundIm, 'repeat');
                 if (pat)
                 {
+                    ctx.save();
+                    ctx.translate(camOffsetX % groundIm.naturalWidth, camOffsetY % groundIm.naturalHeight);
                     ctx.fillStyle = pat;
-                    ctx.fillRect(0, 0, W, H);
+                    ctx.fillRect(-groundIm.naturalWidth * 2, -groundIm.naturalHeight * 2, vw + groundIm.naturalWidth * 4, vh + groundIm.naturalHeight * 4);
+                    ctx.restore();
                 }
             }
 
-            // Draw roadside props
-            ctx.imageSmoothingEnabled = false;
-            for (const pr of props)
-            {
-                if (pr.im.complete && pr.im.naturalWidth > 0)
-                {
-                    ctx.drawImage(pr.im, pr.x - pr.im.naturalWidth / 2, pr.y - pr.im.naturalHeight / 2);
-                }
-            }
+            ctx.save();
+            ctx.translate(camOffsetX, camOffsetY);
 
-            // Track outer shadow + red/white curb + asphalt + 4 slot rails
-            const drawPath = () =>
+            // 1. Isometric Track Outer Shadow / Embankment
+            ctx.beginPath();
+            samples.forEach((sp, i) =>
             {
-                ctx.beginPath();
-                samples.forEach((sp, i) => (i === 0 ? ctx.moveTo(sp.x, sp.y) : ctx.lineTo(sp.x, sp.y)));
-                ctx.closePath();
-            };
-
+                const p = toIso(sp.wx, sp.wy);
+                if (i === 0) ctx.moveTo(p.ix, p.iy + 7);
+                else ctx.lineTo(p.ix, p.iy + 7);
+            });
+            ctx.closePath();
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.lineWidth = ROAD_HALF_W * 1.92;
             ctx.lineJoin = 'round';
-            ctx.lineCap = 'round';
-            drawPath();
-            ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-            ctx.lineWidth = 64;
             ctx.stroke();
 
-            drawPath();
-            ctx.strokeStyle = selectedTrack.curbB;
-            ctx.lineWidth = 58;
-            ctx.stroke();
+            // 2. Alternating 3D Red/White Isometric Kerbs along outer & inner borders (matching Percorso classico!)
+            const step = 3;
+            for (let i = 0; i < samples.length; i += step)
+            {
+                const a = samples[i];
+                const b = samples[(i + step) % samples.length];
+                const isA = Math.floor(i / step) % 2 === 0;
+                const kerbCol = isA ? selectedTrack.curbA : selectedTrack.curbB;
 
-            drawPath();
-            ctx.setLineDash([ 14, 14 ]);
-            ctx.strokeStyle = selectedTrack.curbA;
-            ctx.lineWidth = 58;
-            ctx.stroke();
-            ctx.setLineDash([]);
+                for (const side of [ -1, 1 ])
+                {
+                    const innerR = ROAD_HALF_W - 6;
+                    const outerR = ROAD_HALF_W + 10;
+                    const p1 = toIso(a.wx + a.nx * innerR * side, a.wy + a.ny * innerR * side);
+                    const p2 = toIso(a.wx + a.nx * outerR * side, a.wy + a.ny * outerR * side);
+                    const p3 = toIso(b.wx + b.nx * outerR * side, b.wy + b.ny * outerR * side);
+                    const p4 = toIso(b.wx + b.nx * innerR * side, b.wy + b.ny * innerR * side);
 
-            drawPath();
-            ctx.strokeStyle = selectedTrack.trackColor;
-            ctx.lineWidth = 48;
-            ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(p1.ix, p1.iy);
+                    ctx.lineTo(p2.ix, p2.iy);
+                    ctx.lineTo(p3.ix, p3.iy);
+                    ctx.lineTo(p4.ix, p4.iy);
+                    ctx.closePath();
+                    ctx.fillStyle = kerbCol;
+                    ctx.fill();
+                    ctx.strokeStyle = '#18181b';
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+                }
+            }
 
-            // 4 slot-car metallic guide rails
-            for (const off of LANE_OFFSETS)
+            // 3. Road Surface Polygon Strip (authentic tan dirt/asphalt!)
+            for (let i = 0; i < samples.length; i++)
+            {
+                const a = samples[i];
+                const b = samples[(i + 1) % samples.length];
+                const r = ROAD_HALF_W - 5;
+                const p1 = toIso(a.wx - a.nx * r, a.wy - a.ny * r);
+                const p2 = toIso(a.wx + a.nx * r, a.wy + a.ny * r);
+                const p3 = toIso(b.wx + b.nx * r, b.wy + b.ny * r);
+                const p4 = toIso(b.wx - b.nx * r, b.wy - b.ny * r);
+                ctx.beginPath();
+                ctx.moveTo(p1.ix, p1.iy);
+                ctx.lineTo(p2.ix, p2.iy);
+                ctx.lineTo(p3.ix, p3.iy);
+                ctx.lineTo(p4.ix, p4.iy);
+                ctx.closePath();
+                ctx.fillStyle = selectedTrack.roadColor;
+                ctx.fill();
+            }
+
+            // 4. White inner road edge lines + 4 subtle slot-car rail grooves + curve skid marks
+            for (const edge of [ -(ROAD_HALF_W - 9), ROAD_HALF_W - 9 ])
             {
                 ctx.beginPath();
                 samples.forEach((sp, i) =>
                 {
-                    const lx = sp.x + sp.nx * off;
-                    const ly = sp.y + sp.ny * off;
-                    if (i === 0) ctx.moveTo(lx, ly);
-                    else ctx.lineTo(lx, ly);
+                    const p = toIso(sp.wx + sp.nx * edge, sp.wy + sp.ny * edge);
+                    if (i === 0) ctx.moveTo(p.ix, p.iy);
+                    else ctx.lineTo(p.ix, p.iy);
                 });
                 ctx.closePath();
-                ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = selectedTrack.roadEdgeLine;
+                ctx.lineWidth = 2;
                 ctx.stroke();
             }
 
-            // Start / Finish checkered line
-            const sf = samples[0];
-            ctx.save();
-            ctx.translate(sf.x, sf.y);
-            ctx.rotate(Math.atan2(sf.ty, sf.tx));
+            for (const off of SLOT_OFFSETS)
+            {
+                ctx.beginPath();
+                samples.forEach((sp, i) =>
+                {
+                    const p = toIso(sp.wx + sp.nx * off, sp.wy + sp.ny * off);
+                    if (i === 0) ctx.moveTo(p.ix, p.iy);
+                    else ctx.lineTo(p.ix, p.iy);
+                });
+                ctx.closePath();
+                ctx.strokeStyle = 'rgba(28, 24, 20, 0.34)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // Curve tire skid marks (like f0 (4).png)
+            ctx.strokeStyle = 'rgba(34, 28, 22, 0.25)';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < samples.length; i += 2)
+            {
+                const sp = samples[i];
+                if (sp.curvature < 0.0022) continue;
+                const sp2 = samples[(i + 2) % samples.length];
+                for (const off of [ -24, 24 ])
+                {
+                    const p1 = toIso(sp.wx + sp.nx * off, sp.wy + sp.ny * off);
+                    const p2 = toIso(sp2.wx + sp2.nx * off, sp2.wy + sp2.ny * off);
+                    ctx.beginPath();
+                    ctx.moveTo(p1.ix, p1.iy);
+                    ctx.lineTo(p2.ix, p2.iy);
+                    ctx.stroke();
+                }
+            }
+
+            // 5. Checkered Start/Finish Line
+            const s0 = samples[0];
             for (let row = 0; row < 2; row++)
             {
                 for (let col = -4; col < 4; col++)
                 {
+                    const u0 = row * 12;
+                    const u1 = (row + 1) * 12;
+                    const v0 = col * 16;
+                    const v1 = (col + 1) * 16;
+                    const c1 = toIso(s0.wx + s0.tx * u0 + s0.nx * v0, s0.wy + s0.ty * u0 + s0.ny * v0);
+                    const c2 = toIso(s0.wx + s0.tx * u0 + s0.nx * v1, s0.wy + s0.ty * u0 + s0.ny * v1);
+                    const c3 = toIso(s0.wx + s0.tx * u1 + s0.nx * v1, s0.wy + s0.ty * u1 + s0.ny * v1);
+                    const c4 = toIso(s0.wx + s0.tx * u1 + s0.nx * v0, s0.wy + s0.ty * u1 + s0.ny * v0);
+                    ctx.beginPath();
+                    ctx.moveTo(c1.ix, c1.iy);
+                    ctx.lineTo(c2.ix, c2.iy);
+                    ctx.lineTo(c3.ix, c3.iy);
+                    ctx.lineTo(c4.ix, c4.iy);
+                    ctx.closePath();
                     ctx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#111111';
-                    ctx.fillRect(row * 6 - 6, col * 6, 6, 6);
+                    ctx.fill();
                 }
             }
-            ctx.restore();
 
-            // Pickups
-            for (const pk of race.pickups)
+            // 6. Pickups & Hazards on road
+            for (const p of race.pickups)
             {
-                if (pk.cooldown > 0) continue;
-                const sp = sampleAt(samples, totalLen, pk.s * totalLen);
-                const off = LANE_OFFSETS[pk.lane];
-                const px = sp.x + sp.nx * off;
-                const py = sp.y + sp.ny * off;
-                const im = puImgs[pk.type];
+                if (p.cooldown > 0) continue;
+                const sp = sampleAt(samples, totalLen, p.s);
+                const off = SLOT_OFFSETS[p.slot];
+                const iso = toIso(sp.wx + sp.nx * off, sp.wy + sp.ny * off);
+                const im = puImgs[p.type];
                 if (im.complete && im.naturalWidth > 0)
                 {
-                    ctx.drawImage(im, px - 13, py - 13, 26, 26);
+                    const bob = Math.sin(now * 0.006 + p.s) * 3;
+                    ctx.drawImage(im, iso.ix - 17, iso.iy - 22 + bob, 34, 34);
                 }
             }
 
-            // Hazards
             for (const hz of race.hazards)
             {
                 const sp = sampleAt(samples, totalLen, hz.s);
-                const off = LANE_OFFSETS[hz.lane];
-                const px = sp.x + sp.nx * off;
-                const py = sp.y + sp.ny * off;
-                const im = hz.type === 'mine' ? fxMineIm : fxGlueIm;
+                const off = SLOT_OFFSETS[hz.slot];
+                const iso = toIso(sp.wx + sp.nx * off, sp.wy + sp.ny * off);
+                const im = hz.type === 'glue' ? fxGlueIm : fxMineIm;
                 if (im.complete && im.naturalWidth > 0)
                 {
-                    ctx.drawImage(im, px - 13, py - 13, 26, 26);
+                    ctx.drawImage(im, iso.ix - 18, iso.iy - 14, 36, 28);
                 }
             }
 
-            // Racers (crisp top-down pixel race cars with spoiler, windshield, wheels & name tag)
+            // 7. Tire smoke puffs
+            for (const sm of race.smoke)
+            {
+                const iso = toIso(sm.wx, sm.wy);
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, sm.alpha);
+                ctx.fillStyle = sm.dark ? '#64748b' : '#f1f5f9';
+                ctx.beginPath();
+                ctx.arc(iso.ix, iso.iy - 4, sm.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 8. Depth-sorted Props + Isometric Habbo Cars!
+            type RenderEntity = { iy: number; draw: () => void };
+            const entities: RenderEntity[] = [];
+
+            for (const pr of props)
+            {
+                entities.push({
+                    iy: pr.iy,
+                    draw: () =>
+                    {
+                        if (pr.im.complete && pr.im.naturalWidth > 0)
+                        {
+                            const w = Math.min(82, pr.im.naturalWidth);
+                            const h = Math.min(92, pr.im.naturalHeight);
+                            ctx.drawImage(pr.im, pr.ix - w * 0.5, pr.iy - h + 10, w, h);
+                        }
+                    }
+                });
+            }
+
             for (const r of race.racers)
             {
                 const sp = sampleAt(samples, totalLen, r.s);
-                const off = LANE_OFFSETS[0] + (r.laneVisual / 3) * (LANE_OFFSETS[3] - LANE_OFFSETS[0]);
-                const rx = sp.x + sp.nx * off;
-                const ry = sp.y + sp.ny * off;
-                const angle = Math.atan2(sp.ty, sp.tx) + (r.spinTimer > 0 ? r.spinTimer * 14 : 0);
+                const off = SLOT_OFFSETS[r.slot];
+                const wx = sp.wx + sp.nx * off;
+                const wy = sp.wy + sp.ny * off;
+                const iso = toIso(wx, wy);
+                // Project tangent vector into isometric 2:1 screen angle!
+                const isoTx = (sp.tx - sp.ty) * 0.72;
+                const isoTy = (sp.tx + sp.ty) * 0.36;
+                const baseIsoAngle = Math.atan2(isoTy, isoTx);
+                const drawAngle = r.spinTimer > 0 ? (baseIsoAngle + r.spinAngle) : baseIsoAngle;
 
-                ctx.save();
-                ctx.translate(rx, ry);
-                ctx.rotate(angle);
-                // Shadow
-                ctx.fillStyle = 'rgba(0,0,0,0.45)';
-                ctx.fillRect(-11, -6, 24, 15);
-                // Wheels
-                ctx.fillStyle = '#0f172a';
-                ctx.fillRect(-9, -8, 6, 3);
-                ctx.fillRect(4, -8, 6, 3);
-                ctx.fillRect(-9, 5, 6, 3);
-                ctx.fillRect(4, 5, 6, 3);
-                // Chassis
-                ctx.fillStyle = r.color;
+                entities.push({
+                    iy: iso.iy,
+                    draw: () => drawIsoCar(ctx, iso.ix, iso.iy, drawAngle, r.color, r.boostTimer > 0, r.spinTimer > 0, r.name, r.isHuman, r.hornTimer)
+                });
+            }
+
+            entities.sort((a, b) => a.iy - b.iy);
+            for (const ent of entities) ent.draw();
+
+            ctx.restore();
+
+            // 9. Mini Track Radar Overlay (top-left under race info)
+            const mapX = 16;
+            const mapY = 92;
+            const mapW = 148;
+            const mapH = 112;
+            ctx.save();
+            ctx.fillStyle = 'rgba(26, 30, 36, 0.85)';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(mapX, mapY, mapW, mapH, 5);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            samples.forEach((sp, i) =>
+            {
+                const rx = mapX + 10 + (sp.wx / WORLD_W) * (mapW - 20);
+                const ry = mapY + 10 + (sp.wy / WORLD_H) * (mapH - 20);
+                if (i === 0) ctx.moveTo(rx, ry);
+                else ctx.lineTo(rx, ry);
+            });
+            ctx.closePath();
+            ctx.strokeStyle = '#9ca3af';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            for (const r of race.racers)
+            {
+                const sp = sampleAt(samples, totalLen, r.s);
+                const rx = mapX + 10 + (sp.wx / WORLD_W) * (mapW - 20);
+                const ry = mapY + 10 + (sp.wy / WORLD_H) * (mapH - 20);
+                ctx.fillStyle = r.isHuman ? '#facc15' : r.color;
                 ctx.strokeStyle = '#000000';
                 ctx.lineWidth = 1.5;
                 ctx.beginPath();
-                ctx.roundRect(-12, -6, 24, 12, 3);
+                ctx.arc(rx, ry, r.isHuman ? 5 : 3.8, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.stroke();
-                // Cockpit windshield
-                ctx.fillStyle = '#bae6fd';
-                ctx.fillRect(-2, -4, 7, 8);
-                // Racing stripe & boost flame
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(-10, -1, 7, 2);
-                if (r.boostTimer > 0)
-                {
-                    ctx.fillStyle = '#facc15';
-                    ctx.beginPath();
-                    ctx.moveTo(-12, -3);
-                    ctx.lineTo(-22 - Math.random() * 8, 0);
-                    ctx.lineTo(-12, 3);
-                    ctx.closePath();
-                    ctx.fill();
-                }
-                ctx.restore();
-
-                // Name tag above car
-                ctx.save();
-                ctx.font = r.isHuman ? 'bold 11px Ubuntu, sans-serif' : '10px Ubuntu, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = '#000000';
-                ctx.fillText(r.name, rx + 1, ry - 13);
-                ctx.fillStyle = r.isHuman ? '#fde047' : '#ffffff';
-                ctx.fillText(r.name, rx, ry - 14);
-                ctx.restore();
             }
+            ctx.restore();
 
             raf = requestAnimationFrame(tick);
         };
 
         raf = requestAnimationFrame(tick);
-        return () => cancelAnimationFrame(raf);
+        return () =>
+        {
+            cancelAnimationFrame(raf);
+            window.removeEventListener('resize', resizeCanvas);
+        };
     }, [ stage, selectedTrack, selectedCar ]);
 
     return (
         <div
             className="speedway-game-root"
-            style={ { backgroundImage: stage === 'garage' ? `linear-gradient(180deg, rgba(11,22,40,0.72) 0%, rgba(7,15,28,0.88) 100%), url(${ speedwayCockpitImg })` : undefined } }
+            style={ { backgroundImage: stage === 'garage' ? `linear-gradient(180deg, rgba(16,22,30,0.68) 0%, rgba(12,16,22,0.88) 100%), url(${ speedwayCockpitImg })` : undefined } }
         >
-            <div className="sw-topbar">
-                <div className="sw-brand">
-                    <img src={ slotcarLogoImg } alt="Habbten Speedway" className="sw-logo-small" />
-                </div>
-                { stage === 'racing' && (
-                    <div className="sw-live-hud">
-                        <span className="sw-pill">Pos: <b>{ hud.pos }° / 4</b></span>
-                        <span className="sw-pill">Vuelta: <b>{ hud.lap } / { TOTAL_LAPS }</b></span>
-                        <span className="sw-pill">Tiempo: <b>{ formatMs(hud.raceTimeMs) }</b></span>
-                        { hud.warning && <span className="sw-pill sw-pill-warn">¡CURVA! SUELTA GAS</span> }
-                        <span className="sw-pill">
-                            Poder (F): <b>{ hud.powerup ? hud.powerup.toUpperCase() : 'Ninguno' }</b>
-                        </span>
-                    </div>
-                ) }
-                <button type="button" className="sw-leave-btn" onClick={ handleLeave }>
-                    ✕ Salir al Game Center
-                </button>
-            </div>
-
             { stage === 'garage' && (
                 <div className="sw-garage-wrap">
                     <div className="sw-grandstand-hero" style={ { backgroundImage: `url(${ speedwayGrandstandImg })` } }>
                         <div className="sw-grandstand-scrim">
                             <img src={ slotcarLogoImg } alt="Habbten Speedway" className="sw-hero-logo" />
                             <div className="sw-hero-copy">
-                                <div className="sw-hero-tag">CIRCUITO OFICIAL SLOT-CAR</div>
-                                <div className="sw-hero-sub">Acelera en las rectas, dosifica en las curvas y usa los potenciadores para ganar.</div>
+                                <div className="sw-hero-tag">SLOT-CAR ISOMÉTRICO</div>
+                                <div className="sw-hero-sub">Mantén ESPACIO o el botón rojo para acelerar. Suelta antes de las curvas o harás un trompo.</div>
                             </div>
+                            <button type="button" className="sw-retro-exit-btn" onClick={ handleLeave }>
+                                ✕ Salir
+                            </button>
                         </div>
                     </div>
 
@@ -1061,7 +1456,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                                 )) }
                             </div>
 
-                            <div className="sw-panel-title mt-2">2. Tu vehículo y pintura en spray</div>
+                            <div className="sw-panel-title mt-1">2. Tu coche y pintura en spray</div>
                             <div className="sw-car-grid">
                                 { CARS.map(c => (
                                     <button
@@ -1076,7 +1471,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                                 )) }
                             </div>
                             <div className="sw-paint-row">
-                                <span className="sw-paint-label">Pintura:</span>
+                                <span className="sw-paint-label">Spray:</span>
                                 { PAINT_COLORS.map(pc => (
                                     <button
                                         key={ pc.id }
@@ -1093,7 +1488,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                             <div className="sw-howto-banner">
                                 <img src={ speedwayHowtoImg } alt="Cómo jugar a Habbten Speedway" />
                                 <div className="sw-controls-hint">
-                                    <b>Controles:</b> <code>Espacio</code> / <code>W</code> / <code>↑</code> Acelerar (suelta en curvas) · <code>A</code>/<code>D</code> o <code>←</code>/<code>→</code> Carril · <code>F</code>/<code>Shift</code> Poder
+                                    <b>Controles originales:</b> <code>Espacio</code> o botón rojo = Acelerar · Suelta en curvas para no hacer trompo · <code>1</code>/<code>2</code>/<code>3</code> = Poderes · <code>H</code> = Bocina
                                 </div>
                             </div>
 
@@ -1128,20 +1523,52 @@ export const SpeedwayGameView: FC<{}> = () =>
             ) }
 
             { stage === 'racing' && (
-                <div className="sw-race-stage">
-                    <div className="sw-canvas-wrap">
-                        <canvas ref={ canvasRef } className="sw-canvas" />
-                        { countdown > 0 && (
-                            <div className="sw-countdown-overlay">
-                                <div className="sw-gantry-box">
-                                    <img src={ speedwayLightsImg } alt="Semáforo" className="sw-gantry-img" />
-                                    <div className={ `sw-gantry-lamp lamp-top ${ countdown <= 3 ? 'is-red' : '' }` } />
-                                    <div className={ `sw-gantry-lamp lamp-bl ${ countdown <= 2 ? 'is-red' : '' }` } />
-                                    <div className={ `sw-gantry-lamp lamp-br ${ countdown <= 1 ? 'is-amber' : '' }` } />
-                                    <div className="sw-countdown-num">{ countdown }</div>
-                                </div>
+                <div className="sw-race-fullscreen">
+                    <canvas ref={ canvasRef } className="sw-canvas-full" />
+
+                    {/* Top-left classic Habbo Speedway riveted metal HUD */}
+                    <div className="sw-retro-race-box">
+                        <div className="sw-retro-stat">
+                            <span>POS</span>
+                            <b>{ hud.pos }°/4</b>
+                        </div>
+                        <div className="sw-retro-stat">
+                            <span>VUELTA</span>
+                            <b>{ hud.lap }/{ TOTAL_LAPS }</b>
+                        </div>
+                        <div className="sw-retro-stat">
+                            <span>TIEMPO</span>
+                            <b>{ formatMs(hud.raceTimeMs) }</b>
+                        </div>
+                    </div>
+
+                    {/* Curve / Spinout alert banner */}
+                    { (hud.spinning || hud.warning) && (
+                        <div className={ `sw-retro-alert ${ hud.spinning ? 'is-spin' : 'is-curve' }` }>
+                            { hud.spinning ? '¡TROMPO! PERDISTE TRACCIÓN' : '¡CURVA CERRADA! SUELTA EL ACELERADOR' }
+                        </div>
+                    ) }
+
+                    {/* Top-right classic Speedway metal Exit button (NO modern navbar!) */}
+                    <button type="button" className="sw-retro-exit-btn is-floating" onClick={ handleLeave }>
+                        ✕ Salir
+                    </button>
+
+                    {/* Official 3-Light Starting Gantry */}
+                    { countdown > 0 && (
+                        <div className="sw-countdown-overlay">
+                            <div className="sw-gantry-box">
+                                <img src={ speedwayLightsImg } alt="Semáforo" className="sw-gantry-img" />
+                                <div className={ `sw-gantry-lamp lamp-top ${ countdown <= 3 ? 'is-red' : '' }` } />
+                                <div className={ `sw-gantry-lamp lamp-bl ${ countdown <= 2 ? 'is-red' : '' }` } />
+                                <div className={ `sw-gantry-lamp lamp-br ${ countdown <= 1 ? 'is-amber' : '' }` } />
+                                <div className="sw-countdown-num">{ countdown }</div>
                             </div>
-                        ) }
+                        </div>
+                    ) }
+
+                    {/* Bottom-left Speedometer + Horn */}
+                    <div className="sw-hud-bl">
                         <div className="sw-speedo-box">
                             <img src={ speedGaugeImg } alt="Velocímetro" className="sw-speedo-img" />
                             <div className="sw-speedo-bar">
@@ -1149,30 +1576,60 @@ export const SpeedwayGameView: FC<{}> = () =>
                             </div>
                             <span className="sw-speedo-text">{ Math.round(hud.speedPct * 2.4) } km/h</span>
                         </div>
-                        <div className="sw-touch-controls">
-                            <button type="button" onMouseDown={ () => { keysRef.current.left = true; } }>◀ Carril</button>
-                            <button
-                                type="button"
-                                className="sw-gas-btn"
-                                onMouseDown={ () => { keysRef.current.gas = true; } }
-                                onMouseUp={ () => { keysRef.current.gas = false; } }
-                                onMouseLeave={ () => { keysRef.current.gas = false; } }
-                                onTouchStart={ () => { keysRef.current.gas = true; } }
-                                onTouchEnd={ () => { keysRef.current.gas = false; } }
-                            >
-                                ACELERAR
-                            </button>
-                            <button type="button" onMouseDown={ () => { keysRef.current.right = true; } }>Carril ▶</button>
-                            <button type="button" disabled={ !hud.powerup } onClick={ () => { keysRef.current.usePu = true; } }>
-                                Poder
-                            </button>
-                        </div>
+                        <button
+                            type="button"
+                            className="sw-horn-btn"
+                            title="Bocina (H)"
+                            onClick={ () => { keysRef.current.horn = true; } }
+                        >
+                            Bocina (H)
+                        </button>
+                    </div>
+
+                    {/* Bottom-center Official 3-Slot Metallic Power-Up Bar (Image 63) */}
+                    <div className="sw-hud-bc" style={ { backgroundImage: `url(${ speedwayPuSlotsImg })` } }>
+                        { [ 0, 1, 2 ].map(slotIdx =>
+                        {
+                            const pu = hud.powerups[slotIdx] || null;
+                            return (
+                                <button
+                                    key={ slotIdx }
+                                    type="button"
+                                    className={ `sw-pu-slot ${ pu ? 'has-pu' : '' }` }
+                                    disabled={ !pu }
+                                    title={ pu ? `${ PU_LABELS[pu] } (Tecla ${ slotIdx + 1 })` : `Ranura ${ slotIdx + 1 } vacía` }
+                                    onClick={ () => { keysRef.current.useSlot = slotIdx; } }
+                                >
+                                    <span className="sw-pu-key">{ slotIdx + 1 }</span>
+                                    { pu && <img src={ PU_ICONS[pu] } alt={ PU_LABELS[pu] } /> }
+                                </button>
+                            );
+                        }) }
+                    </div>
+
+                    {/* Bottom-right Official Big Red Accelerate Button (Image 47) */}
+                    <div className="sw-hud-br">
+                        <button
+                            type="button"
+                            className={ `sw-big-red-btn ${ gasPressedUi ? 'is-pressed' : '' }` }
+                            onMouseDown={ () => { keysRef.current.gas = true; setGasPressedUi(true); } }
+                            onMouseUp={ () => { keysRef.current.gas = false; setGasPressedUi(false); } }
+                            onMouseLeave={ () => { keysRef.current.gas = false; setGasPressedUi(false); } }
+                            onTouchStart={ e => { e.preventDefault(); keysRef.current.gas = true; setGasPressedUi(true); } }
+                            onTouchEnd={ () => { keysRef.current.gas = false; setGasPressedUi(false); } }
+                        >
+                            <img src={ speedwayRedBtnImg } alt="Acelerar" />
+                            <span>ACELERAR (ESPACIO)</span>
+                        </button>
                     </div>
                 </div>
             ) }
 
             { stage === 'results' && (
                 <div className="sw-results-shell">
+                    <button type="button" className="sw-retro-exit-btn is-floating" onClick={ handleLeave }>
+                        ✕ Salir
+                    </button>
                     <div className="sw-podium-frame" style={ { backgroundImage: `url(${ speedwayPodiumImg })` } }>
                         <div className="sw-podium-inner">
                             <div className="sw-podium-title">Resultados · { selectedTrack.name }</div>

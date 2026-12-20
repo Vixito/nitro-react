@@ -4207,25 +4207,100 @@ body[data-era="flash2012"] {
                 flex: 1 1 30% !important;
                 min-width: 112px !important;
                 width: auto !important;
-                height: 24px !important;
-                background-color: #ffffff !important;
-                background-image:
-                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6' viewBox='0 0 9 6'%3E%3Cpolygon points='0,0 9,0 4.5,5.5' fill='%23000000'/%3E%3C/svg%3E"),
-                    linear-gradient(to bottom, #d0d0ca, #d0d0ca) !important;
-                background-repeat: no-repeat, no-repeat !important;
-                background-position: right 6px center, right 21px center !important;
-                background-size: 9px 6px, 1px 100% !important;
-                border: 1px solid #000000 !important;
-                border-radius: 3px !important;
-                color: #111111 !important;
-                font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', monospace, sans-serif !important;
-                font-size: 9px !important;
-                font-weight: 400 !important;
-                padding: 1px 24px 1px 8px !important;
-                box-shadow: none !important;
-                cursor: pointer !important;
-                appearance: none !important;
-                -webkit-appearance: none !important;
+                position: relative !important;
+            }
+
+            .f2012-dropdown {
+                position: relative !important;
+                display: flex !important;
+                flex-direction: column !important;
+
+                .f2012-dropdown-trigger {
+                    width: 100% !important;
+                    height: 24px !important;
+                    background: #ffffff !important;
+                    border: 1px solid #000000 !important;
+                    border-radius: 3px !important;
+                    padding: 0 !important;
+                    display: flex !important;
+                    align-items: center !important;
+                    justify-content: space-between !important;
+                    cursor: pointer !important;
+                    box-shadow: none !important;
+                    text-align: left !important;
+
+                    .f2012-dropdown-label {
+                        flex: 1 1 auto !important;
+                        padding: 0 6px 0 8px !important;
+                        font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', monospace, sans-serif !important;
+                        font-size: 9px !important;
+                        font-weight: 400 !important;
+                        color: #111111 !important;
+                        white-space: nowrap !important;
+                        overflow: hidden !important;
+                        text-overflow: ellipsis !important;
+                    }
+
+                    .f2012-dropdown-caret {
+                        width: 22px !important;
+                        height: 100% !important;
+                        flex-shrink: 0 !important;
+                        border-left: 1px solid #c6c6be !important;
+                        background-color: #f4f4ef !important;
+                        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='5' viewBox='0 0 9 5'%3E%3Cpolygon points='0,0 9,0 4.5,5' fill='%23000000'/%3E%3C/svg%3E") !important;
+                        background-repeat: no-repeat !important;
+                        background-position: center !important;
+                        background-size: 9px 5px !important;
+                        border-radius: 0 2px 2px 0 !important;
+                    }
+                }
+
+                &.is-open .f2012-dropdown-trigger {
+                    border-radius: 3px 3px 0 0 !important;
+                }
+
+                .f2012-dropdown-menu {
+                    position: absolute !important;
+                    top: calc(100% - 1px) !important;
+                    left: 0 !important;
+                    right: 0 !important;
+                    width: 100% !important;
+                    background: #ffffff !important;
+                    border: 1px solid #000000 !important;
+                    border-radius: 0 0 3px 3px !important;
+                    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2) !important;
+                    z-index: 120 !important;
+                    display: flex !important;
+                    flex-direction: column !important;
+                    overflow: hidden !important;
+                    padding: 2px 0 !important;
+
+                    .f2012-dropdown-item {
+                        width: 100% !important;
+                        border: none !important;
+                        border-radius: 0 !important;
+                        box-shadow: none !important;
+                        background: transparent !important;
+                        text-align: left !important;
+                        padding: 5px 8px !important;
+                        font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', monospace, sans-serif !important;
+                        font-size: 9px !important;
+                        font-weight: 400 !important;
+                        color: #111111 !important;
+                        cursor: pointer !important;
+                        white-space: nowrap !important;
+
+                        &:hover {
+                            background: #b9d9eb !important;
+                            color: #000000 !important;
+                        }
+
+                        &.is-selected {
+                            background: #dcebf4 !important;
+                            font-weight: 700 !important;
+                        }
+                    }
+                }
             }
         }
 
@@ -4299,20 +4374,27 @@ body[data-era="flash2012"] {
             }
 
             .badge.bg-danger,
+            .nitro-item-count,
             .item-count-badge {
                 background: #ffffff !important;
                 background-color: #ffffff !important;
-                border: 1px solid #3c7490 !important;
-                border-radius: 2px !important;
-                color: #1d5773 !important;
-                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-                font-size: 10px !important;
+                border: 1px solid #49819c !important;
+                border-radius: 1px !important;
+                color: #0e4a67 !important;
+                font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', monospace, sans-serif !important;
+                font-size: 9px !important;
                 font-weight: 700 !important;
-                line-height: 1 !important;
-                padding: 1px 3px !important;
-                top: 2px !important;
-                right: 2px !important;
+                line-height: 10px !important;
+                min-width: 13px !important;
+                height: 13px !important;
+                padding: 1px 3px 0 3px !important;
+                top: 1px !important;
+                right: 1px !important;
                 box-shadow: none !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                -webkit-font-smoothing: none !important;
             }
 
             .inventory-untradeable-lock {
@@ -4324,6 +4406,28 @@ body[data-era="flash2012"] {
                 image-rendering: pixelated !important;
                 pointer-events: none !important;
                 z-index: 3 !important;
+            }
+        }
+
+        .inventory-category-empty {
+            .inventory-empty-title {
+                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                font-size: 16px !important;
+                font-weight: 700 !important;
+                line-height: 1.25 !important;
+                white-space: normal !important;
+                overflow: visible !important;
+                text-overflow: unset !important;
+                -webkit-font-smoothing: antialiased !important;
+            }
+
+            .inventory-empty-desc {
+                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                font-size: 12px !important;
+                font-weight: 400 !important;
+                line-height: 1.4 !important;
+                white-space: normal !important;
+                -webkit-font-smoothing: antialiased !important;
             }
         }
 

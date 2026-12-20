@@ -218,6 +218,12 @@ body.era-modern .user-profile {
                 color: #fff8dc !important;
                 text-shadow: 0 2px 0 #0c1328, 1px 0 0 #0c1328, -1px 0 0 #0c1328 !important;
             }
+
+            .nitro-card-header-close,
+            button {
+                position: relative;
+                z-index: 15;
+            }
         }
 
         > .content-area {
@@ -275,10 +281,10 @@ body.era-modern .user-profile {
         }
 
         .up-skin-corner-tr {
-            top: -16px;
-            right: 22px;
-            width: 106px;
-            height: 78px;
+            top: -14px;
+            right: -14px;
+            width: 112px;
+            height: 74px;
         }
 
         .up-skin-corner-bl {
