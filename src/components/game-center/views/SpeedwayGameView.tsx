@@ -2,7 +2,9 @@ import { AvatarScaleType, AvatarSetType } from '@nitrots/nitro-renderer';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GetAvatarRenderManager, GetSessionDataManager } from '../../../api';
 import { useGameCenter } from '../../../hooks';
-import speedwayBgmUrl from '../../../assets/images/gamecenter/speedway/speedway_bgm.ogg';
+import speedwayBgmMainUrl from '../../../assets/images/gamecenter/speedway/speedway_bgm_main.ogg';
+import speedwayBgmDesertUrl from '../../../assets/images/gamecenter/speedway/speedway_bgm_desert.ogg';
+import speedwayBgmCustomUrl from '../../../assets/images/gamecenter/speedway/speedway_bgm_custom.ogg';
 import iconDuckImg from '../../../assets/images/gamecenter/speedway/icon_duck.png';
 import iconHornClassicImg from '../../../assets/images/gamecenter/speedway/icon_sfx_funkhorn.png';
 import iconHornSportImg from '../../../assets/images/gamecenter/speedway/icon_sfx_whistle.png';
@@ -433,7 +435,7 @@ function shadeHex(hex: string, factor: number): string
     return `rgb(${ r },${ g },${ b })`;
 }
 
-function playSfx(kind: 'beep' | 'countdown' | 'go' | 'tick' | 'win' | 'spin' | 'boost', muted: boolean, hornType: HornId = 'classic'): void
+function playSfx(kind: 'beep' | 'countdown' | 'go' | 'tick' | 'win' | 'spin' | 'boost' | 'lap_cheer' | 'finish_cheer', muted: boolean, hornType: HornId = 'classic'): void
 {
     if(muted) return;
     try
@@ -457,12 +459,81 @@ function playSfx(kind: 'beep' | 'countdown' | 'go' | 'tick' | 'win' | 'spin' | '
             osc.stop(now + delay + dur + 0.02);
         };
 
+        const noiseBurst = (dur: number, filterFreq: number, q: number, vol: number, freqEnd?: number) =>
+        {
+            const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * dur));
+            const buf = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+            const ch = buf.getChannelData(0);
+            for(let i = 0; i < sampleCount; i++) ch[i] = Math.random() * 2 - 1;
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+
+            const filt = ctx.createBiquadFilter();
+            filt.type = 'bandpass';
+            filt.frequency.setValueAtTime(filterFreq, now);
+            if(freqEnd) filt.frequency.exponentialRampToValueAtTime(freqEnd, now + dur);
+            filt.Q.setValueAtTime(q, now);
+
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(vol, now + Math.min(0.12, dur * 0.2));
+            g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+            src.connect(filt);
+            filt.connect(g);
+            g.connect(ctx.destination);
+            src.start(now);
+            src.stop(now + dur + 0.02);
+        };
+
         if(kind === 'tick') tone(680, 0.045, 'square', 0.035);
         else if(kind === 'countdown') tone(520, 0.16, 'triangle', 0.08);
         else if(kind === 'go') { tone(784, 0.22, 'sawtooth', 0.07); tone(1046, 0.30, 'triangle', 0.07, 0.06); }
         else if(kind === 'win') { tone(523, 0.12, 'triangle', 0.07, 0); tone(659, 0.12, 'triangle', 0.07, 0.10); tone(784, 0.25, 'triangle', 0.08, 0.20); }
-        else if(kind === 'boost') { tone(320, 0.18, 'sawtooth', 0.06); tone(640, 0.25, 'sawtooth', 0.05, 0.08); }
-        else if(kind === 'spin') { tone(240, 0.26, 'sawtooth', 0.05); }
+        else if(kind === 'boost')
+        {
+            tone(320, 0.18, 'sawtooth', 0.06);
+            tone(640, 0.28, 'sawtooth', 0.055, 0.07);
+            noiseBurst(0.32, 1200, 1.4, 0.08, 2400);
+        }
+        else if(kind === 'spin')
+        {
+            // Realistic tire screech + skid noise during trompo spin-out
+            noiseBurst(0.75, 1900, 4.5, 0.14, 920);
+            const sq = ctx.createOscillator();
+            const g = ctx.createGain();
+            sq.type = 'sawtooth';
+            sq.frequency.setValueAtTime(1120, now);
+            sq.frequency.linearRampToValueAtTime(760, now + 0.24);
+            sq.frequency.linearRampToValueAtTime(980, now + 0.45);
+            sq.frequency.linearRampToValueAtTime(520, now + 0.72);
+            g.gain.setValueAtTime(0.045, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.74);
+            sq.connect(g);
+            g.connect(ctx.destination);
+            sq.start(now);
+            sq.stop(now + 0.76);
+        }
+        else if(kind === 'lap_cheer' || kind === 'finish_cheer')
+        {
+            // Stadium crowd roar + applause swell when completing a lap or finishing!
+            const dur = kind === 'finish_cheer' ? 2.1 : 1.15;
+            const vol = kind === 'finish_cheer' ? 0.16 : 0.10;
+            noiseBurst(dur, 680, 1.3, vol, 920);
+            noiseBurst(dur * 0.9, 1550, 1.8, vol * 0.65, 1180);
+            if(kind === 'finish_cheer')
+            {
+                tone(523.25, 0.16, 'triangle', 0.08, 0.0);
+                tone(659.25, 0.16, 'triangle', 0.08, 0.12);
+                tone(783.99, 0.18, 'triangle', 0.08, 0.24);
+                tone(1046.5, 0.45, 'triangle', 0.09, 0.36);
+            }
+            else
+            {
+                tone(659.25, 0.12, 'triangle', 0.06, 0.0);
+                tone(880.0, 0.22, 'triangle', 0.065, 0.10);
+            }
+        }
         else if(kind === 'beep')
         {
             if(hornType === 'duck') { tone(620, 0.10, 'sawtooth', 0.07); tone(510, 0.12, 'sawtooth', 0.07, 0.09); }
@@ -472,6 +543,93 @@ function playSfx(kind: 'beep' | 'countdown' | 'go' | 'tick' | 'win' | 'spin' | '
         }
     }
     catch {}
+}
+
+class CarEngineAudio
+{
+    private ctx: AudioContext | null = null;
+    private oscMain: OscillatorNode | null = null;
+    private oscSub: OscillatorNode | null = null;
+    private filter: BiquadFilterNode | null = null;
+    private gain: GainNode | null = null;
+
+    start(muted: boolean)
+    {
+        try
+        {
+            const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+            if(!Ctx) return;
+            const ctx = new Ctx();
+            const oscMain = ctx.createOscillator();
+            const oscSub = ctx.createOscillator();
+            const filter = ctx.createBiquadFilter();
+            const gain = ctx.createGain();
+
+            oscMain.type = 'sawtooth';
+            oscMain.frequency.setValueAtTime(56, ctx.currentTime);
+            oscSub.type = 'triangle';
+            oscSub.frequency.setValueAtTime(28, ctx.currentTime);
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(240, ctx.currentTime);
+            filter.Q.setValueAtTime(2.4, ctx.currentTime);
+
+            gain.gain.setValueAtTime(muted ? 0 : 0.032, ctx.currentTime);
+
+            oscMain.connect(filter);
+            oscSub.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+
+            oscMain.start();
+            oscSub.start();
+
+            this.ctx = ctx;
+            this.oscMain = oscMain;
+            this.oscSub = oscSub;
+            this.filter = filter;
+            this.gain = gain;
+        }
+        catch {}
+    }
+
+    update(speedRatio: number, isBoost: boolean, isSpinning: boolean, muted: boolean)
+    {
+        if(!this.ctx || !this.oscMain || !this.oscSub || !this.filter || !this.gain) return;
+        const now = this.ctx.currentTime;
+        if(muted)
+        {
+            this.gain.gain.setTargetAtTime(0, now, 0.05);
+            return;
+        }
+        if(this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+
+        const clamped = Math.max(0, Math.min(1.25, speedRatio));
+        const baseFreq = 54 + clamped * 128 + (isBoost ? 38 : 0) + (isSpinning ? 24 : 0);
+        const targetGain = 0.022 + Math.min(1, clamped) * 0.044 + (isBoost ? 0.014 : 0);
+        const cutoff = 220 + clamped * 640 + (isBoost ? 280 : 0);
+
+        this.oscMain.frequency.setTargetAtTime(baseFreq, now, 0.06);
+        this.oscSub.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.06);
+        this.filter.frequency.setTargetAtTime(cutoff, now, 0.07);
+        this.gain.gain.setTargetAtTime(targetGain, now, 0.06);
+    }
+
+    stop()
+    {
+        try
+        {
+            this.oscMain?.stop();
+            this.oscSub?.stop();
+            this.ctx?.close();
+        }
+        catch {}
+        this.ctx = null;
+        this.oscMain = null;
+        this.oscSub = null;
+        this.filter = null;
+        this.gain = null;
+    }
 }
 
 function trimTransparentCanvas(img: HTMLImageElement): HTMLCanvasElement
@@ -1209,24 +1367,28 @@ export const SpeedwayGameView: FC<{}> = () =>
         try { localStorage.setItem(`habbten_speedway_garage_v2_${ myUserId }`, JSON.stringify(garageSlots)); } catch {}
     }, [ garageSlots, myUserId ]);
 
-    // Official Habbo Speedway Background Music (looping OGG extracted from gameplay reference, synced to mute toggle)
+    // Official Multi-Track Habbo Speedway Soundtracks:
+    // - Customization Theme in My Garage & Pre-race
+    // - Desert Theme Song on Desert track (Piedra Dorada)
+    // - Main Theme everywhere else (Menu, Daily Draw, Leaderboard, Finding Players, Classic/Arctic/City tracks)
     const bgmRef = useRef<HTMLAudioElement | null>(null);
+    const currentBgmKeyRef = useRef<string>('');
+
     useEffect(() =>
     {
-        const audio = new Audio(speedwayBgmUrl);
+        const audio = new Audio();
         audio.loop = true;
-        audio.volume = 0.40;
+        audio.volume = 0.42;
         audio.muted = mutedRef.current;
         bgmRef.current = audio;
 
         const tryPlay = () =>
         {
-            if(!bgmRef.current) return;
+            if(!bgmRef.current || !bgmRef.current.src) return;
             bgmRef.current.play().catch(() => {});
         };
-        tryPlay();
-        window.addEventListener('pointerdown', tryPlay, { once: true });
-        window.addEventListener('keydown', tryPlay, { once: true });
+        window.addEventListener('pointerdown', tryPlay);
+        window.addEventListener('keydown', tryPlay);
 
         return () =>
         {
@@ -1235,15 +1397,49 @@ export const SpeedwayGameView: FC<{}> = () =>
             audio.pause();
             audio.src = '';
             bgmRef.current = null;
+            currentBgmKeyRef.current = '';
         };
     }, []);
+
+    useEffect(() =>
+    {
+        const audio = bgmRef.current;
+        if(!audio) return;
+        let targetKey = 'main';
+        let targetSrc = speedwayBgmMainUrl;
+
+        if(screen === 'garage' || screen === 'prerace')
+        {
+            targetKey = 'custom';
+            targetSrc = speedwayBgmCustomUrl;
+        }
+        else if(screen === 'racing' && selectedTrack.id === 'desert')
+        {
+            targetKey = 'desert';
+            targetSrc = speedwayBgmDesertUrl;
+        }
+
+        audio.volume = screen === 'racing' ? 0.36 : 0.44;
+        if(currentBgmKeyRef.current !== targetKey)
+        {
+            currentBgmKeyRef.current = targetKey;
+            audio.pause();
+            audio.src = targetSrc;
+            audio.currentTime = 0;
+            if(!mutedRef.current) audio.play().catch(() => {});
+        }
+        else if(!mutedRef.current && audio.paused && audio.src)
+        {
+            audio.play().catch(() => {});
+        }
+    }, [ screen, selectedTrack.id ]);
 
     useEffect(() =>
     {
         if(bgmRef.current)
         {
             bgmRef.current.muted = muted;
-            if(!muted && bgmRef.current.paused) bgmRef.current.play().catch(() => {});
+            if(!muted && bgmRef.current.paused && bgmRef.current.src) bgmRef.current.play().catch(() => {});
         }
     }, [ muted ]);
 
@@ -2067,6 +2263,8 @@ export const SpeedwayGameView: FC<{}> = () =>
         let raf = 0;
         let lastTs = performance.now();
         let hudAcc = 0;
+        const engineAudio = new CarEngineAudio();
+        engineAudio.start(mutedRef.current);
 
         const tick = (now: number) =>
         {
@@ -2259,8 +2457,14 @@ export const SpeedwayGameView: FC<{}> = () =>
                             if(r.isHuman && !humanFinished)
                             {
                                 humanFinished = true;
+                                playSfx('finish_cheer', mutedRef.current);
                                 submitFinish();
                             }
+                        }
+                        else if(r.isHuman)
+                        {
+                            // Stadium crowd cheer & lap chime on completing each lap!
+                            playSfx('lap_cheer', mutedRef.current);
                         }
                     }
 
@@ -2308,8 +2512,11 @@ export const SpeedwayGameView: FC<{}> = () =>
                 }
             }
 
-            // Smooth isometric camera tracking player car (Images 3, 4, 5)
+            // Update live dynamic car engine hum matching speed, boost & spinout
             const me = racers[0];
+            engineAudio.update(me.speed / maxSpeedBase, me.boostTimer > 0, me.spinTimer > 0, mutedRef.current || humanFinished);
+
+            // Smooth isometric camera tracking player car (Images 3, 4, 5)
             const meSp = sampleAt(samples, totalLen, me.s);
             const meOff = SLOT_OFFSETS[me.slot];
             const lookDist = humanFinished ? 20 : 85;
@@ -2575,6 +2782,7 @@ export const SpeedwayGameView: FC<{}> = () =>
         return () =>
         {
             cancelAnimationFrame(raf);
+            engineAudio.stop();
             window.removeEventListener('resize', resizeCanvas);
         };
     }, [ screen, selectedTrack, activeSlot, equippedPowers, practiceMode, myUsername, myFigure ]);
