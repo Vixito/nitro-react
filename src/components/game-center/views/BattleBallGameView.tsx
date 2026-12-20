@@ -3072,10 +3072,22 @@ export const BattleBallGameView: FC = () =>
                                             <div style={{ textAlign: 'center', padding: '24px', color: '#4b5563' }}>Aún no has completado partidas de Battle Ball.</div>
                                         ) : (
                                             historyRows.map(m => (
-                                                <div key={ m.id } className="bb-sw-list-row" style={{ justifyContent: 'space-between' }}>
+                                                <div key={ m.id } className="bb-sw-list-row" style={{ justifyContent: 'space-between', gap: '8px' }}>
                                                     <span><b>{ m.arena_name }</b> ({ m.tiles_locked } selladas)</span>
-                                                    <span style={{ fontWeight: 800, color: m.winner_team === m.team ? '#15803d' : '#b91c1c' }}>
-                                                        { m.score } pts · +{ m.reward_duckets }D{ m.reward_credits > 0 ? ` +${ m.reward_credits }C` : '' }
+                                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 800, color: m.winner_team === m.team ? '#15803d' : '#b91c1c', whiteSpace: 'nowrap' }}>
+                                                        <span>{ m.score } pts</span>
+                                                        { m.reward_duckets > 0 && (
+                                                            <span title="Duckets" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#7e22ce' }}>
+                                                                +{ m.reward_duckets }
+                                                                <img src={ ducketIconImg } alt="Duckets" style={{ width: '15px', height: '15px', objectFit: 'contain', imageRendering: 'pixelated' }} />
+                                                            </span>
+                                                        ) }
+                                                        { m.reward_credits > 0 && (
+                                                            <span title="Créditos" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#b45309' }}>
+                                                                +{ m.reward_credits }
+                                                                <img src={ creditIconImg } alt="Créditos" style={{ width: '15px', height: '15px', objectFit: 'contain', imageRendering: 'pixelated' }} />
+                                                            </span>
+                                                        ) }
                                                     </span>
                                                 </div>
                                             ))

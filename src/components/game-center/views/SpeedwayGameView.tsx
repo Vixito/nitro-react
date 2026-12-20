@@ -1702,8 +1702,9 @@ export const SpeedwayGameView: FC<{}> = () =>
     const [ buyingPack, setBuyingPack ] = useState<boolean>(false);
 
     // Leaderboard screen state
-    const [ lbTab, setLbTab ] = useState<'week' | 'all' | 'friends'>('week');
+    const [ lbTab, setLbTab ] = useState<'week' | 'all' | 'friends' | 'history'>('week');
     const [ lbEntries, setLbEntries ] = useState<Array<{ user_id: number; username: string; look?: string; score: number; wins?: number; games_played?: number }>>([]);
+    const [ lbHistory, setLbHistory ] = useState<Array<{ id: number; track_name: string; car_id: string; position: number; total_time_ms: number; best_lap_ms: number; score: number; reward_credits: number; reward_duckets: number; created_at: number }>>([]);
     const [ lbLoading, setLbLoading ] = useState<boolean>(false);
 
     // Daily Draw Roulette state (Image 2)
@@ -1888,19 +1889,29 @@ export const SpeedwayGameView: FC<{}> = () =>
         return () => { alive = false; };
     }, [ myUserId ]);
 
-    // Fetch Speedway Leaderboard when screen === 'leaderboard'
+    // Fetch Speedway Leaderboard or Match History when screen === 'leaderboard'
     useEffect(() =>
     {
         if(screen !== 'leaderboard') return;
         let alive = true;
         setLbLoading(true);
-        fetch(`/api/games/speedway/leaderboard?type=${ lbTab }`, { credentials: 'include' })
+        const url = lbTab === 'history'
+            ? '/api/games/speedway/history'
+            : `/api/games/speedway/leaderboard?type=${ lbTab }`;
+        fetch(url, { credentials: 'include' })
             .then(r => r.json())
             .then(data =>
             {
-                if(alive && data && data.success) setLbEntries(Array.isArray(data.entries) ? data.entries : []);
+                if(!alive || !data || !data.success) return;
+                if(lbTab === 'history') setLbHistory(Array.isArray(data.matches) ? data.matches : []);
+                else setLbEntries(Array.isArray(data.entries) ? data.entries : []);
             })
-            .catch(() => { if(alive) setLbEntries([]); })
+            .catch(() =>
+            {
+                if(!alive) return;
+                if(lbTab === 'history') setLbHistory([]);
+                else setLbEntries([]);
+            })
             .finally(() => { if(alive) setLbLoading(false); });
         return () => { alive = false; };
     }, [ screen, lbTab ]);
@@ -4067,7 +4078,12 @@ export const SpeedwayGameView: FC<{}> = () =>
 
                     <div className="sw-lb-screen-body">
                         <div className="sw-lb-tabs-row">
-                            { ([ [ 'week', 'Semana' ], [ 'all', 'Histórico' ], [ 'friends', 'Amigos' ] ] as const).map(([ key, lbl ]) => (
+                            { ([
+                                [ 'week', 'Semana' ],
+                                [ 'all', 'Histórico' ],
+                                [ 'friends', 'Amigos' ],
+                                [ 'history', 'Mis carreras' ]
+                            ] as const).map(([ key, lbl ]) => (
                                 <button
                                     key={ key }
                                     type="button"
@@ -4082,12 +4098,45 @@ export const SpeedwayGameView: FC<{}> = () =>
 
                         <div className="sw-metal-panel" style={ { flex: 1, minHeight: 0 } }>
                             <div className="sw-metal-panel-title">
-                                { lbTab === 'week' ? 'Mejores pilotos de la semana (premio cada lunes)' : (lbTab === 'friends' ? 'Clasificación de amigos' : 'Clasificación histórica') }
+                                { lbTab === 'week'
+                                    ? 'Mejores pilotos de la semana (premio cada lunes)'
+                                    : (lbTab === 'friends'
+                                        ? 'Clasificación de amigos'
+                                        : (lbTab === 'history' ? 'Historial de tus carreras' : 'Clasificación histórica')) }
                             </div>
                             <div className="sw-metal-inner">
                                 <div className="sw-lb-table-scroll">
                                     { lbLoading ? (
                                         <div className="sw-lb-empty">Cargando clasificación...</div>
+                                    ) : lbTab === 'history' ? (
+                                        lbHistory.length === 0 ? (
+                                            <div className="sw-lb-empty">Aún no has completado carreras oficiales de Habbten Speedway.</div>
+                                        ) : lbHistory.map(m =>
+                                        {
+                                            const carMeta = CARS.find(c => c.id === m.car_id);
+                                            const bestSec = m.best_lap_ms > 0 ? `${ (m.best_lap_ms / 1000).toFixed(1) }s` : null;
+                                            return (
+                                                <div key={ m.id } className={ `sw-lb-entry-row ${ m.position === 1 ? 'is-top' : '' }` }>
+                                                    <span className="rk">#{ m.position }</span>
+                                                    <span className="un">
+                                                        { m.track_name }
+                                                        { carMeta ? ` · ${ carMeta.name }` : '' }
+                                                        { bestSec ? ` (${ bestSec }/vuelta)` : '' }
+                                                    </span>
+                                                    <span className="sc">{ Number(m.score || 0).toLocaleString() } pts</span>
+                                                    { m.reward_credits > 0 && (
+                                                        <span className="sw-cur-val" style={ { color: '#fde047', fontWeight: 800, fontSize: 12 } }>
+                                                            +{ m.reward_credits } <LayoutCurrencyIcon type={ -1 } />
+                                                        </span>
+                                                    ) }
+                                                    { m.reward_duckets > 0 && (
+                                                        <span className="sw-cur-val" style={ { color: '#e9d5ff', fontWeight: 800, fontSize: 12 } }>
+                                                            +{ m.reward_duckets } <LayoutCurrencyIcon type={ 0 } />
+                                                        </span>
+                                                    ) }
+                                                </div>
+                                            );
+                                        })
                                     ) : lbEntries.length === 0 ? (
                                         <div className="sw-lb-empty">Aún no hay puntuaciones registradas en esta categoría.</div>
                                     ) : lbEntries.map((row, idx) => (
