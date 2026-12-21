@@ -85,6 +85,13 @@
         }
 
         var fromQuery = params.get('sso');
+        if (fromQuery) {
+          try {
+            params.delete('sso');
+            var cleanQs = params.toString();
+            window.history.replaceState(null, '', window.location.pathname + (cleanQs ? '?' + cleanQs : '') + window.location.hash);
+          } catch (e) {}
+        }
         var fromCookie = null;
         var m = document.cookie.match(/(?:^|; )habbten_sso=([^;]*)/);
         if (m) {

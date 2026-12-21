@@ -140,6 +140,79 @@ export function initClientShield(): void
         // ignore
     }
 
+    // 7. Scrub any ?sso= parameter from browser URL and clear Resource Timing buffer so console asset enumeration returns empty
+    try
+    {
+        const scrubSsoFromUrl = () =>
+        {
+            try
+            {
+                const qs = new URLSearchParams(window.location.search);
+                if(qs.has('sso'))
+                {
+                    qs.delete('sso');
+                    const remaining = qs.toString();
+                    window.history.replaceState(null, '', window.location.pathname + (remaining ? ('?' + remaining) : '') + window.location.hash);
+                }
+            }
+            catch
+            {
+                // ignore
+            }
+        };
+        scrubSsoFromUrl();
+        window.addEventListener('load', scrubSsoFromUrl, { once: true });
+
+        const perf = window.performance as any;
+        if(perf)
+        {
+            const wipeTimings = () =>
+            {
+                try { if(typeof perf.clearResourceTimings === 'function') perf.clearResourceTimings(); } catch {}
+                try { if(typeof perf.setResourceTimingBufferSize === 'function') perf.setResourceTimingBufferSize(0); } catch {}
+            };
+            wipeTimings();
+            window.addEventListener('load', wipeTimings, { once: true });
+            window.setInterval(wipeTimings, 1000);
+
+            const isProtectedEntry = (entry: any): boolean =>
+            {
+                if(!entry) return false;
+                if(entry.entryType === 'resource') return true;
+                const name = String(entry.name || '');
+                return /\.(nitro|swf)(\?|$)|renderer-config|ui-config|gamedata|external_texts|client_config|habbten_sso/i.test(name);
+            };
+
+            if(typeof perf.getEntriesByType === 'function')
+            {
+                const origByType = perf.getEntriesByType.bind(perf);
+                perf.getEntriesByType = (type: string) =>
+                {
+                    if(String(type || '').toLowerCase() === 'resource') return [];
+                    return origByType(type);
+                };
+            }
+            if(typeof perf.getEntries === 'function')
+            {
+                const origEntries = perf.getEntries.bind(perf);
+                perf.getEntries = () => origEntries().filter((e: any) => !isProtectedEntry(e));
+            }
+            if(typeof perf.getEntriesByName === 'function')
+            {
+                const origByName = perf.getEntriesByName.bind(perf);
+                perf.getEntriesByName = (name: string, type?: string) =>
+                {
+                    if(String(type || '').toLowerCase() === 'resource') return [];
+                    return origByName(name, type).filter((e: any) => !isProtectedEntry(e));
+                };
+            }
+        }
+    }
+    catch
+    {
+        // ignore
+    }
+
     // 6. Silent Anti-Debugger trap (0ms overhead while DevTools is closed; traps Sources/Debugger if forced open)
     try
     {
