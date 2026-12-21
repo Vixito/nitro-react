@@ -126,7 +126,7 @@ export const WiredUiRuntimeView: FC<{}> = () =>
                     uiItemId,
                     groupId,
                     mode,
-                    title: (cfg.title || 'Wired UI').toString().slice(0, 64),
+                    title: (cfg.title || 'Interfaz Wired').toString().slice(0, 64),
                     message: (cfg.message || '').toString().slice(0, 360),
                     btn1: (cfg.btn1 || 'Aceptar').toString().slice(0, 32),
                     btn2: (cfg.btn2 || 'Cancelar').toString().slice(0, 32),

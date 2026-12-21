@@ -10,7 +10,20 @@ const DANCE_OPTIONS: { value: number; label: string }[] = [
     { value: 1, label: 'Bailar' },
     { value: 2, label: 'Pogo Mogo' },
     { value: 3, label: 'Duck Funk' },
-    { value: 4, label: 'The Rollie' }
+    { value: 4, label: 'The Rollie' },
+    { value: 5, label: 'Desliz' },
+    { value: 6, label: 'Hombros' },
+    { value: 7, label: 'Rebote' },
+    { value: 8, label: 'Giro' },
+    { value: 9, label: 'Flex' },
+    { value: 10, label: 'Palmas arriba' },
+    { value: 11, label: 'Macarena' },
+    { value: 12, label: '67' },
+    { value: 13, label: 'Palmas' },
+    { value: 14, label: 'Paso Jamal' },
+    { value: 15, label: '1D' },
+    { value: 16, label: 'John Cena' },
+    { value: 17, label: 'La ola' }
 ];
 
 const USER_SOURCES: { code: number; label: string }[] = [
@@ -32,7 +45,7 @@ export const WiredActionGiveDanceView: FC<{}> = props =>
     useEffect(() =>
     {
         if(!trigger || !trigger.intData) return;
-        setDanceId(trigger.intData.length > 0 ? Math.max(0, Math.min(4, trigger.intData[0])) : 0);
+        setDanceId(trigger.intData.length > 0 ? Math.max(0, Math.min(17, trigger.intData[0])) : 0);
         const src = trigger.intData.length > 1 ? trigger.intData[1] : 0;
         setUserSource(src);
         if(src !== 0) setIsAdvancedOpen(true);

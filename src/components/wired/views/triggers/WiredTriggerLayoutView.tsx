@@ -1,4 +1,5 @@
-import { WiredTriggerLayout } from '../../../../api';
+import { WiredFurniType, WiredTriggerLayout } from '../../../../api';
+import { WiredTriggerBaseView } from './WiredTriggerBaseView';
 import { WiredTriggerAvatarEnterRoomView } from './WiredTriggerAvatarEnterRoomView';
 import { WiredTriggerAvatarSaysSomethingView } from './WiredTriggerAvatarSaysSomethingView';
 import { WiredTriggerAvatarWalksOffFurniView } from './WiredTriggerAvatarWalksOffFurniView';
@@ -79,6 +80,13 @@ export const WiredTriggerLayoutView = (code: number) =>
             return <WiredTriggerUiClosedView />;
         case WiredTriggerLayout.CLICK_CONTEXT_MENU:
             return <WiredTriggerClickContextMenuView />;
+        case WiredTriggerLayout.CINE_SKIP_CAMERA:
+        case WiredTriggerLayout.GROUP_MEMBERSHIP:
+        case WiredTriggerLayout.RECEIVE_MESSAGE:
+        case WiredTriggerLayout.RECEIVE_DATAFRAME:
+        case WiredTriggerLayout.TRANSACTION_COMPLETE:
+        case WiredTriggerLayout.TRANSACTION_FAIL:
+            return <WiredTriggerBaseView requiresFurni={ WiredFurniType.STUFF_SELECTION_OPTION_NONE } hasSpecialInput={ false } save={ null } />;
     }
 
     return null;

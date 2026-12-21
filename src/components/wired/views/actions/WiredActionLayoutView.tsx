@@ -1,4 +1,4 @@
-import { WiredActionLayoutCode } from '../../../../api';
+import { WiredActionLayoutCode, WiredFurniType } from '../../../../api';
 import { WiredActionBotChangeFigureView } from './WiredActionBotChangeFigureView';
 import { WiredActionChangeVariableValueView } from './WiredActionChangeVariableValueView';
 import { WiredActionBotFollowAvatarView } from './WiredActionBotFollowAvatarView';
@@ -53,6 +53,11 @@ import { WiredActionPetMoveToFurniView } from './WiredActionPetMoveToFurniView';
 import { WiredActionPlayTraxSoundView } from './WiredActionPlayTraxSoundView';
 import { WiredActionContextMenuItemView } from './WiredActionContextMenuItemView';
 import { WiredActionUiDefinitionView } from './WiredActionUiDefinitionView';
+import { WiredActionMoveFurniAsGroupView } from './WiredActionMoveFurniAsGroupView';
+import { WiredActionSetSpeechVisibilityView } from './WiredActionSetSpeechVisibilityView';
+import { WiredActionBaseView } from './WiredActionBaseView';
+import { WiredActionCineConfigView } from './WiredActionCineConfigView';
+import { WiredActionPhase3ConfigView } from './WiredActionPhase3ConfigView';
 
 export const WiredActionLayoutView = (code: number) =>
 {
@@ -180,6 +185,58 @@ export const WiredActionLayoutView = (code: number) =>
             return <WiredActionUiDefinitionView mode="confirmation" />;
         case WiredActionLayoutCode.UI_DEF_KEYBOARD:
             return <WiredActionUiDefinitionView mode="keyboard" />;
+        case WiredActionLayoutCode.USER_WALK_TO_FURNI:
+        case WiredActionLayoutCode.FURNI_TO_FURNI:
+            return <WiredActionBaseView requiresFurni={ WiredFurniType.STUFF_SELECTION_OPTION_BY_ID_BY_TYPE_OR_FROM_CONTEXT } hasSpecialInput={ false } save={ null } />;
+        case WiredActionLayoutCode.MOVE_FURNI_AS_GROUP:
+            return <WiredActionMoveFurniAsGroupView />;
+        case WiredActionLayoutCode.INVITE_GROUP:
+        case WiredActionLayoutCode.REMOVE_GROUP:
+            return <WiredActionBaseView requiresFurni={ WiredFurniType.STUFF_SELECTION_OPTION_NONE } hasSpecialInput={ false } save={ null } />;
+        case WiredActionLayoutCode.SET_SPEECH_VISIBILITY:
+            return <WiredActionSetSpeechVisibilityView />;
+        case WiredActionLayoutCode.CINE_CONTROL_CAMERA:
+            return <WiredActionCineConfigView mode="control" />;
+        case WiredActionLayoutCode.CINE_STOP_CAMERA:
+            return <WiredActionCineConfigView mode="stop" />;
+        case WiredActionLayoutCode.CINE_MOVE_CAMERA:
+            return <WiredActionCineConfigView mode="move" />;
+        case WiredActionLayoutCode.CINE_ZOOM_CAMERA:
+            return <WiredActionCineConfigView mode="zoom" />;
+        case WiredActionLayoutCode.CINE_FOLLOW_OBJECT:
+            return <WiredActionCineConfigView mode="follow" />;
+        case WiredActionLayoutCode.CINE_CAMERA_SHAKE:
+            return <WiredActionCineConfigView mode="shake" />;
+        case WiredActionLayoutCode.CINE_CAMERA_FX:
+            return <WiredActionCineConfigView mode="fx" />;
+        case WiredActionLayoutCode.CINE_DARKNESS:
+            return <WiredActionCineConfigView mode="darkness" />;
+        case WiredActionLayoutCode.CINE_SPEECH:
+            return <WiredActionCineConfigView mode="speech" />;
+        case WiredActionLayoutCode.CINE_CLOSE_SPEECH:
+            return <WiredActionCineConfigView mode="close_speech" />;
+        case WiredActionLayoutCode.CINE_CUTSCENE_OPTIONS:
+            return <WiredActionCineConfigView mode="options" />;
+        case WiredActionLayoutCode.SEND_MESSAGE:
+            return <WiredActionPhase3ConfigView mode="send_message" />;
+        case WiredActionLayoutCode.SEND_DATAFRAME:
+            return <WiredActionPhase3ConfigView mode="send_dataframe" />;
+        case WiredActionLayoutCode.GIVE_CURRENCY:
+            return <WiredActionPhase3ConfigView mode="give_currency" />;
+        case WiredActionLayoutCode.PLACE_FURNI:
+            return <WiredActionPhase3ConfigView mode="place_furni" />;
+        case WiredActionLayoutCode.LOG:
+            return <WiredActionPhase3ConfigView mode="log" />;
+        case WiredActionLayoutCode.NEG_LOG:
+            return <WiredActionPhase3ConfigView mode="neg_log" />;
+        case WiredActionLayoutCode.PROGRESS_ACH:
+            return <WiredActionPhase3ConfigView mode="progress_ach" />;
+        case WiredActionLayoutCode.REMOVE_FURNI:
+            return <WiredActionBaseView requiresFurni={ WiredFurniType.STUFF_SELECTION_OPTION_BY_ID_BY_TYPE_OR_FROM_CONTEXT } hasSpecialInput={ false } save={ null } />;
+        case WiredActionLayoutCode.INIT_TRANSACTION:
+        case WiredActionLayoutCode.CANCEL_TRANSACTION:
+        case WiredActionLayoutCode.GIVE_FURNI:
+            return <WiredActionBaseView requiresFurni={ WiredFurniType.STUFF_SELECTION_OPTION_NONE } hasSpecialInput={ false } save={ null } />;
     }
 
     return null;

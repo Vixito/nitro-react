@@ -476,6 +476,10 @@ const useNotificationState = () =>
                             const msg = item.message || (label ? `¡Has recibido la placa: ${ label }!` : '¡Has recibido una nueva placa!');
                             showSingleBubble(msg, NotificationBubbleType.INFO, badgeImage, `inventory/badges/${ encodeURIComponent(code) }`, isShockwaveEra() ? '¡Placa Recibida!' : null);
                         }
+                        else if(item.kind === 'alert' && item.message)
+                        {
+                            simpleAlert(item.message, NotificationAlertType.DEFAULT, null, null, LocalizeText('notifications.broadcast.title'));
+                        }
                         else if(item.message)
                         {
                             showSingleBubble(item.message, NotificationBubbleType.INFO, null, null, isShockwaveEra() ? '¡Recompensa!' : null);
@@ -488,7 +492,7 @@ const useNotificationState = () =>
                 // Ignore transient network failures
             }
         }, 1200);
-    }, [ showCurrencyRewardBubble, showSingleBubble ]);
+    }, [ showCurrencyRewardBubble, showSingleBubble, simpleAlert ]);
 
     useMessageEvent<UserCreditsEvent>(UserCreditsEvent, event =>
     {

@@ -1,4 +1,5 @@
-import { WiredConditionlayout } from '../../../../api';
+import { WiredConditionlayout, WiredFurniType } from '../../../../api';
+import { WiredConditionBaseView } from './WiredConditionBaseView';
 import { WiredConditionActorHasHandItemView } from './WiredConditionActorHasHandItem';
 import { WiredConditionVariableValueMatchView } from './WiredConditionVariableValueMatchView';
 import { WiredConditionActorIsGroupMemberView } from './WiredConditionActorIsGroupMemberView';
@@ -121,6 +122,11 @@ export const WiredConditionLayoutView = (code: number) =>
             return <WiredConditionUiOpenView negated={ false } />;
         case WiredConditionlayout.UI_NOT_OPEN:
             return <WiredConditionUiOpenView negated={ true } />;
+        case WiredConditionlayout.CINE_CAMERA_CONTROLLED:
+        case WiredConditionlayout.CINE_NO_CAMERA_CONTROL:
+        case WiredConditionlayout.CHEST_HAS_ITEMS:
+        case WiredConditionlayout.CHEST_HAS_ITEM_TYPE:
+            return <WiredConditionBaseView requiresFurni={ WiredFurniType.STUFF_SELECTION_OPTION_NONE } hasSpecialInput={ false } save={ null } />;
     }
 
     return null;

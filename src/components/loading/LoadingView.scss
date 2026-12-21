@@ -505,3 +505,86 @@ body.era-modern:not(.is-mobile-ui) .nitro-loading.is-error {
         &:hover { background: #1c1f24; }
     }
 }
+
+.nitro-loading.is-winter-season {
+    background: #5b82a6 !important;
+    overflow: hidden !important;
+
+    .winter-bg {
+        position: fixed;
+        inset: -3px;
+        background: url('@/assets/images/loading/winter-mountain-bg.png') no-repeat center center;
+        background-size: cover;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .winter-snow-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        pointer-events: none;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+    }
+
+    .winter-content {
+        position: relative;
+        z-index: 2;
+        overflow: visible;
+    }
+
+    .winter-logo-wrap {
+        position: absolute;
+        top: 44%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        overflow: visible;
+    }
+
+    .winter-habbten-logo {
+        display: block;
+        width: 326px;
+        max-width: 84vw;
+        height: auto;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        animation: winterLogoFloat 3.2s steps(12, end) infinite;
+    }
+
+    .winter-progress-wrap {
+        position: absolute;
+        top: calc(44% + 76px);
+        left: 50%;
+        transform: translateX(-50%);
+        width: 50%;
+        max-width: 520px;
+        min-width: min(280px, 84vw);
+        z-index: 3;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+
+        .text-shadow {
+            text-shadow: 0 2px 6px rgba(10, 22, 36, 0.95), 0 0 2px rgba(10, 22, 36, 0.95);
+        }
+    }
+}
+
+@keyframes winterLogoFloat {
+    0%, 100% {
+        transform: translateY(0px);
+        filter: drop-shadow(0 2px 0 rgba(10, 22, 36, 0.85));
+    }
+    50% {
+        transform: translateY(-6px);
+        filter: drop-shadow(0 4px 0 rgba(10, 22, 36, 0.7));
+    }
+}

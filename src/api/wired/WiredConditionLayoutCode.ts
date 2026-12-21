@@ -53,5 +53,9 @@ export class WiredConditionlayout
     public static SELECTOR_AREA: number = 50;
     public static UI_IS_OPEN: number = 51;
     public static UI_NOT_OPEN: number = 52;
+    public static CINE_CAMERA_CONTROLLED: number = 53;
+    public static CINE_NO_CAMERA_CONTROL: number = 54;
+    public static CHEST_HAS_ITEMS: number = 55;
+    public static CHEST_HAS_ITEM_TYPE: number = 56;
 }
 

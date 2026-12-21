@@ -61,7 +61,8 @@ export const AvatarInfoWidgetOwnAvatarView: FC<AvatarInfoWidgetOwnAvatarViewProp
     const { roomSession = null } = useRoom();
 
     const roomObject = roomSession ? GetRoomEngine().getRoomObject(roomSession.roomId, avatarInfo.roomIndex, RoomObjectCategory.UNIT) : null;
-    const isObjectDancing = (roomObject?.model?.getValue<number>(RoomObjectVariable.FIGURE_DANCE) || 0) !== 0;
+    const activeDanceId = (roomObject?.model?.getValue<number>(RoomObjectVariable.FIGURE_DANCE) || 0);
+    const isObjectDancing = activeDanceId !== 0;
     const userDancing = isDancing || isObjectDancing;
     const [ mode, setMode ] = useState(userDancing ? MODE_CLUB_DANCES : MODE_NORMAL);
 
@@ -92,7 +93,7 @@ export const AvatarInfoWidgetOwnAvatarView: FC<AvatarInfoWidgetOwnAvatarViewProp
                         hideMenu = false;
                         return;
                     }
-                    roomSession.sendDanceMessage(danceId);
+                    roomSession.sendDanceMessage(activeDanceId === danceId ? 0 : danceId);
                 }
             }
             else

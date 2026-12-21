@@ -25,4 +25,10 @@ export class WiredTriggerLayout
     public static UI_INPUT: number = 23;
     public static UI_CLOSED: number = 24;
     public static CLICK_CONTEXT_MENU: number = 25;
+    public static CINE_SKIP_CAMERA: number = 26;
+    public static GROUP_MEMBERSHIP: number = 27;
+    public static RECEIVE_MESSAGE: number = 28;
+    public static RECEIVE_DATAFRAME: number = 29;
+    public static TRANSACTION_COMPLETE: number = 30;
+    public static TRANSACTION_FAIL: number = 31;
 }
