@@ -17,16 +17,16 @@ interface ChatBubbleData {
 }
 
 const DEFAULT_VIP_BUBBLES: ChatBubbleData[] = [
-    { bubble_id: 24, name: 'Murciélagos', image_url: '/img/chatbubbles/bubble_24.png', text_color: 'ffffff', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
-    { bubble_id: 25, name: 'Mensajero', image_url: '/img/chatbubbles/bubble_25.png', text_color: 'ffffff', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
-    { bubble_id: 26, name: 'Steampunk', image_url: '/img/chatbubbles/bubble_26.png', text_color: 'c59432', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
-    { bubble_id: 27, name: 'Tormenta / Rayo', image_url: '/img/chatbubbles/bubble_27.png', text_color: 'ffffff', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
-    { bubble_id: 28, name: 'Loro', image_url: '/img/chatbubbles/bubble_28.png', text_color: 'ffffff', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
-    { bubble_id: 29, name: 'Pirata', image_url: '/img/chatbubbles/bubble_29.png', text_color: 'ffffff', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
-    { bubble_id: 32, name: 'Terror / Pesadilla', image_url: '/img/chatbubbles/bubble_32.png', text_color: 'ffffff', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
-    { bubble_id: 35, name: 'Cabra', image_url: '/img/chatbubbles/bubble_35.png', text_color: '000000', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
-    { bubble_id: 36, name: 'Santa', image_url: '/img/chatbubbles/bubble_36.png', text_color: '000000', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
-    { bubble_id: 38, name: 'Radio Habbten', image_url: '/img/chatbubbles/bubble_38.png', text_color: 'ffffff', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 }
+    { bubble_id: 113, name: 'Flamingo', image_url: '/img/chatbubbles/bubble_113.png', text_color: '000000', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
+    { bubble_id: 114, name: 'Purple Galaxy Puzzle', image_url: '/img/chatbubbles/bubble_114.png', text_color: 'FFFFFF', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
+    { bubble_id: 115, name: 'Black Glass Panel', image_url: '/img/chatbubbles/bubble_115.png', text_color: 'FFFFFF', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
+    { bubble_id: 116, name: 'LTD Glass Display', image_url: '/img/chatbubbles/bubble_116.png', text_color: 'FFFFFF', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
+    { bubble_id: 117, name: 'Dark Blue Neon Bunny', image_url: '/img/chatbubbles/bubble_117.png', text_color: 'FFFFFF', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
+    { bubble_id: 118, name: 'White Hibiscus Pink', image_url: '/img/chatbubbles/bubble_118.png', text_color: '000000', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
+    { bubble_id: 119, name: 'Balloon Puppy', image_url: '/img/chatbubbles/bubble_119.png', text_color: '000000', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
+    { bubble_id: 120, name: 'Red and Yellow Sparkle', image_url: '/img/chatbubbles/bubble_120.png', text_color: '000000', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
+    { bubble_id: 121, name: 'Rainbow Lollipop Pink', image_url: '/img/chatbubbles/bubble_121.png', text_color: '000000', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 },
+    { bubble_id: 122, name: 'Summer Palm Beach 2025', image_url: '/img/chatbubbles/bubble_122.png', text_color: '000000', min_rank: 1, is_hc: 0, is_vip: 1, visible: 1 }
 ];
 
 export const CatalogLayoutHabbtenVipBubblesView: FC<CatalogLayoutProps> = props =>

@@ -1,7 +1,7 @@
 import { ExtendedProfileChangedMessageEvent, RelationshipStatusInfoEvent, RelationshipStatusInfoMessageParser, RoomEngineObjectEvent, RoomObjectCategory, RoomObjectType, UserCurrentBadgesComposer, UserCurrentBadgesEvent, UserProfileEvent, UserProfileParser, UserRelationshipsComposer } from '@nitrots/nitro-renderer';
 import { CSSProperties, FC, useEffect, useState } from 'react';
 import { CreateLinkEvent, GetRoomSession, GetSessionDataManager, GetUserProfile, LocalizeText, SendMessageComposer } from '../../api';
-import { getProfileSkinAssets, notifyProfileSkinUpdated } from '../../api/profile/ProfileSkinService';
+import { getProfileFrameDef, getProfileSkinAssets, getProfileSkinAvatarBg, notifyProfileSkinUpdated } from '../../api/profile/ProfileSkinService';
 import { Column, Flex, Grid, NitroCardContentView, NitroCardHeaderView, NitroCardView, Text } from '../../common';
 import { useMessageEvent, useRoomEngineEvent } from '../../hooks';
 import { BadgesContainerView } from './views/BadgesContainerView';
@@ -22,14 +22,15 @@ export const UserProfileView: FC<{}> = props =>
     const [ userRelationships, setUserRelationships ] = useState<RelationshipStatusInfoMessageParser>(null);
     const [ battlePassLevel, setBattlePassLevel ] = useState<number>(1);
     const [ userStreak, setUserStreak ] = useState<number>(0);
-    const [ profileMeta, setProfileMeta ] = useState<{ profilePrivate: boolean; isBlockedByMe: boolean; hasBlockedMe: boolean; isHidden: boolean }>({
+    const [ profileMeta, setProfileMeta ] = useState<{ profilePrivate: boolean; isBlockedByMe: boolean; hasBlockedMe: boolean; isHidden: boolean; isVip: boolean }>({
         profilePrivate: false,
         isBlockedByMe: false,
         hasBlockedMe: false,
-        isHidden: false
+        isHidden: false,
+        isVip: false
     });
     const [ actionBusy, setActionBusy ] = useState(false);
-    const [ profileSkin, setProfileSkin ] = useState<{ skinId: string; hideFrame: boolean }>({ skinId: 'none', hideFrame: false });
+    const [ profileSkin, setProfileSkin ] = useState<{ skinId: string; bgId: string; bannerId: string; hideFrame: boolean }>({ skinId: 'none', bgId: 'none', bannerId: 'none', hideFrame: false });
     const [ viewerHideFrame, setViewerHideFrame ] = useState(false);
     const [ skinSaving, setSkinSaving ] = useState(false);
 
@@ -175,15 +176,16 @@ export const UserProfileView: FC<{}> = props =>
                         profilePrivate: Boolean(data.profilePrivate),
                         isBlockedByMe: Boolean(data.isBlockedByMe),
                         hasBlockedMe: Boolean(data.hasBlockedMe),
-                        isHidden: Boolean(data.isHidden)
+                        isHidden: Boolean(data.isHidden),
+                        isVip: Boolean(data.isVip)
                     });
                 }
                 else
                 {
-                    setProfileMeta({ profilePrivate: false, isBlockedByMe: false, hasBlockedMe: false, isHidden: false });
+                    setProfileMeta({ profilePrivate: false, isBlockedByMe: false, hasBlockedMe: false, isHidden: false, isVip: false });
                 }
             })
-            .catch(() => setProfileMeta({ profilePrivate: false, isBlockedByMe: false, hasBlockedMe: false, isHidden: false }));
+            .catch(() => setProfileMeta({ profilePrivate: false, isBlockedByMe: false, hasBlockedMe: false, isHidden: false, isVip: false }));
         setViewerHideFrame(false);
         fetch(`/api/client/profile-skin/${ profileUserId }`, { credentials: 'include' })
             .then(r => r.json())
@@ -194,17 +196,19 @@ export const UserProfileView: FC<{}> = props =>
                 {
                     setProfileSkin({
                         skinId: typeof data.skinId === 'string' ? data.skinId : 'none',
+                        bgId: typeof data.bgId === 'string' ? data.bgId : 'none',
+                        bannerId: typeof data.bannerId === 'string' ? data.bannerId : 'none',
                         hideFrame: Boolean(data.hideFrame)
                     });
                 }
                 else
                 {
-                    setProfileSkin({ skinId: 'none', hideFrame: false });
+                    setProfileSkin({ skinId: 'none', bgId: 'none', bannerId: 'none', hideFrame: false });
                 }
             })
             .catch(() =>
             {
-                if(!cancelled) setProfileSkin({ skinId: 'none', hideFrame: false });
+                if(!cancelled) setProfileSkin({ skinId: 'none', bgId: 'none', bannerId: 'none', hideFrame: false });
             });
         return () => { cancelled = true; };
     }, [ profileUserId ]);
@@ -213,9 +217,14 @@ export const UserProfileView: FC<{}> = props =>
     {
         const onSkinUpdated = (e: Event) =>
         {
-            const detail = (e as CustomEvent<{ userId?: number; skinId?: string; hideFrame?: boolean }>).detail;
+            const detail = (e as CustomEvent<{ userId?: number; skinId?: string; bgId?: string; bannerId?: string; hideFrame?: boolean }>).detail;
             if(!detail || !profileUserId || detail.userId !== profileUserId) return;
-            setProfileSkin({ skinId: detail.skinId || 'none', hideFrame: Boolean(detail.hideFrame) });
+            setProfileSkin(prev => ({
+                skinId: typeof detail.skinId === 'string' ? detail.skinId : prev.skinId,
+                bgId: typeof detail.bgId === 'string' ? detail.bgId : prev.bgId,
+                bannerId: typeof detail.bannerId === 'string' ? detail.bannerId : prev.bannerId,
+                hideFrame: typeof detail.hideFrame === 'boolean' ? detail.hideFrame : prev.hideFrame
+            }));
         };
         window.addEventListener('habbten-profile-skin-updated', onSkinUpdated);
         return () => window.removeEventListener('habbten-profile-skin-updated', onSkinUpdated);
@@ -271,8 +280,8 @@ export const UserProfileView: FC<{}> = props =>
             {
                 const finalSkin = data.skinId || nextSkinId;
                 const finalHide = Boolean(data.hideFrame);
-                setProfileSkin({ skinId: finalSkin, hideFrame: finalHide });
-                notifyProfileSkinUpdated(userProfile.id, finalSkin, finalHide);
+                setProfileSkin(prev => ({ ...prev, skinId: finalSkin, hideFrame: finalHide }));
+                notifyProfileSkinUpdated(userProfile.id, finalSkin, finalHide, data.bgId, data.bannerId);
             }
         }
         catch(_)
@@ -289,16 +298,33 @@ export const UserProfileView: FC<{}> = props =>
     const isHidden = !isOwnProfile && profileMeta.isHidden;
     const isBlocked = !isOwnProfile && (profileMeta.isBlockedByMe || profileMeta.hasBlockedMe);
     const skinAssets = getProfileSkinAssets(profileSkin.skinId);
-    const hasEquippedSkin = Boolean(skinAssets);
+    const frameDef = getProfileFrameDef(profileSkin.skinId);
+    const overlayFrameUrl = (frameDef?.isOverlay && frameDef.overlayUrl) ? frameDef.overlayUrl : null;
+    const hasEquippedSkin = Boolean(skinAssets || overlayFrameUrl);
     const isSkinVisible = hasEquippedSkin && (isOwnProfile ? !profileSkin.hideFrame : !viewerHideFrame);
+    const effectiveAvatarBgUrl = getProfileSkinAvatarBg(profileSkin.bgId !== 'none' ? profileSkin.bgId : (skinAssets ? profileSkin.skinId : 'none'));
+
+    const cardStyle: CSSProperties = {};
+    if(isSkinVisible && skinAssets)
+    {
+        (cardStyle as any)['--up-skin-header-bg'] = `url(${ skinAssets.header })`;
+        (cardStyle as any)['--up-skin-side-bg'] = `url(${ skinAssets.side })`;
+    }
+    if(effectiveAvatarBgUrl)
+    {
+        (cardStyle as any)['--up-skin-avatar-bg'] = `url(${ effectiveAvatarBgUrl })`;
+    }
 
     return (
         <NitroCardView
             uniqueKey="nitro-user-profile"
             theme="primary-slim"
-            className={ `user-profile no-resize ${ isSkinVisible ? `has-profile-skin profile-skin-${ profileSkin.skinId }` : '' }` }
-            style={ isSkinVisible && skinAssets ? ({ '--up-skin-header-bg': `url(${ skinAssets.header })`, '--up-skin-avatar-bg': `url(${ skinAssets.avatarBg })`, '--up-skin-side-bg': `url(${ skinAssets.side })` } as CSSProperties) : undefined }
+            className={ `user-profile no-resize ${ isSkinVisible && skinAssets ? `has-profile-skin profile-skin-${ profileSkin.skinId }` : '' } ${ isSkinVisible && overlayFrameUrl ? 'has-overlay-marco' : '' } ${ effectiveAvatarBgUrl ? 'has-profile-bg' : '' }` }
+            style={ Object.keys(cardStyle).length > 0 ? cardStyle : undefined }
         >
+            { isSkinVisible && overlayFrameUrl && (
+                <img src={ overlayFrameUrl } alt="" className="up-full-marco-overlay" />
+            ) }
             { isSkinVisible && skinAssets && (
                 <>
                     <img src={ skinAssets.cornerTl } alt="" className="up-skin-corner up-skin-corner-tl" />
@@ -324,7 +350,7 @@ export const UserProfileView: FC<{}> = props =>
                 ) }
                 <Grid fullHeight={ false } gap={ 2 } className="align-items-stretch">
                     <Column size={ 7 } gap={ 1 } className="user-container pe-2 up-profile-user-column">
-                        <UserContainerView userProfile={ userProfile } isHidden={ isHidden } isBlocked={ isBlocked } />
+                        <UserContainerView userProfile={ userProfile } isHidden={ isHidden } isBlocked={ isBlocked } isVip={ profileMeta.isVip } />
                         { isOwnProfile ? (
                             <Flex justifyContent="between" alignItems="center" gap={ 1 } className="px-1 mt-1 up-profile-links-row" style={ { fontSize: '11px' } }>
                                 <Text underline pointer onClick={ () => CreateLinkEvent('avatar-editor/toggle') }>Cambiar look</Text>

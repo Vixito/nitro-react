@@ -1,6 +1,11 @@
 .nitro-inventory {
     width: $inventory-width;
+    min-width: 640px;
     height: $inventory-height;
+
+    body.is-mobile-ui & {
+        min-width: 0;
+    }
 
     .empty-image {
         background: url('@/assets/images/inventory/empty.png');

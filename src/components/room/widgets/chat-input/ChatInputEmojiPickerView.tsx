@@ -1,6 +1,7 @@
 import { FC, useMemo, useRef, useState } from 'react';
 import { Overlay, Popover } from 'react-bootstrap';
 import { CLASSIC_HABBO_FONT_SYMBOLS, CLASSIC_HABBO_SYMBOLS, GetAltCodeForCharacter } from '../../../../api';
+import habbtenEmotesList from '../../../../api/utils/habbtenEmotes.json';
 import { Base, Flex } from '../../../../common';
 
 export interface ChatInputEmojiPickerViewProps
@@ -42,6 +43,11 @@ const HABBTEN_COMMAND_SHORTCUTS: HabbtenShortcut[] = [
 ];
 
 const EMOJI_CATEGORIES = [
+    {
+        id: 'emotes',
+        name: 'Emotes',
+        emojis: [] as string[]
+    },
     {
         id: 'smileys',
         name: 'Caras',
@@ -92,7 +98,7 @@ const EMOJI_CATEGORIES = [
 export const ChatInputEmojiPickerView: FC<ChatInputEmojiPickerViewProps> = ({ onSelectEmoji, forceOpen = false, onClose = null, customTarget = null }) =>
 {
     const [ visible, setVisible ] = useState(false);
-    const [ activeCategory, setActiveCategory ] = useState('smileys');
+    const [ activeCategory, setActiveCategory ] = useState('emotes');
     const buttonRef = useRef<HTMLDivElement>(null);
 
     const isShown = forceOpen || visible;
@@ -105,7 +111,7 @@ export const ChatInputEmojiPickerView: FC<ChatInputEmojiPickerViewProps> = ({ on
 
     const filteredEmojis = useMemo(() =>
     {
-        if(activeCategory === 'commands') return [];
+        if(activeCategory === 'commands' || activeCategory === 'emotes') return [];
 
         const cat = EMOJI_CATEGORIES.find(c => c.id === activeCategory);
         if(!cat) return [];
@@ -158,7 +164,36 @@ export const ChatInputEmojiPickerView: FC<ChatInputEmojiPickerViewProps> = ({ on
                     </div>
 
                     <div className="popover-body-custom p-2">
-                        { activeCategory === 'commands' ? (
+                        { activeCategory === 'emotes' ? (
+                            <div
+                                className="emoji-grid"
+                                style={ {
+                                    display: 'grid',
+                                    gridTemplateColumns: 'repeat(auto-fill, minmax(46px, 1fr))',
+                                    gap: '6px',
+                                    maxHeight: '240px',
+                                    overflowY: 'auto'
+                                } }
+                            >
+                                { (habbtenEmotesList as { code: string; title: string; file: string }[]).map(em => (
+                                    <button
+                                        key={ em.code }
+                                        type="button"
+                                        className="emoji-item btn btn-link p-0 text-decoration-none d-flex align-items-center justify-content-center"
+                                        style={ { width: '44px', height: '44px', minWidth: '44px', minHeight: '44px' } }
+                                        title={ em.title }
+                                        onClick={ () => handleSelect(`[e:${ em.code }]`) }
+                                    >
+                                        <img
+                                            src={ `/img/emotes/${ em.file }` }
+                                            alt={ em.title }
+                                            style={ { maxWidth: 38, maxHeight: 38, width: 'auto', height: 'auto', objectFit: 'contain' } }
+                                            loading="lazy"
+                                        />
+                                    </button>
+                                )) }
+                            </div>
+                        ) : activeCategory === 'commands' ? (
                             <div className="habbten-shortcuts-grid">
                                 <div className="mb-2 habbten-shortcuts-instruction" style={ { fontSize: '13px' } }>
                                     Escribe en el chat <strong className="shortcuts-highlight" style={ { color: '#c46200' } }>:emoji &lt;número o texto&gt;</strong> o haz clic para enviar:

@@ -39,7 +39,7 @@ export function getBadgeRarityCategory(badgeCode: string, isGroup = false, extra
     const code = String(badgeCode || '').trim().toUpperCase();
     const text = `${ extraText || '' } ${ getSafeLocalizedText(code) }`.trim().toLowerCase();
 
-    if(/^(ADM|MOD|SMOD|ADMIN|STAFF|AMB|BAW|MAW|MWA|HELPER|GUIDE|HABBTEN_STAFF|OWNER|CEO|DEV)/.test(code) || /\b(staff|moderador|embajador|ambassador|master at work|builders at work)\b/i.test(text))
+    if(/^(ADM|MOD|SMOD|ADMIN|STAFF|AMB|BAW|MAW|MWA|HELPER|GUIDE|HABBTEN_STAFF|HABBTEN_OWNER|OWNER|CEO|DEV)/.test(code) || /\b(staff|dueñ[oa]|moderador|embajador|ambassador|master at work|builders at work)\b/i.test(text))
     {
         return {
             label: 'Placa Staff',

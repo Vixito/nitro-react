@@ -9,10 +9,12 @@ import { CatalogLayoutEcotronPrizesView } from './CatalogLayoutEcotronPrizesView
 import { CatalogLayouGuildCustomFurniView } from './CatalogLayoutGuildCustomFurniView';
 import { CatalogLayouGuildForumView } from './CatalogLayoutGuildForumView';
 import { CatalogLayouGuildFrontpageView } from './CatalogLayoutGuildFrontpageView';
+import { CatalogLayoutHabbtenBadgeShopView } from './CatalogLayoutHabbtenBadgeShopView';
 import { CatalogLayoutHabbtenVipBadgesView } from './CatalogLayoutHabbtenVipBadgesView';
 import { CatalogLayoutHabbtenVipBubblesView } from './CatalogLayoutHabbtenVipBubblesView';
 import { CatalogLayoutHabbtenVipBuyView } from './CatalogLayoutHabbtenVipBuyView';
 import { CatalogLayoutHabbtenVipColoursView } from './CatalogLayoutHabbtenVipColoursView';
+import { CatalogLayoutHabbtenVipCosmeticsView } from './CatalogLayoutHabbtenVipCosmeticsView';
 import { CatalogLayoutHabbtenVipPrefixView } from './CatalogLayoutHabbtenVipPrefixView';
 import { CatalogLayoutInfoLoyaltyView } from './CatalogLayoutInfoLoyaltyView';
 import { CatalogLayoutPets2View } from './CatalogLayoutPets2View';
@@ -55,7 +57,10 @@ export const GetCatalogLayout = (page: ICatalogPage, hideNavigation: () => void)
             return <CatalogLayoutPets2View { ...layoutProps } />;
         case 'pets3':
         case 'furni_intro':
+        case 'economy_intro':
             return <CatalogLayoutPets3View { ...layoutProps } />;
+        case 'habbten_badge_shop':
+            return <CatalogLayoutHabbtenBadgeShopView { ...layoutProps } />;
         case 'recent_purchases':
             return <CatalogLayoutRecentPurchasesView { ...layoutProps } />;
         case 'vip_buy':
@@ -70,6 +75,12 @@ export const GetCatalogLayout = (page: ICatalogPage, hideNavigation: () => void)
             return <CatalogLayoutHabbtenVipPrefixView { ...layoutProps } />;
         case 'habbten_vip_badges':
             return <CatalogLayoutHabbtenVipBadgesView { ...layoutProps } />;
+        case 'habbten_vip_frames':
+            return <CatalogLayoutHabbtenVipCosmeticsView mode="frame" { ...layoutProps } />;
+        case 'habbten_vip_backgrounds':
+            return <CatalogLayoutHabbtenVipCosmeticsView mode="background" { ...layoutProps } />;
+        case 'habbten_vip_banners':
+            return <CatalogLayoutHabbtenVipCosmeticsView mode="banner" { ...layoutProps } />;
         case 'guild_frontpage':
             return <CatalogLayouGuildFrontpageView { ...layoutProps } />;
         case 'guild_forum':

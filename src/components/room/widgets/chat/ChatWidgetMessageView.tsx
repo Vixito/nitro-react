@@ -99,8 +99,9 @@ export const ChatWidgetMessageView: FC<ChatWidgetMessageViewProps> = props =>
         const element = elementRef.current;
         if(!element) return;
 
-        const img = element.querySelector('.chat-inline-gif') as HTMLImageElement;
-        if(img && !img.complete)
+        const imgs = Array.from(element.querySelectorAll('.chat-inline-gif, .chat-inline-emote')) as HTMLImageElement[];
+        const unloaded = imgs.filter(i => !i.complete);
+        if(unloaded.length > 0)
         {
             const handleLoad = () =>
             {
@@ -110,8 +111,8 @@ export const ChatWidgetMessageView: FC<ChatWidgetMessageViewProps> = props =>
                 if(makeRoom) makeRoom(chat);
             };
 
-            img.addEventListener('load', handleLoad);
-            return () => img.removeEventListener('load', handleLoad);
+            unloaded.forEach(img => img.addEventListener('load', handleLoad));
+            return () => unloaded.forEach(img => img.removeEventListener('load', handleLoad));
         }
     }, [ chat, isReady, makeRoom ]);
 

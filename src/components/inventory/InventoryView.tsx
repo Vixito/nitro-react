@@ -10,6 +10,8 @@ import { InventoryFurnitureView } from './views/furniture/InventoryFurnitureView
 import { InventoryTradeView } from './views/furniture/InventoryTradeView';
 import { InventoryPetView } from './views/pet/InventoryPetView';
 import { InventoryFrameView } from './views/frame/InventoryFrameView';
+import { InventoryBackgroundView } from './views/frame/InventoryBackgroundView';
+import { InventoryBannerView } from './views/frame/InventoryBannerView';
 
 import { HabboHandShockwaveView } from './views/HabboHandShockwaveView';
 
@@ -18,8 +20,10 @@ const TAB_PETS: string = 'inventory.furni.tab.pets';
 const TAB_BADGES: string = 'inventory.badges';
 const TAB_BOTS: string = 'inventory.bots';
 const TAB_FRAMES: string = 'inventory.frames';
-const TABS = [ TAB_FURNITURE, TAB_PETS, TAB_BADGES, TAB_BOTS, TAB_FRAMES ];
-const UNSEEN_CATEGORIES = [ UnseenItemCategory.FURNI, UnseenItemCategory.PET, UnseenItemCategory.BADGE, UnseenItemCategory.BOT, -1 ];
+const TAB_BACKGROUNDS: string = 'inventory.backgrounds';
+const TAB_BANNERS: string = 'inventory.banners';
+const TABS = [ TAB_FURNITURE, TAB_PETS, TAB_BADGES, TAB_BOTS, TAB_FRAMES, TAB_BACKGROUNDS, TAB_BANNERS ];
+const UNSEEN_CATEGORIES = [ UnseenItemCategory.FURNI, UnseenItemCategory.PET, UnseenItemCategory.BADGE, UnseenItemCategory.BOT, -1, -1, -1 ];
 
 export const InventoryView: FC<{}> = props =>
 {
@@ -200,6 +204,23 @@ export const InventoryView: FC<{}> = props =>
                         setCurrentTab(TAB_FRAMES);
                         setIsVisible(true);
                         return;
+                    case 'backgrounds':
+                    case 'background':
+                    case 'fondos':
+                        cancelCloseTimer();
+                        isClosingHandRef.current = false;
+                        setIsClosingHand(false);
+                        setCurrentTab(TAB_BACKGROUNDS);
+                        setIsVisible(true);
+                        return;
+                    case 'banners':
+                    case 'banner':
+                        cancelCloseTimer();
+                        isClosingHandRef.current = false;
+                        setIsClosingHand(false);
+                        setCurrentTab(TAB_BANNERS);
+                        setIsVisible(true);
+                        return;
                 }
             },
             eventUrlPrefix: 'inventory/'
@@ -232,7 +253,7 @@ export const InventoryView: FC<{}> = props =>
 
     if(!isVisible) return null;
 
-    if(currentEra === 'shockwave2006' && !isTrading && (currentTab !== TAB_BADGES) && (currentTab !== TAB_FRAMES))
+    if(currentEra === 'shockwave2006' && !isTrading && (currentTab !== TAB_BADGES) && (currentTab !== TAB_FRAMES) && (currentTab !== TAB_BACKGROUNDS) && (currentTab !== TAB_BANNERS))
     {
         return <HabboHandShockwaveView isClosing={ isClosingHand } onClose={ handleClose } />;
     }
@@ -246,9 +267,10 @@ export const InventoryView: FC<{}> = props =>
                         { TABS.map((name, index) =>
                         {
                             const unseenCat = UNSEEN_CATEGORIES[index];
+                            const tabLabel = name === TAB_FRAMES ? 'Marcos' : (name === TAB_BACKGROUNDS ? 'Fondos' : (name === TAB_BANNERS ? 'Banners' : LocalizeText(name)));
                             return (
                                 <NitroCardTabsItemView key={ index } isActive={ (currentTab === name) } onClick={ event => setCurrentTab(name) } count={ unseenCat >= 0 ? getCount(unseenCat) : 0 }>
-                                    { name === TAB_FRAMES ? 'Marcos' : LocalizeText(name) }
+                                    { tabLabel }
                                 </NitroCardTabsItemView>
                             );
                         }) }
@@ -264,6 +286,10 @@ export const InventoryView: FC<{}> = props =>
                             <InventoryBadgeView /> }
                         { (currentTab === TAB_FRAMES ) &&
                             <InventoryFrameView /> }
+                        { (currentTab === TAB_BACKGROUNDS ) &&
+                            <InventoryBackgroundView /> }
+                        { (currentTab === TAB_BANNERS ) &&
+                            <InventoryBannerView /> }
                     </NitroCardContentView>
                 </> }
             { isTrading &&

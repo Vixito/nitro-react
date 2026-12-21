@@ -3,16 +3,19 @@ import { FC, useEffect, useState } from 'react';
 import { GetSessionDataManager, LocalizeText, SendMessageComposer } from '../../../api';
 import { Column, Flex, LayoutAvatarImageView, Text } from '../../../common';
 
+import vipBadgeImg from '../../../assets/images/profile-skins/vip_badge.png';
+
 interface UserContainerViewProps
 {
     userProfile: UserProfileParser;
     isHidden?: boolean;
     isBlocked?: boolean;
+    isVip?: boolean;
 }
 
 export const UserContainerView: FC<UserContainerViewProps> = props =>
 {
-    const { userProfile = null, isHidden = false, isBlocked = false } = props;
+    const { userProfile = null, isHidden = false, isBlocked = false, isVip = false } = props;
     const [ requestSent, setRequestSent ] = useState(userProfile.requestSent);
     const isOwnProfile = (userProfile.id === GetSessionDataManager().userId);
     const canSendFriendRequest = !isBlocked && !requestSent && (!isOwnProfile && !userProfile.isMyFriend && !userProfile.requestSent);
@@ -34,7 +37,10 @@ export const UserContainerView: FC<UserContainerViewProps> = props =>
             <Column center className="avatar-container">
                 <LayoutAvatarImageView figure={ userProfile.figure } direction={ 2 } />
             </Column>
-            <Column>
+            <Column className="flex-grow-1 position-relative">
+                { isVip && (
+                    <img src={ vipBadgeImg } alt="VIP" title="Miembro Habbten VIP" className="up-vip-badge-emblem" />
+                ) }
                 <Column gap={ 0 }>
                     <Text bold>{ userProfile.username }</Text>
                     <Text italics textBreak small>{ userProfile.motto }&nbsp;</Text>

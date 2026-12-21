@@ -1,3 +1,9 @@
+import habbtenEmotesList from './habbtenEmotes.json';
+
+const HABBTEN_EMOTE_MAP = new Map<string, { file: string; title: string }>(
+    (habbtenEmotesList as { code: string; title: string; file: string }[]).map(e => [ e.code, { file: e.file, title: e.title } ])
+);
+
 const allowedColours: Map<string, string> = new Map();
 
 allowedColours.set('r', 'red');
@@ -123,6 +129,15 @@ export const RoomChatFormatter = (content: string) =>
         const cleanUrl = url.trim();
         if(!isSafeGifUrl(cleanUrl)) return `${ prefix }[Enlace GIF no seguro o no permitido]`;
         return `${ prefix }<span class="chat-gif-wrapper"><img class="chat-inline-gif" src="${ cleanUrl }" alt="GIF" loading="lazy" /></span>`;
+    });
+
+    // Parse explicit [e:<code>] HabboMedia emotes validated against local manifest
+    content = content.replace(/\[e:([0-9]{1,4})\]/gi, (match, code) =>
+    {
+        const entry = HABBTEN_EMOTE_MAP.get(code);
+        if(!entry) return match;
+        const safeTitle = encodeHTML(entry.title);
+        return `<img class="chat-inline-emote" src="/img/emotes/${ entry.file }" alt="${ safeTitle }" title="${ safeTitle }" loading="lazy" />`;
     });
 
     // Parse explicit :emoji <numero o nombre> command only (preserves literal :) in chat)

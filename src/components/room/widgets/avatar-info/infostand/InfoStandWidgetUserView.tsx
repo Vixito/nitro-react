@@ -35,10 +35,11 @@ export const InfoStandWidgetUserView: FC<InfoStandWidgetUserViewProps> = props =
     const customStyle = useUserInfoStandStyle(avatarInfo?.webID);
     const profileSkin = useUserProfileSkin(avatarInfo?.webID);
     const profileSkinAvatarBg = useMemo(() =>
-        (!profileSkin.hideFrame && profileSkin.skinId && profileSkin.skinId !== 'none')
-            ? getProfileSkinAvatarBg(profileSkin.skinId)
-            : null,
-    [ profileSkin.hideFrame, profileSkin.skinId ]);
+    {
+        if(profileSkin.bgId && profileSkin.bgId !== 'none') return getProfileSkinAvatarBg(profileSkin.bgId);
+        if(!profileSkin.hideFrame && profileSkin.skinId && profileSkin.skinId !== 'none') return getProfileSkinAvatarBg(profileSkin.skinId);
+        return null;
+    }, [ profileSkin.bgId, profileSkin.hideFrame, profileSkin.skinId ]);
     const customPlate = useMemo(() => getPlateDef(customStyle.plateId), [ customStyle.plateId ]);
     const customFurni = useMemo(() => getFurniDef(customStyle.furniId), [ customStyle.furniId ]);
     const customAction = useMemo(() => getActionDef(customStyle.actionId), [ customStyle.actionId ]);

@@ -1,6 +1,7 @@
 import { FC } from 'react';
 import furniIntroVixis from '@/assets/images/catalog/furni_intro_vixis.png';
 import wiredFrontpageTower from '@/assets/images/catalog/wired_frontpage_tower.png';
+import economyTeaserImg from '@/assets/images/catalog/frontpage_economy_teaser.gif';
 import { Base } from '../../../../../common/Base';
 import { Column } from '../../../../../common/Column';
 import { Flex } from '../../../../../common/Flex';
@@ -11,8 +12,50 @@ export const CatalogLayoutPets3View: FC<CatalogLayoutProps> = props =>
     const { page = null } = props;
 
     const imageUrl = page.localization.getImage(1);
+    const isEconomyIntro = page.layoutCode === 'economy_intro';
     const isFurniIntro = page.layoutCode === 'furni_intro' || (page.localization.getImage(1) || '').toLowerCase().includes('furni_intro');
     const isWiredIntro = page.pageId === 218 || (imageUrl || '').toLowerCase().includes('ctlg_pic_teaser_wired');
+
+    if(isEconomyIntro)
+    {
+        return (
+            <Column grow className="bg-muted rounded text-black p-3" overflow="auto" style={ { fontSize: '12px', lineHeight: '1.44' } }>
+                <div style={ { position: 'relative' } }>
+                    <img
+                        src={ economyTeaserImg }
+                        alt="Economía Habbten"
+                        style={ {
+                            float: 'right',
+                            marginLeft: '10px',
+                            marginBottom: '6px',
+                            marginTop: '2px',
+                            width: '108px',
+                            height: 'auto',
+                            imageRendering: 'pixelated'
+                        } }
+                    />
+                    <div style={ { color: '#1b6e94', fontSize: '16px', fontWeight: 700, fontStyle: 'italic', marginBottom: '6px' } }>
+                        ¡Bienvenid@ a la Economía!
+                    </div>
+                    <p style={ { marginBottom: '12px' } }>
+                        En Habbten, la <strong>economía</strong> gira en torno a Créditos, Duckets y Diamantes. Aquí encontrarás artículos exclusivos como <strong>Furnis de Crédito, Raros, Habbten VIP, Placas</strong> y mucho más. Así es como puedes conseguir cada moneda dentro del hotel:
+                    </p>
+                    <div style={ { color: '#1b6e94', fontSize: '15px', fontWeight: 700, fontStyle: 'italic', marginBottom: '4px' } }>
+                        ¿Cómo conseguir diamantes?
+                    </div>
+                    <p style={ { marginBottom: '12px' } }>
+                        Puedes obtenerlos manteniendo tu <strong>Racha diaria</strong>, abriendo recompensas del <strong>Calendario de Adviento</strong>, avanzando en el <strong>Pase de Batalla</strong>, participando en <strong>eventos oficiales del Staff</strong> o apoyando al hotel en la <strong>Tienda oficial</strong>.
+                    </p>
+                    <div style={ { color: '#1b6e94', fontSize: '15px', fontWeight: 700, fontStyle: 'italic', marginBottom: '4px' } }>
+                        ¿Cómo conseguir duckets?
+                    </div>
+                    <p style={ { marginBottom: '4px' } }>
+                        Los ganas jugando en el <strong>Game Center</strong> (SnowStorm, Battle Ball, Wobble Squabble, FastFood y Habbten Speedway), completando <strong>logros y recompensas</strong>, abriendo premios del <strong>Pase de Batalla</strong> y manteniéndote activo en el hotel.
+                    </p>
+                </div>
+            </Column>
+        );
+    }
 
     if(isFurniIntro)
     {

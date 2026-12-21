@@ -1,41 +1,7 @@
 import { FC, useEffect, useState } from 'react';
 import { GetSessionDataManager } from '../../../../api';
-import { getProfileSkinAssets, notifyProfileSkinUpdated } from '../../../../api/profile/ProfileSkinService';
+import { getProfileSkinAssets, notifyProfileSkinUpdated, PROFILE_FRAMES_CATALOG } from '../../../../api/profile/ProfileSkinService';
 import { Button, Column, Flex, Grid, LayoutGridItem, Text } from '../../../../common';
-
-interface ProfileFrameDef
-{
-    id: string;
-    name: string;
-    description: string;
-    borderCol?: string;
-    ringCol?: string;
-    bgCol?: string;
-}
-
-const PROFILE_FRAMES: ProfileFrameDef[] = [
-    {
-        id: 'none',
-        name: 'Clásico (Sin marco)',
-        description: 'Perfil estándar de Habbten sin marco decorativo.'
-    },
-    {
-        id: 'habbten_nocturno',
-        name: 'Nocturno Estelar',
-        description: 'Marco pixel-art con luna, cristales, nubes nocturnas y fondo de río estelar para perfil e InfoStand.',
-        borderCol: '#182346',
-        ringCol: '#e6b83e',
-        bgCol: '#ecece7'
-    },
-    {
-        id: 'mew_dream',
-        name: 'Mew Místico',
-        description: 'Marco dorado con Mew sobre nubes, flores de cerezo, cristales pastel y fondo místico para perfil e InfoStand.',
-        borderCol: '#7d3f18',
-        ringCol: '#ffe38d',
-        bgCol: '#efe9f3'
-    }
-];
 
 export const InventoryFrameView: FC<{}> = () =>
 {
@@ -59,10 +25,8 @@ export const InventoryFrameView: FC<{}> = () =>
                 const effectiveSkin = data.hideFrame ? 'none' : rawSkin;
                 setEquippedId(effectiveSkin);
                 setSelectedId(effectiveSkin === 'none' ? 'habbten_nocturno' : effectiveSkin);
-                if(Array.isArray(data.available) && data.available.length)
-                {
-                    setAvailableIds(data.available);
-                }
+                const list = Array.isArray(data.ownedFrames) ? data.ownedFrames : (Array.isArray(data.available) ? data.available : []);
+                if(list.length) setAvailableIds(list);
             })
             .catch(() => {});
 
@@ -83,9 +47,9 @@ export const InventoryFrameView: FC<{}> = () =>
         };
     }, []);
 
-    const unlockedFrames = PROFILE_FRAMES.filter(f => f.id === 'none' || availableIds.includes(f.id));
+    const unlockedFrames = PROFILE_FRAMES_CATALOG.filter(f => f.id === 'none' || availableIds.includes(f.id));
     const selectedFrame = unlockedFrames.find(f => f.id === selectedId) || unlockedFrames[0];
-    const selectedAssets = selectedFrame ? getProfileSkinAssets(selectedFrame.id) : null;
+    const selectedAssets = (selectedFrame && !selectedFrame.isOverlay) ? getProfileSkinAssets(selectedFrame.id) : null;
     const isSelectedEquipped = selectedFrame?.id === equippedId;
 
     const applySkin = async (skinId: string) =>
@@ -105,7 +69,7 @@ export const InventoryFrameView: FC<{}> = () =>
             {
                 const finalSkin = data.hideFrame ? 'none' : (data.skinId || skinId);
                 setEquippedId(finalSkin);
-                notifyProfileSkinUpdated(GetSessionDataManager().userId, data.skinId || skinId, Boolean(data.hideFrame));
+                notifyProfileSkinUpdated(GetSessionDataManager().userId, data.skinId || skinId, Boolean(data.hideFrame), data.bgId, data.bannerId);
             }
         }
         catch {}
@@ -118,7 +82,7 @@ export const InventoryFrameView: FC<{}> = () =>
                 <div className="inventory-frame-grid" style={ { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 } }>
                     { unlockedFrames.map(frame =>
                     {
-                        const assets = getProfileSkinAssets(frame.id);
+                        const assets = !frame.isOverlay ? getProfileSkinAssets(frame.id) : null;
                         return (
                             <LayoutGridItem
                                 key={ frame.id }
@@ -126,14 +90,20 @@ export const InventoryFrameView: FC<{}> = () =>
                                 itemCount={ equippedId === frame.id ? 1 : 0 }
                                 onClick={ () => setSelectedId(frame.id) }
                                 className="inventory-frame-tile"
-                                style={ { height: 50, position: 'relative', overflow: 'hidden' } }
+                                style={ { height: 64, position: 'relative', overflow: 'hidden', borderRadius: 6, background: frame.isOverlay ? '#dfe4ea' : undefined, padding: frame.isOverlay ? 3 : undefined } }
                             >
-                                { assets ? (
+                                { frame.isOverlay && frame.overlayUrl ? (
                                     <img
-                                        src={ assets.avatarBg }
+                                        src={ frame.thumbUrl || frame.overlayUrl }
+                                        alt={ frame.name }
+                                        style={ { width: '100%', height: '100%', objectFit: 'contain', borderRadius: 4 } }
+                                    />
+                                ) : assets ? (
+                                    <img
+                                        src={ assets.cornerBr }
                                         alt={ frame.name }
                                         className="inventory-frame-thumb"
-                                        style={ { width: 30, height: 42, objectFit: 'cover', imageRendering: 'pixelated', border: `1px solid ${ frame.borderCol || '#161d34' }` } }
+                                        style={ { width: 46, height: 42, objectFit: 'contain', imageRendering: 'pixelated' } }
                                     />
                                 ) : (
                                     <Text small bold center className="inventory-frame-classic-lbl">Clásico</Text>
@@ -179,29 +149,16 @@ export const InventoryFrameView: FC<{}> = () =>
                                     Perfil del usuario
                                 </div>
                                 <div className="inventory-frame-preview-body" style={ { padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 8 } }>
-                                    <div
-                                        style={ {
-                                            width: 44,
-                                            height: 70,
-                                            backgroundImage: selectedAssets ? `url(${ selectedAssets.avatarBg })` : undefined,
-                                            backgroundSize: 'cover',
-                                            backgroundColor: '#cfcfc9',
-                                            border: '1px solid #444',
-                                            imageRendering: 'pixelated',
-                                            flexShrink: 0
-                                        } }
-                                    />
+                                    <div style={ { width: 44, height: 70, backgroundColor: '#cfcfc9', border: '1px solid #444', flexShrink: 0 } } />
                                     <div style={ { flex: 1, display: 'flex', flexDirection: 'column', gap: 5 } }>
                                         <div style={ { height: 7, width: '78%', background: '#9da5b0', borderRadius: 2 } } />
                                         <div style={ { height: 5, width: '58%', background: '#c4c9d0', borderRadius: 2 } } />
                                         <div style={ { height: 5, width: '68%', background: '#c4c9d0', borderRadius: 2 } } />
-                                        <div style={ { display: 'flex', gap: 4, marginTop: 4 } }>
-                                            <div style={ { width: 16, height: 16, background: '#cfd4da', borderRadius: 2 } } />
-                                            <div style={ { width: 16, height: 16, background: '#cfd4da', borderRadius: 2 } } />
-                                            <div style={ { width: 16, height: 16, background: '#cfd4da', borderRadius: 2 } } />
-                                        </div>
                                     </div>
                                 </div>
+                                { selectedFrame.isOverlay && selectedFrame.overlayUrl && (
+                                    <img src={ selectedFrame.overlayUrl } alt={ selectedFrame.name } style={ { position: 'absolute', inset: -2, width: 'calc(100% + 4px)', height: 'calc(100% + 4px)', objectFit: 'fill', imageRendering: 'pixelated', pointerEvents: 'none' } } />
+                                ) }
                                 { selectedAssets && (
                                     <>
                                         <img src={ selectedAssets.cornerTl } alt="" style={ { position: 'absolute', top: -6, left: -6, width: 44, imageRendering: 'pixelated', pointerEvents: 'none' } } />

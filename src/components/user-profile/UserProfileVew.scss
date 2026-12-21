@@ -197,6 +197,57 @@ body.era-modern .user-profile {
         color: #525252;
     }
 
+    .up-vip-badge-emblem {
+        position: absolute;
+        top: 0;
+        right: 2px;
+        width: 33px;
+        height: 17px;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        pointer-events: auto;
+        z-index: 4;
+    }
+
+    &.has-profile-bg {
+        .user-container .avatar-container {
+            width: 76px !important;
+            height: 120px !important;
+            background-image: var(--up-skin-avatar-bg) !important;
+            background-size: cover !important;
+            background-position: center !important;
+            background-repeat: no-repeat !important;
+            image-rendering: pixelated;
+            border-radius: 2px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+    }
+
+    &.has-overlay-marco {
+        position: relative;
+        overflow: visible !important;
+
+        .up-full-marco-overlay {
+            position: absolute;
+            top: -16px;
+            left: -16px;
+            width: calc(100% + 32px);
+            height: calc(100% + 32px);
+            object-fit: fill;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        > .nitro-card-header .nitro-card-header-close,
+        > .nitro-card-header button {
+            position: relative;
+            z-index: 15;
+        }
+    }
+
     &.has-profile-skin.profile-skin-habbten_nocturno {
         position: relative;
         border: 2px solid #161d34 !important;

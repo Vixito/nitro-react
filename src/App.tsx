@@ -115,16 +115,53 @@ export const App: FC<{}> = props =>
                                     existingStyles.push(bubbleObj);
                                 }
                                 
-                                // Generate CSS for the bubble
-                                dynamicCss += `
-                                    .chat-bubble-${b.bubble_id} {
-                                        border-image-source: url('${b.image_url}') !important;
-                                        color: #${b.text_color || '000'} !important;
-                                    }
-                                    .chat-bubble-${b.bubble_id} .chat-bubble-pointer {
-                                        background: url('${b.image_url}') !important; /* Adjust if pointer image logic is different */
-                                    }
-                                `;
+                                // Generate exact 9-slice CSS for custom bubbles (100+) matching native Habbo bubbles
+                                if (b.bubble_id >= 100) {
+                                    const m = b.css_meta || {};
+                                    const tS = Number(m.topSlice) || 17;
+                                    const rS = Number(m.rightSlice) || 6;
+                                    const bS = Number(m.botSlice) || 6;
+                                    const lS = Number(m.leftSlice) || 30;
+                                    const tO = Number(m.topOutset) || 2;
+                                    const bO = Number(m.botOutset) || 0;
+                                    const mL = Number(m.marginLeft) || (lS - 2);
+                                    const hideAv = m.hideAvatar !== false;
+                                    const txtCol = b.text_color || '000000';
+                                    dynamicCss += `
+                                        .chat-bubble.bubble-${b.bubble_id} {
+                                            border-image-source: url('${b.image_url}') !important;
+                                            border-image-slice: ${tS} ${rS} ${bS} ${lS} fill !important;
+                                            border-image-width: ${tS}px ${rS}px ${bS}px ${lS}px !important;
+                                            border-image-outset: ${tO}px 0px ${bO}px 0px !important;
+                                            border-image-repeat: repeat repeat !important;
+                                            image-rendering: pixelated !important;
+                                            color: #${txtCol} !important;
+                                        }
+                                        ${hideAv ? `.chat-bubble.bubble-${b.bubble_id} .user-container { display: none !important; }` : ''}
+                                        .chat-bubble.bubble-${b.bubble_id} .chat-content {
+                                            margin-left: ${mL}px !important;
+                                            color: #${txtCol} !important;
+                                        }
+                                        .chat-bubble.bubble-${b.bubble_id} .username,
+                                        .chat-bubble.bubble-${b.bubble_id} .message {
+                                            color: #${txtCol} !important;
+                                        }
+                                        .chat-bubble.bubble-${b.bubble_id} .pointer {
+                                            display: none !important;
+                                        }
+                                        .nitro-chat-style-selector-container .chat-bubble.bubble-${b.bubble_id} {
+                                            border-image: none !important;
+                                            background-image: url('${b.image_url}') !important;
+                                            background-repeat: no-repeat !important;
+                                            background-position: center !important;
+                                            background-size: contain !important;
+                                            width: 50px !important;
+                                            height: 26px !important;
+                                            min-height: 26px !important;
+                                            max-width: 50px !important;
+                                        }
+                                    `;
+                                }
                             });
                             
                             NitroConfiguration.setValue('chat.styles', existingStyles);
