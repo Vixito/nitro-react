@@ -94,7 +94,8 @@ export const PROFILE_FRAMES_CATALOG: ProfileFrameCatalogItem[] = [
         description: 'Marco pixel-art con luna, cristales y nubes nocturnas para el perfil.',
         borderCol: '#182346',
         ringCol: '#e6b83e',
-        bgCol: '#ecece7'
+        bgCol: '#ecece7',
+        priceDiamonds: 45
     },
     {
         id: 'mew_dream',
@@ -102,7 +103,8 @@ export const PROFILE_FRAMES_CATALOG: ProfileFrameCatalogItem[] = [
         description: 'Marco dorado con Mew sobre nubes, flores de cerezo y cristales pastel.',
         borderCol: '#7d3f18',
         ringCol: '#ffe38d',
-        bgCol: '#efe9f3'
+        bgCol: '#efe9f3',
+        priceDiamonds: 45
     },
     ...Array.from({ length: 20 }, (_, i) => ({
         id: `marco_${ i + 1 }`,
@@ -125,13 +127,15 @@ export const PROFILE_BACKGROUNDS_CATALOG: ProfileBackgroundCatalogItem[] = [
         id: 'habbten_nocturno',
         name: 'Río Estelar',
         description: 'Fondo nocturno de río estelar para perfil e InfoStand.',
-        imageUrl: skinNocturnoAvatarBgImg
+        imageUrl: skinNocturnoAvatarBgImg,
+        priceDiamonds: 30
     },
     {
         id: 'mew_dream',
         name: 'Cielo Místico',
         description: 'Fondo pastel con nubes místicas para perfil e InfoStand.',
-        imageUrl: skinMewAvatarBgImg
+        imageUrl: skinMewAvatarBgImg,
+        priceDiamonds: 30
     },
     ...Array.from({ length: 23 }, (_, i) => ({
         id: `fondo_${ i + 1 }`,

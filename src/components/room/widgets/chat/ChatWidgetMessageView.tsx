@@ -108,6 +108,7 @@ export const ChatWidgetMessageView: FC<ChatWidgetMessageViewProps> = props =>
                 if(!elementRef.current) return;
                 chat.width = elementRef.current.offsetWidth;
                 chat.height = elementRef.current.offsetHeight;
+                chat.left = (chat.location.x - (chat.width / 2));
                 if(makeRoom) makeRoom(chat);
             };
 

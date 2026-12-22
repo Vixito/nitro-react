@@ -34,12 +34,18 @@ export const InfoStandWidgetUserView: FC<InfoStandWidgetUserViewProps> = props =
     const isFlash2012 = !isMobile && (currentEra === 'flash2012');
     const customStyle = useUserInfoStandStyle(avatarInfo?.webID);
     const profileSkin = useUserProfileSkin(avatarInfo?.webID);
+    const effectiveBgId = useMemo(() =>
+    {
+        if(profileSkin.bgId && profileSkin.bgId !== 'none') return profileSkin.bgId;
+        if(!profileSkin.hideFrame && profileSkin.skinId && profileSkin.skinId !== 'none') return profileSkin.skinId;
+        return 'none';
+    }, [ profileSkin.bgId, profileSkin.hideFrame, profileSkin.skinId ]);
     const profileSkinAvatarBg = useMemo(() =>
     {
-        if(profileSkin.bgId && profileSkin.bgId !== 'none') return getProfileSkinAvatarBg(profileSkin.bgId);
-        if(!profileSkin.hideFrame && profileSkin.skinId && profileSkin.skinId !== 'none') return getProfileSkinAvatarBg(profileSkin.skinId);
-        return null;
-    }, [ profileSkin.bgId, profileSkin.hideFrame, profileSkin.skinId ]);
+        if(effectiveBgId === 'none') return null;
+        return getProfileSkinAvatarBg(effectiveBgId);
+    }, [ effectiveBgId ]);
+    const isTallProfileBg = effectiveBgId.startsWith('fondo_');
     const customPlate = useMemo(() => getPlateDef(customStyle.plateId), [ customStyle.plateId ]);
     const customFurni = useMemo(() => getFurniDef(customStyle.furniId), [ customStyle.furniId ]);
     const customAction = useMemo(() => getActionDef(customStyle.actionId), [ customStyle.actionId ]);
@@ -277,7 +283,7 @@ export const InfoStandWidgetUserView: FC<InfoStandWidgetUserViewProps> = props =
                         <Column
                             fullWidth
                             pointer
-                            className={ `body-image infostand-custom-stage cursor-pointer${ profileSkinAvatarBg ? ` has-profile-skin-bg profile-skin-${ profileSkin.skinId }` : '' }` }
+                            className={ `body-image infostand-custom-stage cursor-pointer${ profileSkinAvatarBg ? ` has-profile-skin-bg profile-skin-${ profileSkin.skinId }${ isTallProfileBg ? ' has-tall-profile-bg' : '' }` : '' }` }
                             style={ profileSkinAvatarBg ? ({ '--is-profile-skin-bg': `url(${ profileSkinAvatarBg })` } as CSSProperties) : undefined }
                             onClick={ event => GetUserProfile(avatarInfo.webID) }
                         >

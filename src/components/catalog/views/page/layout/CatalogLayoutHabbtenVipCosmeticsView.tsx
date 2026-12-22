@@ -2,6 +2,7 @@ import { HabboClubLevelEnum, RoomControllerLevel } from '@nitrots/nitro-renderer
 import { FC, useEffect, useMemo, useState } from 'react';
 import { GetSessionDataManager } from '../../../../../api';
 import {
+    getProfileSkinAssets,
     notifyProfileSkinUpdated,
     PROFILE_BACKGROUNDS_CATALOG,
     PROFILE_BANNERS_CATALOG,
@@ -20,8 +21,8 @@ export const CatalogLayoutHabbtenVipCosmeticsView: FC<CatalogLayoutHabbtenVipCos
 {
     const items = useMemo(() =>
     {
-        if(mode === 'frame') return PROFILE_FRAMES_CATALOG.filter(i => i.id !== 'none' && i.isOverlay);
-        if(mode === 'background') return PROFILE_BACKGROUNDS_CATALOG.filter(i => i.id !== 'none' && i.imageUrl && i.id.startsWith('fondo_'));
+        if(mode === 'frame') return PROFILE_FRAMES_CATALOG.filter(i => i.id !== 'none');
+        if(mode === 'background') return PROFILE_BACKGROUNDS_CATALOG.filter(i => i.id !== 'none' && i.imageUrl);
         return PROFILE_BANNERS_CATALOG.filter(i => i.id !== 'none');
     }, [ mode ]);
 
@@ -169,11 +170,23 @@ export const CatalogLayoutHabbtenVipCosmeticsView: FC<CatalogLayoutHabbtenVipCos
                                 : { height: 56, overflow: 'hidden' } }
                         >
                             { mode === 'frame' && (
-                                <img
-                                    src={ item.thumbUrl || item.overlayUrl }
-                                    alt={ item.name }
-                                    style={ { width: '100%', height: '100%', objectFit: 'contain', borderRadius: 5 } }
-                                />
+                                item.isOverlay ? (
+                                    <img
+                                        src={ item.thumbUrl || item.overlayUrl }
+                                        alt={ item.name }
+                                        style={ { width: '100%', height: '100%', objectFit: 'contain', borderRadius: 5 } }
+                                    />
+                                ) : (() =>
+                                {
+                                    const skinAssets = getProfileSkinAssets(item.id);
+                                    return skinAssets ? (
+                                        <img
+                                            src={ skinAssets.cornerBr }
+                                            alt={ item.name }
+                                            style={ { width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'pixelated' } }
+                                        />
+                                    ) : null;
+                                })()
                             ) }
                             { mode === 'background' && (
                                 <img src={ item.imageUrl } alt={ item.name } style={ { width: 28, height: 48, objectFit: 'cover', imageRendering: 'pixelated', border: '1px solid #333' } } />
@@ -196,14 +209,79 @@ export const CatalogLayoutHabbtenVipCosmeticsView: FC<CatalogLayoutHabbtenVipCos
                             <Text fontWeight="bold" fontSize={ 4 }>{ selected.name }</Text>
                             <div className="p-2 bg-white rounded border border-gray-300 w-full shadow-inner my-1 d-flex align-items-center justify-content-center" style={ { minHeight: 140, position: 'relative', overflow: 'hidden' } }>
                                 { mode === 'frame' && (
-                                    <img
-                                        src={ (selected as any).thumbUrl || (selected as any).overlayUrl }
-                                        alt={ selected.name }
-                                        style={ { width: 158, height: 142, objectFit: 'contain', borderRadius: 6, border: '1px solid #bcc6d1' } }
-                                    />
+                                    (selected as any).isOverlay ? (
+                                        <img
+                                            src={ (selected as any).thumbUrl || (selected as any).overlayUrl }
+                                            alt={ selected.name }
+                                            style={ { width: 158, height: 142, objectFit: 'contain', borderRadius: 6, border: '1px solid #bcc6d1' } }
+                                        />
+                                    ) : (() =>
+                                    {
+                                        const sa = getProfileSkinAssets(selected.id);
+                                        return sa ? (
+                                            <div
+                                                style={ {
+                                                    position: 'relative',
+                                                    width: 170,
+                                                    height: 120,
+                                                    borderRadius: 4,
+                                                    border: `2px solid ${ (selected as any).borderCol || '#182346' }`,
+                                                    background: (selected as any).bgCol || '#ecece7',
+                                                    overflow: 'hidden',
+                                                    boxShadow: `0 0 0 1px ${ (selected as any).ringCol || '#e6b83e' }`
+                                                } }
+                                            >
+                                                <div
+                                                    style={ {
+                                                        height: 22,
+                                                        backgroundImage: `url(${ sa.header })`,
+                                                        backgroundSize: '100% 100%',
+                                                        backgroundRepeat: 'no-repeat',
+                                                        borderBottom: `2px solid ${ (selected as any).ringCol || '#e6b83e' }`,
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        fontSize: 9,
+                                                        fontWeight: 700,
+                                                        color: '#fff',
+                                                        textShadow: '0 1px 0 #000',
+                                                        imageRendering: 'pixelated'
+                                                    } }
+                                                >
+                                                    { selected.name }
+                                                </div>
+                                                <div
+                                                    style={ {
+                                                        position: 'absolute',
+                                                        top: 30,
+                                                        left: 10,
+                                                        width: 38,
+                                                        height: 60,
+                                                        border: '1px solid #000',
+                                                        backgroundImage: `url(${ sa.avatarBg })`,
+                                                        backgroundSize: '100% 100%',
+                                                        imageRendering: 'pixelated'
+                                                    } }
+                                                />
+                                                <img src={ sa.cornerBl } alt="" style={ { position: 'absolute', left: 0, bottom: 0, width: 48, imageRendering: 'pixelated', pointerEvents: 'none' } } />
+                                                <img src={ sa.cornerBr } alt="" style={ { position: 'absolute', right: 0, bottom: 0, width: 56, imageRendering: 'pixelated', pointerEvents: 'none' } } />
+                                            </div>
+                                        ) : null;
+                                    })()
                                 ) }
                                 { mode === 'background' && (
-                                    <img src={ (selected as any).imageUrl } alt={ selected.name } style={ { width: 66, height: 140, objectFit: 'cover', imageRendering: 'pixelated', border: '1px solid #444', borderRadius: 2 } } />
+                                    <img
+                                        src={ (selected as any).imageUrl }
+                                        alt={ selected.name }
+                                        style={ {
+                                            width: selected.id.startsWith('fondo_') ? 68 : 78,
+                                            height: selected.id.startsWith('fondo_') ? 165 : 122,
+                                            objectFit: 'contain',
+                                            imageRendering: 'pixelated',
+                                            border: '1px solid #000',
+                                            borderRadius: 2
+                                        } }
+                                    />
                                 ) }
                                 { mode === 'banner' && (
                                     <div style={ { marginTop: 18, position: 'relative', padding: '5px 14px', background: (selected as any).bgColor, border: `2px solid ${ (selected as any).borderColor }`, borderRadius: 4, color: (selected as any).textColor, fontWeight: 700, fontSize: 13 } }>

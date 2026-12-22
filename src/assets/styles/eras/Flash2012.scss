@@ -4124,12 +4124,17 @@ body[data-era="flash2012"] {
                 display: none !important;
             }
 
+            .nitro-card-header-inner .nitro-card-header-text,
             .nitro-card-header-text {
-                font-family: 'Volter2012', 'Volter', 'Volter (Goldfish)', monospace, sans-serif !important;
-                font-size: 9px !important;
+                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                font-size: 12px !important;
                 font-weight: 700 !important;
+                line-height: 1.55 !important;
+                -webkit-font-smoothing: antialiased !important;
+                -moz-osx-font-smoothing: grayscale !important;
+                font-smooth: auto !important;
                 color: #ffffff !important;
-                text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45) !important;
+                text-shadow: 0 1px 0 #1b4354 !important;
             }
         }
 
@@ -4540,7 +4545,7 @@ body[data-era="flash2012"] {
 
             .nitro-card-header-text {
                 font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
-                font-size: 12.5px !important;
+                font-size: 12px !important;
                 font-weight: 700 !important;
                 color: #ffffff !important;
             }

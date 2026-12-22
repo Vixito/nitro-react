@@ -91,13 +91,13 @@ export const InventoryBackgroundView: FC<{}> = () =>
                     )) }
                 </div>
             </Column>
-            <Column justifyContent="between" size={ 3 } overflow="hidden" gap={ 2 } className="inventory-frame-detail-col">
+            <Column justifyContent="between" size={ 3 } overflow="auto" gap={ 2 } className="inventory-frame-detail-col pe-1" style={ { minHeight: 0, overflowY: 'auto' } }>
                 { selected && (
                     <>
-                        <Column center gap={ 2 }>
-                            <div style={ { width: 66, height: 140, borderRadius: 3, border: '1px solid #444', overflow: 'hidden', background: '#cfcfc9', display: 'flex', alignItems: 'center', justifyContent: 'center' } }>
+                        <Column center gap={ 2 } style={ { flexShrink: 0 } }>
+                            <div style={ { width: selected.id.startsWith('fondo_') ? 68 : 78, height: selected.id.startsWith('fondo_') ? 165 : 122, borderRadius: 2, border: '1px solid #000', overflow: 'hidden', background: '#cfcfc9', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', flexShrink: 0 } }>
                                 { selected.imageUrl ? (
-                                    <img src={ selected.imageUrl } alt={ selected.name } style={ { width: '100%', height: '100%', objectFit: 'cover', imageRendering: 'pixelated' } } />
+                                    <img src={ selected.imageUrl } alt={ selected.name } style={ { width: '100%', height: '100%', objectFit: 'fill', imageRendering: 'pixelated' } } />
                                 ) : (
                                     <Text small bold>Sin fondo</Text>
                                 ) }
@@ -107,7 +107,7 @@ export const InventoryBackgroundView: FC<{}> = () =>
                                 <Text small center>{ selected.description }</Text>
                             </Column>
                         </Column>
-                        <Flex gap={ 2 }>
+                        <Flex gap={ 2 } style={ { flexShrink: 0 } }>
                             { isEquipped && selected.id !== 'none' ? (
                                 <Button fullWidth variant="danger" disabled={ busy } onClick={ () => applyBackground('none') }>
                                     Quitar fondo

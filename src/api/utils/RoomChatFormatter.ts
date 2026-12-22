@@ -137,7 +137,7 @@ export const RoomChatFormatter = (content: string) =>
         const entry = HABBTEN_EMOTE_MAP.get(code);
         if(!entry) return match;
         const safeTitle = encodeHTML(entry.title);
-        return `<img class="chat-inline-emote" src="/img/emotes/${ entry.file }" alt="${ safeTitle }" title="${ safeTitle }" loading="lazy" />`;
+        return `<img class="chat-inline-emote" src="/img/emotes/${ entry.file }" alt="${ safeTitle }" title="${ safeTitle }" />`;
     });
 
     // Parse explicit :emoji <numero o nombre> command only (preserves literal :) in chat)

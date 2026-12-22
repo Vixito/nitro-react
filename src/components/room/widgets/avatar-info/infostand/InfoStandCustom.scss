@@ -393,11 +393,11 @@ body .nitro-infostand-container .nitro-infostand.has-custom-plate,
         padding: 4px 2px !important;
 
         &.has-profile-skin-bg {
-            width: 76px !important;
-            min-width: 76px !important;
-            max-width: 76px !important;
-            height: 120px !important;
-            min-height: 120px !important;
+            width: 78px !important;
+            min-width: 78px !important;
+            max-width: 78px !important;
+            height: 122px !important;
+            min-height: 122px !important;
             padding: 0 !important;
             background-color: transparent !important;
             background-image: var(--is-profile-skin-bg) !important;
@@ -405,9 +405,18 @@ body .nitro-infostand-container .nitro-infostand.has-custom-plate,
             background-position: center center !important;
             background-repeat: no-repeat !important;
             image-rendering: pixelated !important;
-            border: none !important;
+            border: 1px solid #000000 !important;
+            box-sizing: border-box !important;
             box-shadow: none !important;
             border-radius: 2px !important;
+
+            &.has-tall-profile-bg {
+                width: 68px !important;
+                min-width: 68px !important;
+                max-width: 68px !important;
+                height: 152px !important;
+                min-height: 152px !important;
+            }
         }
     }
 }
@@ -417,11 +426,11 @@ body[data-era] .nitro-infostand-container .nitro-infostand .body-image.infostand
 body.era-flash-2012 .nitro-infostand-container .nitro-infostand .body-image.infostand-custom-stage.has-profile-skin-bg,
 body.era-shockwave-2006 .nitro-infostand-container .nitro-infostand .body-image.infostand-custom-stage.has-profile-skin-bg,
 body.is-mobile-ui .nitro-infostand-container .nitro-infostand .body-image.infostand-custom-stage.has-profile-skin-bg {
-    width: 76px !important;
-    min-width: 76px !important;
-    max-width: 76px !important;
-    height: 120px !important;
-    min-height: 120px !important;
+    width: 78px !important;
+    min-width: 78px !important;
+    max-width: 78px !important;
+    height: 122px !important;
+    min-height: 122px !important;
     padding: 0 !important;
     background-color: transparent !important;
     background-image: var(--is-profile-skin-bg) !important;
@@ -429,9 +438,21 @@ body.is-mobile-ui .nitro-infostand-container .nitro-infostand .body-image.infost
     background-position: center center !important;
     background-repeat: no-repeat !important;
     image-rendering: pixelated !important;
-    border: none !important;
+    border: 1px solid #000000 !important;
+    box-sizing: border-box !important;
     box-shadow: none !important;
     border-radius: 2px !important;
+}
+
+body[data-era] .nitro-infostand-container .nitro-infostand .body-image.infostand-custom-stage.has-profile-skin-bg.has-tall-profile-bg,
+body.era-flash-2012 .nitro-infostand-container .nitro-infostand .body-image.infostand-custom-stage.has-profile-skin-bg.has-tall-profile-bg,
+body.era-shockwave-2006 .nitro-infostand-container .nitro-infostand .body-image.infostand-custom-stage.has-profile-skin-bg.has-tall-profile-bg,
+body.is-mobile-ui .nitro-infostand-container .nitro-infostand .body-image.infostand-custom-stage.has-profile-skin-bg.has-tall-profile-bg {
+    width: 68px !important;
+    min-width: 68px !important;
+    max-width: 68px !important;
+    height: 152px !important;
+    min-height: 152px !important;
 }
 
 .nitro-infostand-container .nitro-infostand,

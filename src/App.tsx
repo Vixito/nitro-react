@@ -125,6 +125,8 @@ export const App: FC<{}> = props =>
                                     const tO = Number(m.topOutset) || 2;
                                     const bO = Number(m.botOutset) || 0;
                                     const mL = Number(m.marginLeft) || (lS - 2);
+                                    const pR = Number(m.paddingRight) || 8;
+                                    const thumbUrl = m.thumbUrl || b.image_url;
                                     const hideAv = m.hideAvatar !== false;
                                     const txtCol = b.text_color || '000000';
                                     dynamicCss += `
@@ -133,13 +135,14 @@ export const App: FC<{}> = props =>
                                             border-image-slice: ${tS} ${rS} ${bS} ${lS} fill !important;
                                             border-image-width: ${tS}px ${rS}px ${bS}px ${lS}px !important;
                                             border-image-outset: ${tO}px 0px ${bO}px 0px !important;
-                                            border-image-repeat: repeat repeat !important;
+                                            border-image-repeat: stretch stretch !important;
                                             image-rendering: pixelated !important;
                                             color: #${txtCol} !important;
                                         }
                                         ${hideAv ? `.chat-bubble.bubble-${b.bubble_id} .user-container { display: none !important; }` : ''}
                                         .chat-bubble.bubble-${b.bubble_id} .chat-content {
                                             margin-left: ${mL}px !important;
+                                            padding-right: ${pR}px !important;
                                             color: #${txtCol} !important;
                                         }
                                         .chat-bubble.bubble-${b.bubble_id} .username,
@@ -151,13 +154,13 @@ export const App: FC<{}> = props =>
                                         }
                                         .nitro-chat-style-selector-container .chat-bubble.bubble-${b.bubble_id} {
                                             border-image: none !important;
-                                            background-image: url('${b.image_url}') !important;
+                                            background-image: url('${thumbUrl}') !important;
                                             background-repeat: no-repeat !important;
-                                            background-position: center !important;
-                                            background-size: contain !important;
+                                            background-position: center bottom !important;
+                                            background-size: 50px 28px !important;
                                             width: 50px !important;
-                                            height: 26px !important;
-                                            min-height: 26px !important;
+                                            height: 28px !important;
+                                            min-height: 28px !important;
                                             max-width: 50px !important;
                                         }
                                     `;

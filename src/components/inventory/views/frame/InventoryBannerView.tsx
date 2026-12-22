@@ -94,10 +94,10 @@ export const InventoryBannerView: FC<{}> = () =>
                     )) }
                 </div>
             </Column>
-            <Column justifyContent="between" size={ 3 } overflow="hidden" gap={ 2 } className="inventory-frame-detail-col">
+            <Column justifyContent="between" size={ 3 } overflow="auto" gap={ 2 } className="inventory-frame-detail-col pe-1" style={ { minHeight: 0, overflowY: 'auto' } }>
                 { selected && (
                     <>
-                        <Column center gap={ 2 }>
+                        <Column center gap={ 2 } style={ { flexShrink: 0 } }>
                             <div style={ { width: '100%', minHeight: 96, borderRadius: 4, border: '1px solid #999', background: '#4e4234', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: 18 } }>
                                 <div style={ { position: 'relative', padding: '5px 16px', background: selected.bgColor, border: `2px solid ${ selected.borderColor }`, borderRadius: 4, color: selected.textColor, fontWeight: 700, fontSize: 13 } }>
                                     { selected.imageUrl && (
@@ -111,7 +111,7 @@ export const InventoryBannerView: FC<{}> = () =>
                                 <Text small center>{ selected.description }</Text>
                             </Column>
                         </Column>
-                        <Flex gap={ 2 }>
+                        <Flex gap={ 2 } style={ { flexShrink: 0 } }>
                             { isEquipped && selected.id !== 'none' ? (
                                 <Button fullWidth variant="danger" disabled={ busy } onClick={ () => applyBanner('none') }>
                                     Quitar banner

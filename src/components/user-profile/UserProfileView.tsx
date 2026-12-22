@@ -302,7 +302,9 @@ export const UserProfileView: FC<{}> = props =>
     const overlayFrameUrl = (frameDef?.isOverlay && frameDef.overlayUrl) ? frameDef.overlayUrl : null;
     const hasEquippedSkin = Boolean(skinAssets || overlayFrameUrl);
     const isSkinVisible = hasEquippedSkin && (isOwnProfile ? !profileSkin.hideFrame : !viewerHideFrame);
-    const effectiveAvatarBgUrl = getProfileSkinAvatarBg(profileSkin.bgId !== 'none' ? profileSkin.bgId : (skinAssets ? profileSkin.skinId : 'none'));
+    const effectiveBgId = profileSkin.bgId !== 'none' ? profileSkin.bgId : (skinAssets ? profileSkin.skinId : 'none');
+    const isTallProfileBg = effectiveBgId.startsWith('fondo_');
+    const effectiveAvatarBgUrl = getProfileSkinAvatarBg(effectiveBgId);
 
     const cardStyle: CSSProperties = {};
     if(isSkinVisible && skinAssets)
@@ -319,7 +321,7 @@ export const UserProfileView: FC<{}> = props =>
         <NitroCardView
             uniqueKey="nitro-user-profile"
             theme="primary-slim"
-            className={ `user-profile no-resize ${ isSkinVisible && skinAssets ? `has-profile-skin profile-skin-${ profileSkin.skinId }` : '' } ${ isSkinVisible && overlayFrameUrl ? 'has-overlay-marco' : '' } ${ effectiveAvatarBgUrl ? 'has-profile-bg' : '' }` }
+            className={ `user-profile no-resize ${ isSkinVisible && skinAssets ? `has-profile-skin profile-skin-${ profileSkin.skinId }` : '' } ${ isSkinVisible && overlayFrameUrl ? 'has-overlay-marco' : '' } ${ effectiveAvatarBgUrl ? 'has-profile-bg' : '' } ${ effectiveAvatarBgUrl && isTallProfileBg ? 'has-tall-profile-bg' : '' }` }
             style={ Object.keys(cardStyle).length > 0 ? cardStyle : undefined }
         >
             { isSkinVisible && overlayFrameUrl && (

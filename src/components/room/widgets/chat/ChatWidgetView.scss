@@ -723,7 +723,7 @@
         }
 
         .chat-content {
-            padding: 5px 6px 5px 4px;
+            padding: 5px 8px 5px 4px;
             margin-left: 27px;
             line-height: 1.25;
             color: $black;
@@ -750,13 +750,12 @@
             .chat-inline-emote {
                 display: inline-block;
                 vertical-align: middle;
-                max-width: 24px;
-                max-height: 24px;
+                height: 22px;
                 width: auto;
-                height: auto;
-                margin: -2px 2px 0 2px;
-                image-rendering: pixelated;
-                image-rendering: crisp-edges;
+                max-width: 28px;
+                object-fit: contain;
+                margin: 0 2px;
+                image-rendering: auto;
             }
         }
     }
