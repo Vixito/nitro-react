@@ -1,8 +1,9 @@
 import { AvatarScaleType, AvatarSetType } from '@nitrots/nitro-renderer';
-import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FC, PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GetAvatarRenderManager, GetSessionDataManager } from '../../../api';
 import { LayoutCurrencyIcon } from '../../../common';
 import { useGameCenter } from '../../../hooks';
+import { useIsMobile } from '../../../hooks/mobile/useIsMobile';
 import speedwayBgmMainUrl from '../../../assets/images/gamecenter/speedway/speedway_bgm_main.ogg';
 import speedwayBgmDesertUrl from '../../../assets/images/gamecenter/speedway/speedway_bgm_desert.ogg';
 import speedwayBgmCustomUrl from '../../../assets/images/gamecenter/speedway/speedway_bgm_custom.ogg';
@@ -1667,6 +1668,10 @@ function drawIsoHabboCar(
 export const SpeedwayGameView: FC<{}> = () =>
 {
     const { setIsSpeedwayPlaying = null, setIsVisible = null } = useGameCenter();
+    const isMobile = useIsMobile();
+    const isTouchUi = useMemo(() =>
+        isMobile || (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches),
+    [ isMobile ]);
     const myUserId = useMemo(() => GetSessionDataManager()?.userId || 0, []);
     const myUsername = useMemo(() => GetSessionDataManager()?.userName || 'Piloto', []);
     const myFigure = useMemo(() => GetSessionDataManager()?.figure || '', []);
@@ -2236,8 +2241,9 @@ export const SpeedwayGameView: FC<{}> = () =>
 
             // Gentle idle engine vibration + full 3D car preview with flag!
             const bob = Math.sin(now * 0.012) * 1.2;
+            const previewScale = Math.min(1.38, Math.max(0.85, Math.min(w / 260, h / 160)));
             drawIsoHabboCar(ctx, cx, cy + bob, -0.58, activeSlot.carId, activeSlot.paint, activeSlot.flag, undefined, {
-                scale: 1.38,
+                scale: previewScale,
                 showDriver: false,
                 wavePhase: now * 0.002
             });
@@ -2635,8 +2641,8 @@ export const SpeedwayGameView: FC<{}> = () =>
         {
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
             const rect = canvas.getBoundingClientRect();
-            canvas.width = Math.max(640, Math.round(rect.width * dpr));
-            canvas.height = Math.max(420, Math.round(rect.height * dpr));
+            canvas.width = Math.max(1, Math.round(rect.width * dpr));
+            canvas.height = Math.max(1, Math.round(rect.height * dpr));
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         };
         resizeCanvas();
@@ -3482,12 +3488,17 @@ export const SpeedwayGameView: FC<{}> = () =>
                 camIy += (targetIso.iy - camIy) * sm;
             }
 
-            const camOffsetX = vw * 0.5 - camIx;
-            const camOffsetY = vh * 0.52 - camIy;
+            const camZoom = Math.min(1, Math.max(0.56, Math.min(vw / 780, vh / 450)));
+            const camOffsetX = (vw * 0.5) / camZoom - camIx;
+            const camOffsetY = (vh * 0.50) / camZoom - camIy;
 
             // ==================== RENDER ISOMETRIC SPEEDWAY MAP ====================
             ctx.fillStyle = selectedTrack.groundFallback;
             ctx.fillRect(0, 0, vw, vh);
+
+            ctx.save();
+            ctx.scale(camZoom, camZoom);
+
             if(groundIm.complete && groundIm.naturalWidth > 0)
             {
                 const pat = ctx.createPattern(groundIm, 'repeat');
@@ -3496,12 +3507,16 @@ export const SpeedwayGameView: FC<{}> = () =>
                     ctx.save();
                     ctx.translate(camOffsetX % groundIm.naturalWidth, camOffsetY % groundIm.naturalHeight);
                     ctx.fillStyle = pat;
-                    ctx.fillRect(-groundIm.naturalWidth * 2, -groundIm.naturalHeight * 2, vw + groundIm.naturalWidth * 4, vh + groundIm.naturalHeight * 4);
+                    ctx.fillRect(
+                        -groundIm.naturalWidth * 2,
+                        -groundIm.naturalHeight * 2,
+                        (vw / camZoom) + groundIm.naturalWidth * 4,
+                        (vh / camZoom) + groundIm.naturalHeight * 4
+                    );
                     ctx.restore();
                 }
             }
 
-            ctx.save();
             ctx.translate(camOffsetX, camOffsetY);
 
             // 1. Alternating Red/White 3D Isometric Kerbs
@@ -3914,6 +3929,34 @@ export const SpeedwayGameView: FC<{}> = () =>
     const raceHornIcon = activeSlot.horn === 'none' ? iconHornClassicImg : selectedHornMeta.icon;
     void avatarTick;
 
+    const bindHoldControl = (control: 'gas' | 'brake' | 'left' | 'right') => ({
+        onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) =>
+        {
+            e.preventDefault();
+            e.stopPropagation();
+            try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+            keysRef.current[control] = true;
+            if(control === 'gas') keysRef.current.pressedSpaceOnce = true;
+            e.currentTarget.setAttribute('data-pressed', 'true');
+        },
+        onPointerUp: (e: ReactPointerEvent<HTMLButtonElement>) =>
+        {
+            e.preventDefault();
+            keysRef.current[control] = false;
+            e.currentTarget.removeAttribute('data-pressed');
+        },
+        onPointerCancel: (e: ReactPointerEvent<HTMLButtonElement>) =>
+        {
+            keysRef.current[control] = false;
+            e.currentTarget.removeAttribute('data-pressed');
+        },
+        onLostPointerCapture: (e: ReactPointerEvent<HTMLButtonElement>) =>
+        {
+            keysRef.current[control] = false;
+            e.currentTarget.removeAttribute('data-pressed');
+        }
+    });
+
     const soundToggleBtn = (extraClass = '') => (
         <button
             type="button"
@@ -3926,7 +3969,7 @@ export const SpeedwayGameView: FC<{}> = () =>
     );
 
     return (
-        <div className="speedway-game-root">
+        <div className={ `speedway-game-root ${ isTouchUi ? 'is-touch-ui' : '' }` }>
             {/* ==================== 1. LOADING SCREEN (IMAGE 9) ==================== */}
             { screen === 'loading' && (
                 <div className="sw-loading-screen">
@@ -3944,7 +3987,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                         </button>
                     </div>
                     <div className="sw-daily-stage" style={ { backgroundImage: `url(${ speedwayCockpitImg })` } }>
-                        <div className="sw-daily-monitor">
+                        <div className="sw-daily-monitor" onClick={ triggerDailyStop }>
                             <div className="sw-daily-header">
                                 <h2>¡El Sorteo Diario!</h2>
                                 <p>Tu oportunidad de ganar un poder gratis una vez al día</p>
@@ -3964,7 +4007,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                                 </div>
                             </div>
                             <div className={ `sw-daily-prompt ${ dailyPhase === 'done' ? 'is-win' : '' }` }>
-                                { dailyPhase === 'done' ? dailyResultText : '! Pulsa Espacio !' }
+                                { dailyPhase === 'done' ? dailyResultText : (isTouchUi ? '¡Toca el botón rojo!' : '! Pulsa Espacio !') }
                             </div>
                         </div>
                         <button
@@ -4053,6 +4096,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                                     <li><b>Choques y curvas:</b> Tomar curvas a máxima velocidad o chocar fuerte contra otro vehículo provoca trompos.</li>
                                     <li><code>1</code>, <code>2</code>, <code>3</code> (o clic en las casillas): Activa tus poderes equipados o recogidos en la vía.</li>
                                     <li><code>H</code> (o botón inferior derecho): Tocar la bocina.</li>
+                                    <li><b>Móvil / Táctil:</b> Usa los botones <code>◀</code> / <code>▶</code> a la izquierda para girar y <code>ACELERAR</code> / <code>FRENO</code> a la derecha.</li>
                                 </ul>
                                 <div style={ { display: 'flex', justifyContent: 'center' } }>
                                     <button type="button" className="sw-chevron-btn" onClick={ () => setShowControls(false) }>
@@ -4496,8 +4540,6 @@ export const SpeedwayGameView: FC<{}> = () =>
                     <canvas
                         ref={ raceCanvasRef }
                         className="sw-canvas-full"
-                        onTouchStart={ () => { keysRef.current.gas = true; keysRef.current.pressedSpaceOnce = true; } }
-                        onTouchEnd={ () => { keysRef.current.gas = false; } }
                     />
 
                     {/* Top horizontal progress bar with checkered origin/destination & live avatar heads (Image 3) */}
@@ -4581,7 +4623,7 @@ export const SpeedwayGameView: FC<{}> = () =>
                                 <div className="sw-start-go">¡YA!</div>
                             ) }
                             { (startBanner === 'space' || startBanner === 'fading') && (
-                                <div className="sw-start-press-space">¡Pulsa Espacio!</div>
+                                <div className="sw-start-press-space">{ isTouchUi ? '¡Pulsa Acelerar!' : '¡Pulsa Espacio!' }</div>
                             ) }
                         </div>
                     ) }
@@ -4623,6 +4665,48 @@ export const SpeedwayGameView: FC<{}> = () =>
                                 <img src={ raceHornIcon } alt="Bocina" />
                             </button>
                         </div>
+                    ) }
+
+                    {/* Mobile / Touch Arcade Controls: Steering left + Gas/Brake right (multi-touch pointer capture) */}
+                    { !raceFinished && isTouchUi && (
+                        <>
+                            <div className="sw-touch-steer">
+                                <button
+                                    type="button"
+                                    className="sw-touch-btn is-steer"
+                                    aria-label="Girar izquierda"
+                                    { ...bindHoldControl('left') }
+                                >
+                                    ◀
+                                </button>
+                                <button
+                                    type="button"
+                                    className="sw-touch-btn is-steer"
+                                    aria-label="Girar derecha"
+                                    { ...bindHoldControl('right') }
+                                >
+                                    ▶
+                                </button>
+                            </div>
+                            <div className="sw-touch-pedals">
+                                <button
+                                    type="button"
+                                    className="sw-touch-btn is-brake"
+                                    aria-label="Frenar o reversa"
+                                    { ...bindHoldControl('brake') }
+                                >
+                                    FRENO
+                                </button>
+                                <button
+                                    type="button"
+                                    className="sw-touch-btn is-gas"
+                                    aria-label="Acelerar"
+                                    { ...bindHoldControl('gas') }
+                                >
+                                    ACELERAR
+                                </button>
+                            </div>
+                        </>
                     ) }
 
                     {/* Results Podium Overlay directly on top of the live map with single "Continuar" button (Image 5) */}
