@@ -187,7 +187,7 @@ export const InventoryFrameView: FC<{}> = () =>
                             </div>
                             <Column gap={ 1 } className="inventory-frame-meta">
                                 <Text bold className="inventory-frame-title">{ selectedFrame.name }</Text>
-                                <Text small className="inventory-frame-desc">{ selectedFrame.description }</Text>
+                                { selectedFrame.description && <Text small className="inventory-frame-desc">{ selectedFrame.description }</Text> }
                             </Column>
                         </Column>
                         <Flex gap={ 2 } className="inventory-frame-actions" style={ { flexShrink: 0 } }>

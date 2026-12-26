@@ -83,11 +83,60 @@ export const PROFILE_SKIN_ASSETS: Record<string, ProfileSkinAssetSet> = {
     }
 };
 
+const VIP_FRAME_NAMES: string[] = [
+    'My Melody',
+    'Tomie',
+    'Hatsune Miku',
+    'Emperatriz del Vacío',
+    'Kuromi & My Melody',
+    'Mew Rosa',
+    'One Piece',
+    'El Castillo Ambulante',
+    'Kirby Sakura',
+    'Bosque de Setas',
+    'Ramas de Sakura',
+    'Spider-Man',
+    'Clan Uchiha',
+    'Batman & Robin',
+    'Akatsuki',
+    'Mi Vecino Totoro',
+    'Castillo en las Nubes',
+    'Pesadilla Nocturna',
+    'Noche Estrellada',
+    'Cripta Gótica'
+];
+
+const VIP_BACKGROUND_NAMES: string[] = [
+    'Jardín de Rosas',
+    'Portal Cibernético',
+    'Poder Femenino',
+    'Sendero de Cerezos',
+    'Lienzo Blanco',
+    'Fuegos Artificiales',
+    'Ojos en la Oscuridad',
+    'Mariposa del Bosque',
+    'Luffy en el Mar',
+    'Corteza del Bosque',
+    'Aldea de Setas',
+    'Dobby en la Mansión',
+    'Sasuke Sharingan',
+    'Madara Uchiha',
+    'Estudio Mágico',
+    'Callejón Neón',
+    'Rosas Carmesí',
+    'Cachorro Dorado',
+    'Cielo Pastel',
+    'Reflejo Estrellado',
+    'Gato Ramen',
+    'Callejón Nocturno',
+    'Espectro Glitch'
+];
+
 export const PROFILE_FRAMES_CATALOG: ProfileFrameCatalogItem[] = [
     {
         id: 'none',
         name: 'Clásico (Sin marco)',
-        description: 'Perfil estándar de Habbten sin marco decorativo.'
+        description: ''
     },
     {
         id: 'habbten_nocturno',
@@ -107,10 +156,10 @@ export const PROFILE_FRAMES_CATALOG: ProfileFrameCatalogItem[] = [
         bgCol: '#efe9f3',
         priceDiamonds: 45
     },
-    ...Array.from({ length: 20 }, (_, i) => ({
+    ...VIP_FRAME_NAMES.map((name, i) => ({
         id: `marco_${ i + 1 }`,
-        name: `Marco VIP #${ i + 1 }`,
-        description: `Marco animado de perfil exclusivo de Habbten VIP (edición ${ i + 1 }).`,
+        name,
+        description: '',
         isOverlay: true,
         overlayUrl: `/img/profile/marcos/marco_${ i + 1 }.gif`,
         thumbUrl: `/img/profile/marcos/marco_${ i + 1 }_thumb.png`,
@@ -123,7 +172,7 @@ export const PROFILE_BACKGROUNDS_CATALOG: ProfileBackgroundCatalogItem[] = [
     {
         id: 'none',
         name: 'Clásico (Sin fondo)',
-        description: 'Fondo estándar del avatar en el perfil e InfoStand.'
+        description: ''
     },
     {
         id: 'habbten_nocturno',
@@ -139,10 +188,10 @@ export const PROFILE_BACKGROUNDS_CATALOG: ProfileBackgroundCatalogItem[] = [
         imageUrl: skinMewAvatarBgImg,
         priceDiamonds: 30
     },
-    ...Array.from({ length: 23 }, (_, i) => ({
+    ...VIP_BACKGROUND_NAMES.map((name, i) => ({
         id: `fondo_${ i + 1 }`,
-        name: `Fondo VIP #${ i + 1 }`,
-        description: `Fondo decorativo pixel-art para el avatar en perfil e InfoStand (diseño ${ i + 1 }).`,
+        name,
+        description: '',
         imageUrl: `/img/profile/fondos/fondo_${ i + 1 }.gif`,
         priceDiamonds: 30
     }))

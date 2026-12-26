@@ -104,7 +104,7 @@ export const InventoryBackgroundView: FC<{}> = () =>
                             </div>
                             <Column gap={ 1 }>
                                 <Text bold center>{ selected.name }</Text>
-                                <Text small center>{ selected.description }</Text>
+                                { selected.description && <Text small center>{ selected.description }</Text> }
                             </Column>
                         </Column>
                         <Flex gap={ 2 } style={ { flexShrink: 0 } }>

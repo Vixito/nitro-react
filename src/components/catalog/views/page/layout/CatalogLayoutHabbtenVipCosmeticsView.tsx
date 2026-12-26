@@ -338,7 +338,7 @@ export const CatalogLayoutHabbtenVipCosmeticsView: FC<CatalogLayoutHabbtenVipCos
                                     </div>
                                 ) }
                             </div>
-                            <Text small className="text-muted px-1">{ selected.description }</Text>
+                            { selected.description && <Text small className="text-muted px-1">{ selected.description }</Text> }
                             <Flex alignItems="center" justifyContent="center" gap={ 1 }>
                                 <Text fontWeight="bold" fontSize={ 5 }>Precio: { selected.priceDiamonds || 35 }</Text>
                                 <LayoutCurrencyIcon type={ 5 } />
