@@ -90,14 +90,25 @@ export const InventoryFrameView: FC<{}> = () =>
                                 itemCount={ equippedId === frame.id ? 1 : 0 }
                                 onClick={ () => setSelectedId(frame.id) }
                                 className="inventory-frame-tile"
-                                style={ { height: 64, position: 'relative', overflow: 'hidden', borderRadius: 6, background: frame.isOverlay ? '#dfe4ea' : undefined, padding: frame.isOverlay ? 3 : undefined } }
+                                style={ { height: 64, position: 'relative', overflow: 'hidden', borderRadius: 6 } }
                             >
                                 { frame.isOverlay && frame.overlayUrl ? (
-                                    <img
-                                        src={ frame.thumbUrl || frame.overlayUrl }
-                                        alt={ frame.name }
-                                        style={ { width: '100%', height: '100%', objectFit: 'contain', borderRadius: 4 } }
-                                    />
+                                    <div style={ { width: 52, height: 48, overflow: 'hidden', position: 'relative', pointerEvents: 'none' } }>
+                                        <img
+                                            src={ frame.overlayUrl }
+                                            alt={ frame.name }
+                                            className="inventory-frame-thumb"
+                                            style={ {
+                                                position: 'absolute',
+                                                right: 0,
+                                                bottom: 0,
+                                                width: 132,
+                                                height: 120,
+                                                maxWidth: 'none',
+                                                imageRendering: 'pixelated'
+                                            } }
+                                        />
+                                    </div>
                                 ) : assets ? (
                                     <img
                                         src={ assets.cornerBr }
@@ -117,82 +128,73 @@ export const InventoryFrameView: FC<{}> = () =>
                 { selectedFrame && (
                     <>
                         <Column gap={ 2 } className="inventory-frame-detail-top" style={ { flexShrink: 0 } }>
-                            { selectedFrame.isOverlay && selectedFrame.overlayUrl ? (
+                            <div style={ { padding: selectedFrame.isOverlay ? '10px 10px' : '8px 6px', flexShrink: 0 } }>
                                 <div
                                     className="inventory-frame-preview-card"
                                     style={ {
                                         position: 'relative',
-                                        width: 158,
-                                        height: 142,
-                                        margin: '0 auto',
-                                        borderRadius: 6,
-                                        background: '#dfe4ea',
-                                        border: '1px solid #9aa5b1',
-                                        padding: 4,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
+                                        width: '100%',
+                                        height: 112,
+                                        borderRadius: 4,
+                                        border: selectedAssets ? `2px solid ${ selectedFrame.borderCol || '#182346' }` : '1px solid #666',
+                                        background: selectedAssets ? (selectedFrame.bgCol || '#ecece7') : '#e2e2dc',
+                                        overflow: (selectedAssets || selectedFrame.isOverlay) ? 'visible' : 'hidden',
+                                        boxShadow: selectedAssets ? `0 0 0 1px ${ selectedFrame.ringCol || '#e6b83e' }` : 'none',
                                         flexShrink: 0
                                     } }
                                 >
-                                    <img
-                                        src={ selectedFrame.thumbUrl || selectedFrame.overlayUrl }
-                                        alt={ selectedFrame.name }
-                                        style={ { width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'pixelated', pointerEvents: 'none' } }
-                                    />
-                                </div>
-                            ) : (
-                                <div style={ { padding: '8px 6px', flexShrink: 0 } }>
                                     <div
-                                        className="inventory-frame-preview-card"
+                                        className="inventory-frame-preview-hdr"
                                         style={ {
-                                            position: 'relative',
-                                            width: '100%',
-                                            height: 112,
-                                            borderRadius: 4,
-                                            border: selectedAssets ? `2px solid ${ selectedFrame.borderCol || '#182346' }` : '1px solid #666',
-                                            background: selectedAssets ? (selectedFrame.bgCol || '#ecece7') : '#e2e2dc',
-                                            overflow: selectedAssets ? 'visible' : 'hidden',
-                                            boxShadow: selectedAssets ? `0 0 0 1px ${ selectedFrame.ringCol || '#e6b83e' }` : 'none',
-                                            flexShrink: 0
+                                            height: 20,
+                                            backgroundImage: selectedAssets ? `url(${ selectedAssets.header })` : undefined,
+                                            backgroundColor: '#367897',
+                                            backgroundSize: '100% 100%',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            color: '#fff',
+                                            fontSize: 10,
+                                            fontWeight: 700
                                         } }
                                     >
-                                        <div
-                                            className="inventory-frame-preview-hdr"
-                                            style={ {
-                                                height: 20,
-                                                backgroundImage: selectedAssets ? `url(${ selectedAssets.header })` : undefined,
-                                                backgroundColor: '#367897',
-                                                backgroundSize: '100% 100%',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                color: '#fff',
-                                                fontSize: 10,
-                                                fontWeight: 700
-                                            } }
-                                        >
-                                            Perfil del usuario
-                                        </div>
-                                        <div className="inventory-frame-preview-body" style={ { padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 8 } }>
-                                            <div style={ { width: 44, height: 70, backgroundColor: '#cfcfc9', border: '1px solid #444', flexShrink: 0 } } />
-                                            <div style={ { flex: 1, display: 'flex', flexDirection: 'column', gap: 5 } }>
-                                                <div style={ { height: 7, width: '78%', background: '#9da5b0', borderRadius: 2 } } />
-                                                <div style={ { height: 5, width: '58%', background: '#c4c9d0', borderRadius: 2 } } />
-                                                <div style={ { height: 5, width: '68%', background: '#c4c9d0', borderRadius: 2 } } />
-                                            </div>
-                                        </div>
-                                        { selectedAssets && (
-                                            <>
-                                                <img src={ selectedAssets.cornerTl } alt="" style={ { position: 'absolute', top: -6, left: -6, width: 44, imageRendering: 'pixelated', pointerEvents: 'none' } } />
-                                                <img src={ selectedAssets.cornerTr } alt="" style={ { position: 'absolute', top: -6, right: -6, width: 48, imageRendering: 'pixelated', pointerEvents: 'none' } } />
-                                                <img src={ selectedAssets.cornerBl } alt="" style={ { position: 'absolute', bottom: -5, left: -5, width: 48, imageRendering: 'pixelated', pointerEvents: 'none' } } />
-                                                <img src={ selectedAssets.cornerBr } alt="" style={ { position: 'absolute', bottom: -5, right: -5, width: selectedFrame.id === 'mew_dream' ? 84 : 54, imageRendering: 'pixelated', pointerEvents: 'none' } } />
-                                            </>
-                                        ) }
+                                        Perfil del usuario
                                     </div>
+                                    <div className="inventory-frame-preview-body" style={ { padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 8 } }>
+                                        <div style={ { width: 44, height: 70, backgroundColor: '#cfcfc9', border: '1px solid #444', flexShrink: 0 } } />
+                                        <div style={ { flex: 1, display: 'flex', flexDirection: 'column', gap: 5 } }>
+                                            <div style={ { height: 7, width: '78%', background: '#9da5b0', borderRadius: 2 } } />
+                                            <div style={ { height: 5, width: '58%', background: '#c4c9d0', borderRadius: 2 } } />
+                                            <div style={ { height: 5, width: '68%', background: '#c4c9d0', borderRadius: 2 } } />
+                                        </div>
+                                    </div>
+                                    { selectedFrame.isOverlay && selectedFrame.overlayUrl && (
+                                        <img
+                                            src={ selectedFrame.overlayUrl }
+                                            alt=""
+                                            style={ {
+                                                position: 'absolute',
+                                                top: -9,
+                                                left: -8,
+                                                width: 'calc(100% + 16px)',
+                                                height: 'calc(100% + 18px)',
+                                                objectFit: 'fill',
+                                                imageRendering: 'pixelated',
+                                                pointerEvents: 'none',
+                                                zIndex: 5
+                                            } }
+                                        />
+                                    ) }
+                                    { selectedAssets && (
+                                        <>
+                                            <img src={ selectedAssets.cornerTl } alt="" style={ { position: 'absolute', top: -6, left: -6, width: 44, imageRendering: 'pixelated', pointerEvents: 'none' } } />
+                                            <img src={ selectedAssets.cornerTr } alt="" style={ { position: 'absolute', top: -6, right: -6, width: 48, imageRendering: 'pixelated', pointerEvents: 'none' } } />
+                                            <img src={ selectedAssets.cornerBl } alt="" style={ { position: 'absolute', bottom: -5, left: -5, width: 48, imageRendering: 'pixelated', pointerEvents: 'none' } } />
+                                            <img src={ selectedAssets.cornerBr } alt="" style={ { position: 'absolute', bottom: -5, right: -5, width: selectedFrame.id === 'mew_dream' ? 84 : 54, imageRendering: 'pixelated', pointerEvents: 'none' } } />
+                                        </>
+                                    ) }
                                 </div>
-                            ) }
+                            </div>
                             <Column gap={ 1 } className="inventory-frame-meta">
                                 <Text bold className="inventory-frame-title">{ selectedFrame.name }</Text>
                                 <Text small className="inventory-frame-desc">{ selectedFrame.description }</Text>

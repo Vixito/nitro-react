@@ -171,11 +171,21 @@ export const CatalogLayoutHabbtenVipCosmeticsView: FC<CatalogLayoutHabbtenVipCos
                         >
                             { mode === 'frame' && (
                                 item.isOverlay ? (
-                                    <img
-                                        src={ item.thumbUrl || item.overlayUrl }
-                                        alt={ item.name }
-                                        style={ { width: '100%', height: '100%', objectFit: 'contain', borderRadius: 5 } }
-                                    />
+                                    <div style={ { width: 54, height: 50, overflow: 'hidden', position: 'relative', pointerEvents: 'none' } }>
+                                        <img
+                                            src={ item.overlayUrl }
+                                            alt={ item.name }
+                                            style={ {
+                                                position: 'absolute',
+                                                right: 0,
+                                                bottom: 0,
+                                                width: 136,
+                                                height: 124,
+                                                maxWidth: 'none',
+                                                imageRendering: 'pixelated'
+                                            } }
+                                        />
+                                    </div>
                                 ) : (() =>
                                 {
                                     const skinAssets = getProfileSkinAssets(item.id);
@@ -210,11 +220,57 @@ export const CatalogLayoutHabbtenVipCosmeticsView: FC<CatalogLayoutHabbtenVipCos
                             <div className="p-2 bg-white rounded border border-gray-300 w-full shadow-inner my-1 d-flex align-items-center justify-content-center" style={ { minHeight: 140, position: 'relative', overflow: 'hidden' } }>
                                 { mode === 'frame' && (
                                     (selected as any).isOverlay ? (
-                                        <img
-                                            src={ (selected as any).thumbUrl || (selected as any).overlayUrl }
-                                            alt={ selected.name }
-                                            style={ { width: 158, height: 142, objectFit: 'contain', borderRadius: 6, border: '1px solid #bcc6d1' } }
-                                        />
+                                        <div style={ { padding: '10px 10px' } }>
+                                            <div
+                                                style={ {
+                                                    position: 'relative',
+                                                    width: 170,
+                                                    height: 112,
+                                                    borderRadius: 4,
+                                                    border: '1px solid #666',
+                                                    background: '#e2e2dc',
+                                                    overflow: 'visible'
+                                                } }
+                                            >
+                                                <div
+                                                    style={ {
+                                                        height: 20,
+                                                        backgroundColor: '#367897',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        fontSize: 9,
+                                                        fontWeight: 700,
+                                                        color: '#fff'
+                                                    } }
+                                                >
+                                                    Perfil del usuario
+                                                </div>
+                                                <div style={ { padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 8 } }>
+                                                    <div style={ { width: 40, height: 66, backgroundColor: '#cfcfc9', border: '1px solid #444', flexShrink: 0 } } />
+                                                    <div style={ { flex: 1, display: 'flex', flexDirection: 'column', gap: 5 } }>
+                                                        <div style={ { height: 6, width: '78%', background: '#9da5b0', borderRadius: 2 } } />
+                                                        <div style={ { height: 5, width: '58%', background: '#c4c9d0', borderRadius: 2 } } />
+                                                        <div style={ { height: 5, width: '68%', background: '#c4c9d0', borderRadius: 2 } } />
+                                                    </div>
+                                                </div>
+                                                <img
+                                                    src={ (selected as any).overlayUrl }
+                                                    alt={ selected.name }
+                                                    style={ {
+                                                        position: 'absolute',
+                                                        top: -9,
+                                                        left: -8,
+                                                        width: 'calc(100% + 16px)',
+                                                        height: 'calc(100% + 18px)',
+                                                        objectFit: 'fill',
+                                                        imageRendering: 'pixelated',
+                                                        pointerEvents: 'none',
+                                                        zIndex: 5
+                                                    } }
+                                                />
+                                            </div>
+                                        </div>
                                     ) : (() =>
                                     {
                                         const sa = getProfileSkinAssets(selected.id);
