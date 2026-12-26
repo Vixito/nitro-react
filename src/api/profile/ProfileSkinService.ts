@@ -33,6 +33,7 @@ export interface ProfileFrameCatalogItem
     isOverlay?: boolean;
     overlayUrl?: string;
     thumbUrl?: string;
+    iconUrl?: string;
     priceDiamonds?: number;
     borderCol?: string;
     ringCol?: string;
@@ -113,6 +114,7 @@ export const PROFILE_FRAMES_CATALOG: ProfileFrameCatalogItem[] = [
         isOverlay: true,
         overlayUrl: `/img/profile/marcos/marco_${ i + 1 }.gif`,
         thumbUrl: `/img/profile/marcos/marco_${ i + 1 }_thumb.png`,
+        iconUrl: `/img/profile/marcos/marco_${ i + 1 }_icon.png`,
         priceDiamonds: 40
     }))
 ];

@@ -171,21 +171,11 @@ export const CatalogLayoutHabbtenVipCosmeticsView: FC<CatalogLayoutHabbtenVipCos
                         >
                             { mode === 'frame' && (
                                 item.isOverlay ? (
-                                    <div style={ { width: 54, height: 50, overflow: 'hidden', position: 'relative', pointerEvents: 'none' } }>
-                                        <img
-                                            src={ item.overlayUrl }
-                                            alt={ item.name }
-                                            style={ {
-                                                position: 'absolute',
-                                                right: 0,
-                                                bottom: 0,
-                                                width: 136,
-                                                height: 124,
-                                                maxWidth: 'none',
-                                                imageRendering: 'pixelated'
-                                            } }
-                                        />
-                                    </div>
+                                    <img
+                                        src={ item.iconUrl || item.overlayUrl }
+                                        alt={ item.name }
+                                        style={ { width: 52, height: 48, objectFit: 'contain', imageRendering: 'pixelated' } }
+                                    />
                                 ) : (() =>
                                 {
                                     const skinAssets = getProfileSkinAssets(item.id);

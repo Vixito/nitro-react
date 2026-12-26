@@ -92,23 +92,13 @@ export const InventoryFrameView: FC<{}> = () =>
                                 className="inventory-frame-tile"
                                 style={ { height: 64, position: 'relative', overflow: 'hidden', borderRadius: 6 } }
                             >
-                                { frame.isOverlay && frame.overlayUrl ? (
-                                    <div style={ { width: 52, height: 48, overflow: 'hidden', position: 'relative', pointerEvents: 'none' } }>
-                                        <img
-                                            src={ frame.overlayUrl }
-                                            alt={ frame.name }
-                                            className="inventory-frame-thumb"
-                                            style={ {
-                                                position: 'absolute',
-                                                right: 0,
-                                                bottom: 0,
-                                                width: 132,
-                                                height: 120,
-                                                maxWidth: 'none',
-                                                imageRendering: 'pixelated'
-                                            } }
-                                        />
-                                    </div>
+                                { frame.isOverlay && (frame.iconUrl || frame.overlayUrl) ? (
+                                    <img
+                                        src={ frame.iconUrl || frame.overlayUrl }
+                                        alt={ frame.name }
+                                        className="inventory-frame-thumb"
+                                        style={ { width: 48, height: 44, objectFit: 'contain', imageRendering: 'pixelated' } }
+                                    />
                                 ) : assets ? (
                                     <img
                                         src={ assets.cornerBr }

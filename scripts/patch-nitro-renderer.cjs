@@ -56,6 +56,18 @@ patchFile('nitro/room/object/visualization/room/RoomVisualization.ts', [
         replacement: 'if(this.updateMasks(objectModel)) needsUpdate = true;',
     },
     {
+        label: 'do not short-circuit updatePlaneVisibility when updatePlaneTypes returns true',
+        check: 'const visUpdated = this.updatePlaneVisibility',
+        target: 'return (this.updatePlaneTypes(floorType, wallType, landscapeType) || this.updatePlaneVisibility(floorVisibility, wallVisibility, landscapeVisibility));',
+        replacement: 'const typesUpdated = this.updatePlaneTypes(floorType, wallType, landscapeType);\n        const visUpdated = this.updatePlaneVisibility(floorVisibility, wallVisibility, landscapeVisibility);\n        return (typesUpdated || visUpdated);',
+    },
+    {
+        label: 'do not throttle updatePlaneTexturesAndVisibilities when model changed',
+        check: '(this.updateModelCounter === objectModel.updateCounter)',
+        target: 'if(((time < (this._lastUpdateTime + this._updateIntervalTime)) && (!geometryUpdate)) && (!needsUpdate)) return;',
+        replacement: 'if(((time < (this._lastUpdateTime + this._updateIntervalTime)) && (!geometryUpdate)) && (!needsUpdate) && (this.updateModelCounter === objectModel.updateCounter)) return;',
+    },
+    {
         label: 'fix clearPlanes pop/dispose (LF)',
         check: 'const plane = this._planes.pop();',
         target:
