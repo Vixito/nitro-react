@@ -19,6 +19,7 @@ type Status = {
     discord: { username: string; globalName?: string; via?: string; hasAgent?: boolean } | null;
     settings: Settings;
     pending: Pending | null;
+    downloads?: { windows: string; linux: string; macos: string };
 };
 
 
@@ -333,6 +334,54 @@ export const DiscordLinkModalView: FC<{}> = () =>
                                     { message.text }
                                 </div>
                             ) }
+                        </div>
+
+                        <div className="p-3 rounded mb-3" style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                            <div className="d-flex align-items-center justify-content-between mb-1">
+                                <div className="fw-bold text-white" style={{ fontSize: '12px' }}>Paso 3: Actividad en Discord de escritorio</div>
+                                <span
+                                    className="badge"
+                                    style={{
+                                        background: status.discord?.hasAgent ? '#198754' : 'rgba(148,163,184,0.25)',
+                                        color: '#ffffff',
+                                        fontSize: '10px'
+                                    }}
+                                >
+                                    { status.discord?.hasAgent ? 'Conectado' : 'Opcional' }
+                                </span>
+                            </div>
+                            <div className="mb-2" style={{ fontSize: '11.5px', color: '#cbd5e1', lineHeight: '1.35' }}>
+                                Descarga el conector para mostrar tu sala en Discord. Se autoriza automáticamente en tu navegador al abrirlo.
+                            </div>
+                            <div className="d-flex gap-2">
+                                <a
+                                    href={ status.downloads?.windows || 'https://media.habbten.net/downloads/habbten-presence-windows.zip' }
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="btn btn-sm flex-fill fw-bold text-decoration-none"
+                                    style={{ background: '#5865F2', color: '#ffffff', border: 'none', fontSize: '11.5px', borderRadius: '6px' }}
+                                >
+                                    Windows
+                                </a>
+                                <a
+                                    href={ status.downloads?.linux || 'https://media.habbten.net/downloads/habbten-presence-linux' }
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="btn btn-sm flex-fill fw-bold text-decoration-none"
+                                    style={{ background: '#3f385c', color: '#ffffff', border: '1px solid #5a4f7e', fontSize: '11.5px', borderRadius: '6px' }}
+                                >
+                                    Linux
+                                </a>
+                                <a
+                                    href={ status.downloads?.macos || 'https://media.habbten.net/downloads/habbten-presence-macos.zip' }
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="btn btn-sm flex-fill fw-bold text-decoration-none"
+                                    style={{ background: '#3f385c', color: '#ffffff', border: '1px solid #5a4f7e', fontSize: '11.5px', borderRadius: '6px' }}
+                                >
+                                    macOS
+                                </a>
+                            </div>
                         </div>
 
                         <button
