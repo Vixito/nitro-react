@@ -114,7 +114,7 @@ export const PROFILE_FRAMES_CATALOG: ProfileFrameCatalogItem[] = [
         isOverlay: true,
         overlayUrl: `/img/profile/marcos/marco_${ i + 1 }.gif`,
         thumbUrl: `/img/profile/marcos/marco_${ i + 1 }_thumb.png`,
-        iconUrl: `/img/profile/marcos/marco_${ i + 1 }_icon.png`,
+        iconUrl: `/img/profile/marcos/marco_${ i + 1 }_icon_v2.png`,
         priceDiamonds: 40
     }))
 ];
