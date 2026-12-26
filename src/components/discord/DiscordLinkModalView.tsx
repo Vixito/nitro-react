@@ -294,7 +294,7 @@ export const DiscordLinkModalView: FC<{}> = () =>
                                     </div>
                                 </div>
                                 <a
-                                    href="https://discord.com/invite/EVafmrDh"
+                                    href="https://discord.gg/BWA4WKeq7z"
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="btn btn-sm py-1.5 px-3 fw-bold text-decoration-none"
