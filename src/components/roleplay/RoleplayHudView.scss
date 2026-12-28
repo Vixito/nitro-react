@@ -500,6 +500,42 @@ body.habbten-rp-client .nitro-avatar-editor {
     > .rp-square-btn {
         margin-top: 6px;
     }
+
+    .rp-voice-btn {
+        position: relative;
+        color: #cbd5e1;
+        font-size: 16px;
+
+        &.is-voice-connected {
+            border-color: #22c55e;
+            color: #4ade80;
+            background: #173324;
+        }
+
+        &.is-voice-speaking {
+            border-color: #86efac;
+            color: #ffffff;
+            background: #16a34a;
+            box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.35);
+        }
+
+        .rp-voice-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            min-width: 16px;
+            height: 16px;
+            padding: 0 4px;
+            border-radius: 999px;
+            background: #16a34a;
+            border: 1px solid #0f172a;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            line-height: 14px;
+            text-align: center;
+        }
+    }
 }
 
 .rp-builder-hover-wrap {

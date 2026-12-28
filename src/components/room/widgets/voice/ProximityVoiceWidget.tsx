@@ -5,6 +5,7 @@ import { FaMicrophone, FaMicrophoneSlash, FaVolumeMute, FaVolumeUp } from 'react
 import { AddEventLinkTracker, GetOwnRoomObject, GetRoomEngine, GetSessionDataManager, RemoveLinkEventTracker } from '../../../../api';
 import { NitroCardContentView, NitroCardHeaderView, NitroCardView } from '../../../../common';
 import { useRoom } from '../../../../hooks';
+import { useIsMobile } from '../../../../hooks/mobile/useIsMobile';
 import { isRoleplayMode } from '../../../roleplay/RoleplayService';
 import { AvatarVoiceIndicator } from './AvatarVoiceIndicator';
 import './ProximityVoiceWidget.scss';
@@ -159,6 +160,7 @@ function notifyParentVoiceState(payload: {
         {
             window.parent.postMessage({ type: 'habbten-voice-state', ...payload }, '*');
         }
+        window.dispatchEvent(new CustomEvent('habbten-voice-ui-state', { detail: payload }));
     }
     catch(_) {}
 }
@@ -166,8 +168,11 @@ function notifyParentVoiceState(payload: {
 export const ProximityVoiceWidget: FC<{}> = () =>
 {
     const { roomSession = null } = useRoom();
+    const isMobile = useIsMobile();
+    const rpMode = isRoleplayMode();
+    const voiceModeParam = rpMode ? 'rp' : 'classic';
     const roomId = roomSession ? roomSession.roomId : 0;
-    const hasParentTopBar = (typeof window !== 'undefined' && window.parent && window.parent !== window) && !isRoleplayMode();
+    const hasParentTopBar = (typeof window !== 'undefined' && window.parent && window.parent !== window) && !rpMode;
 
     const [ status, setStatus ] = useState<VoiceStatusResponse | null>(null);
     const [ expanded, setExpanded ] = useState(false);
@@ -282,7 +287,7 @@ export const ProximityVoiceWidget: FC<{}> = () =>
         }
         try
         {
-            const res = await fetch(`/api/voice/status?roomId=${targetRoomId}`, {
+            const res = await fetch(`/api/voice/status?roomId=${targetRoomId}&mode=${voiceModeParam}`, {
                 credentials: 'include',
                 cache: 'no-store'
             });
@@ -434,7 +439,7 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ roomId })
+                body: JSON.stringify({ roomId, mode: voiceModeParam })
             });
             const data = await res.json();
             if(!res.ok || !data.success || !data.token || !data.url)
@@ -821,6 +826,7 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     roomId,
+                    mode: voiceModeParam,
                     enabled: nextEnabled,
                     maxDistance: nextDist ?? maxDistance
                 })
@@ -861,6 +867,7 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     roomId,
+                    mode: voiceModeParam,
                     targetUserId,
                     action: shouldMute ? 'mute' : 'unmute'
                 })
@@ -880,7 +887,9 @@ export const ProximityVoiceWidget: FC<{}> = () =>
     if(!roomSession || !status || !status.configured) return null;
 
     const canManage = status.isRoomOwner || status.isStaff;
-    const showRpDock = !hasParentTopBar && (status.roomEnabled || canManage);
+    // En Classic Desktop vive en la barra superior de la radio; en RP vive en .rp-top-right-tools;
+    // en Classic Mobile / standalone mostramos una píldora nativa de Habbo Mobile arriba a la izquierda.
+    const showMobilePill = !hasParentTopBar && !rpMode && (status.roomEnabled || canManage);
     const ownUserId = GetSessionDataManager()?.userId || 0;
     const ownName = GetSessionDataManager()?.userName || 'Tú';
     const speakingNow = connected && (micEnabled || pttActive);
@@ -910,17 +919,28 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                 />
             )) }
 
-            { showRpDock && (
-                <div className="habbten-voice-rp-dock">
+            { showMobilePill && (
+                <div className="hmob-voice-dock">
                     <button
                         type="button"
-                        className={ `habbten-voice-dock-btn ${connected ? 'is-connected' : ''} ${speakingNow ? 'is-speaking' : ''}` }
+                        className={ `hmob-voice-pill ${connected ? 'is-connected' : ''} ${speakingNow ? 'is-speaking' : ''}` }
                         onClick={ () => setExpanded(prev => !prev) }
-                        title="Chat de voz de proximidad"
+                        title="Voz de proximidad"
                     >
+                        <span className={ `hmob-voice-dot ${connected ? (speakingNow ? 'speaking' : 'live') : (status.roomEnabled ? 'ready' : 'off')}` } />
                         { speakingNow ? <FaMicrophone /> : <FaMicrophoneSlash /> }
-                        <span>{ connected ? `Voz (${peers.length + 1})` : (status.roomEnabled ? 'Voz' : 'Voz (OFF)') }</span>
+                        <span>{ connected ? `Voz (${peers.length + 1})` : 'Voz' }</span>
                     </button>
+                    { connected && (
+                        <button
+                            type="button"
+                            className={ `hmob-voice-quick-mic ${speakingNow ? 'is-on' : ''}` }
+                            onClick={ toggleMicrophone }
+                            title={ speakingNow ? 'Silenciar micrófono' : 'Activar micrófono' }
+                        >
+                            { speakingNow ? <FaMicrophone /> : <FaMicrophoneSlash /> }
+                        </button>
+                    ) }
                 </div>
             ) }
 
@@ -971,7 +991,9 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                                 ) }
                                 { (status.roomEnabled || canManage) && (
                                     <div className="voice-subhint">
-                                        Entras con el micrófono silenciado. Mantén <b>{ pttLabel }</b> para hablar sin escribir en el chat.
+                                        { isMobile
+                                            ? 'Entras con el micrófono silenciado. Toca el botón de micrófono para hablar.'
+                                            : <>Entras con el micrófono silenciado. Mantén <b>{ pttLabel }</b> para hablar sin escribir en el chat.</> }
                                     </div>
                                 ) }
                             </div>
@@ -982,10 +1004,10 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                                         type="button"
                                         className={ `btn btn-sm flex-grow-1 voice-ctrl-btn ${speakingNow ? 'btn-success' : 'btn-secondary'}` }
                                         onClick={ toggleMicrophone }
-                                        title={ speakingNow ? 'Silenciar micrófono' : `Activar micrófono (o mantén ${pttLabel})` }
+                                        title={ speakingNow ? 'Silenciar micrófono' : (isMobile ? 'Activar micrófono' : `Activar micrófono (o mantén ${pttLabel})`) }
                                     >
                                         { speakingNow ? <FaMicrophone /> : <FaMicrophoneSlash /> }
-                                        <span>{ speakingNow ? 'Micrófono ON' : `Silenciado (${pttLabel})` }</span>
+                                        <span>{ speakingNow ? 'Micrófono ON' : (isMobile ? 'Toca para hablar' : `Silenciado (${pttLabel})`) }</span>
                                     </button>
                                     <button
                                         type="button"
@@ -1035,7 +1057,7 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                                                 >
                                                     { peer.isLocalMuted ? <FaVolumeUp /> : <FaVolumeMute /> }
                                                 </button>
-                                                { (status.roomEnabled || canManage) && (
+                                                { !isMobile && (status.roomEnabled || canManage) && (
                             <div className="voice-ptt-row">
                                 <span>Tecla para hablar</span>
                                 <select
@@ -1068,7 +1090,7 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                             </div>
                         ) }
 
-                        { (status.roomEnabled || canManage) && (
+                        { !isMobile && (status.roomEnabled || canManage) && (
                             <div className="voice-ptt-row">
                                 <span>Tecla para hablar</span>
                                 <select

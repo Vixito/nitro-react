@@ -8,6 +8,8 @@ import {
     FaHeart,
     FaLock,
     FaLockOpen,
+    FaMicrophone,
+    FaMicrophoneSlash,
     FaMinus,
     FaMoneyBillWave,
     FaPlus,
@@ -347,6 +349,36 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
     const [ state, setState ] = useState<RpFullState | null>(null);
     const [ liveRoomId, setLiveRoomId ] = useState<number>(() => Number(GetRoomSession()?.roomId || GetRoomEngine()?.activeRoomId || 0));
     const [ sideModal, setSideModal ] = useState<SideModalTab>(null);
+    const [ rpVoiceUi, setRpVoiceUi ] = useState<{
+        inRoom: boolean;
+        configured: boolean;
+        roomEnabled: boolean;
+        canManage: boolean;
+        connected: boolean;
+        speaking: boolean;
+        peerCount: number;
+        expanded: boolean;
+    }>({
+        inRoom: false,
+        configured: false,
+        roomEnabled: false,
+        canManage: false,
+        connected: false,
+        speaking: false,
+        peerCount: 0,
+        expanded: false
+    });
+
+    useEffect(() =>
+    {
+        const onVoiceState = (e: Event) =>
+        {
+            const detail = (e as CustomEvent)?.detail;
+            if(detail && typeof detail === 'object') setRpVoiceUi(prev => ({ ...prev, ...detail }));
+        };
+        window.addEventListener('habbten-voice-ui-state', onVoiceState);
+        return () => window.removeEventListener('habbten-voice-ui-state', onVoiceState);
+    }, []);
 
     useRoomSessionManagerEvent<RoomSessionEvent>(RoomSessionEvent.CREATED, event =>
     {
@@ -2317,6 +2349,19 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                     isMobile={ isMobile }
                     currentRoomName={ currentLocation?.name || 'Habbten RP' }
                     onToast={ pushToast } />
+
+                { rpVoiceUi.inRoom && rpVoiceUi.configured && (rpVoiceUi.roomEnabled || rpVoiceUi.canManage) && (
+                    <button
+                        type="button"
+                        className={ `rp-square-btn rp-voice-btn ${ rpVoiceUi.expanded ? 'is-active' : '' } ${ rpVoiceUi.connected ? 'is-voice-connected' : '' } ${ rpVoiceUi.speaking ? 'is-voice-speaking' : '' }` }
+                        title={ rpVoiceUi.connected ? (rpVoiceUi.speaking ? 'Voz RP activa (hablando)' : 'Voz RP conectada (silenciado)') : 'Chat de voz de proximidad' }
+                        onClick={ () => CreateLinkEvent('habbten-voice/toggle') }>
+                        { rpVoiceUi.speaking ? <FaMicrophone /> : <FaMicrophoneSlash /> }
+                        { rpVoiceUi.connected && rpVoiceUi.peerCount > 0 && (
+                            <span className="rp-voice-count">{ rpVoiceUi.peerCount }</span>
+                        ) }
+                    </button>
+                ) }
 
                 <button
                     type="button"
