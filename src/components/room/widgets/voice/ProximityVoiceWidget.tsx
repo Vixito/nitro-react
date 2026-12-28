@@ -8,6 +8,7 @@ import { useRoom } from '../../../../hooks';
 import { useIsMobile } from '../../../../hooks/mobile/useIsMobile';
 import { isRoleplayMode } from '../../../roleplay/RoleplayService';
 import { AvatarVoiceIndicator } from './AvatarVoiceIndicator';
+import { PixelMicIcon } from './PixelMicIcon';
 import './ProximityVoiceWidget.scss';
 
 interface VoiceStatusResponse
@@ -927,8 +928,10 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                         onClick={ () => setExpanded(prev => !prev) }
                         title="Voz de proximidad"
                     >
-                        <span className={ `hmob-voice-dot ${connected ? (speakingNow ? 'speaking' : 'live') : (status.roomEnabled ? 'ready' : 'off')}` } />
-                        { speakingNow ? <FaMicrophone /> : <FaMicrophoneSlash /> }
+                        <PixelMicIcon
+                            size={ 22 }
+                            state={ speakingNow ? 'speaking' : (connected ? 'connected' : (status.roomEnabled ? 'idle' : 'muted')) }
+                        />
                         <span>{ connected ? `Voz (${peers.length + 1})` : 'Voz' }</span>
                     </button>
                     { connected && (

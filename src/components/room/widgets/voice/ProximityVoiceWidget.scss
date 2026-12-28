@@ -607,55 +607,193 @@ body[data-era="shockwave2006"] {
 }
 
 // =============================================================================
-// ROLEPLAY MODE (Flat dark UI)
+// ROLEPLAY MODE (Matches .rp-help-win / .rp-catalog-win / .rp-win-header exactly)
 // =============================================================================
 body.habbten-rp-client {
     .nitro-proximity-voice {
-        font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        width: 360px !important;
+        background: #2c2f34 !important;
+        border: 1px solid #4c515a !important;
+        border-radius: 8px !important;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55) !important;
+        overflow: hidden !important;
+        font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
 
         .nitro-card-header {
-            background: #23272c !important;
-            border-bottom: 1px solid #3a4049 !important;
+            min-height: 40px !important;
+            max-height: 40px !important;
+            height: 40px !important;
+            padding: 0 14px !important;
+            background: #3a3d43 !important;
+            border-bottom: 1px solid #4c515a !important;
+            box-shadow: none !important;
+
+            &::before,
+            &::after {
+                display: none !important;
+                content: none !important;
+            }
+
+            .nitro-card-header-text {
+                font-family: 'Montserrat', sans-serif !important;
+                font-size: 13.5px !important;
+                font-weight: 700 !important;
+                color: #ffffff !important;
+                text-shadow: none !important;
+            }
+
+            .nitro-card-header-close {
+                width: 24px !important;
+                height: 24px !important;
+                min-width: 24px !important;
+                min-height: 24px !important;
+                padding: 0 !important;
+                border-radius: 5px !important;
+                background: #d93829 !important;
+                border: 2px solid #ffffff !important;
+                outline: 1px solid #1b1e22 !important;
+                box-shadow: none !important;
+                color: #ffffff !important;
+
+                &:hover {
+                    background: #ef4444 !important;
+                    filter: none !important;
+                }
+            }
         }
 
         .voice-card-content {
-            background: #1a1d21 !important;
-            color: #f3f4f6 !important;
-            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #2c2f34 !important;
+            color: #e5e7eb !important;
+            padding: 14px !important;
+            gap: 10px !important;
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
         }
 
         .voice-summary-bar,
         .voice-section-box,
         .voice-admin-box,
         .voice-ptt-row {
-            background: #23272c !important;
-            border: 1px solid #3a4049 !important;
+            background: #35383e !important;
+            border: 1px solid #484c54 !important;
+            border-radius: 6px !important;
+            padding: 10px 12px !important;
         }
 
         .voice-summary-label,
         .voice-peer-name,
         .voice-admin-row,
         .voice-ptt-row {
-            color: #f3f4f6 !important;
+            color: #ffffff !important;
+            font-family: 'Montserrat', sans-serif !important;
+            font-size: 12.5px !important;
         }
 
         .voice-empty-note,
         .voice-subhint,
         .voice-peer-meta,
         .voice-admin-title {
-            color: #9ca3af !important;
+            color: #b4bac4 !important;
+            font-family: 'Montserrat', sans-serif !important;
+        }
+
+        .voice-admin-title {
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            border-bottom: 1px solid #484c54 !important;
+            padding-bottom: 6px !important;
         }
 
         .voice-range-pill,
         .voice-ptt-select {
-            background: #1a1d21 !important;
-            border-color: #3a4049 !important;
-            color: #cbd5e1 !important;
+            background: #2b2e33 !important;
+            border: 1px solid #525761 !important;
+            border-radius: 5px !important;
+            color: #e5e7eb !important;
+            font-family: 'Montserrat', sans-serif !important;
+            font-weight: 700 !important;
         }
 
         .voice-peer-row {
-            background: #1e2228 !important;
-            border-color: #3a4049 !important;
+            background: #2b2e33 !important;
+            border: 1px solid #484c54 !important;
+            border-radius: 6px !important;
+
+            &.is-self {
+                background: #2d3840 !important;
+                border-color: #4f6c82 !important;
+            }
+
+            &.is-speaking {
+                background: #243b2e !important;
+                border-color: #1ea866 !important;
+            }
+        }
+
+        .voice-peer-badge {
+            background: #3a3d43 !important;
+            color: #9ca3af !important;
+
+            &.live {
+                background: #1ea866 !important;
+                color: #ffffff !important;
+            }
+        }
+
+        .btn {
+            font-family: 'Montserrat', sans-serif !important;
+            font-size: 12.5px !important;
+            font-weight: 700 !important;
+            border-radius: 5px !important;
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
+
+        .btn-success {
+            background: #1ea866 !important;
+            border: 1px solid #126b40 !important;
+            color: #ffffff !important;
+
+            &:hover {
+                background: #19945a !important;
+            }
+        }
+
+        .btn-secondary {
+            background: #454952 !important;
+            border: 1px solid #5c616c !important;
+            color: #ffffff !important;
+
+            &:hover {
+                background: #525761 !important;
+            }
+        }
+
+        .btn-danger {
+            background: #d93829 !important;
+            border: 1px solid #9b261c !important;
+            color: #ffffff !important;
+
+            &:hover {
+                background: #ef4444 !important;
+            }
+        }
+
+        .btn-primary {
+            background: #3b82f6 !important;
+            border: 1px solid #2563eb !important;
+            color: #ffffff !important;
+        }
+
+        .voice-error-box {
+            background: #472527 !important;
+            border: 1px solid #d93829 !important;
+            color: #fecaca !important;
+            border-radius: 6px !important;
+        }
+
+        .voice-range-input {
+            accent-color: #1ea866 !important;
         }
     }
 }

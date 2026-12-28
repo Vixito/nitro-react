@@ -8,8 +8,6 @@ import {
     FaHeart,
     FaLock,
     FaLockOpen,
-    FaMicrophone,
-    FaMicrophoneSlash,
     FaMinus,
     FaMoneyBillWave,
     FaPlus,
@@ -66,6 +64,7 @@ import iconTalents from '@/assets/images/toolbar/icons/me-menu/talents.png';
 import { CreateLinkEvent, CreateRoomSession, GetFurnitureDataForRoomObject, GetNitroInstance, GetRoomEngine, GetRoomSession, GetSessionDataManager, GetUserProfile, MessengerThreadChat, SendMessageComposer } from '../../api';
 import { useFriends, useMessageEvent, useMessenger, useObjectSelectedEvent, useRoomEngineEvent, useRoomSessionManagerEvent, useSessionInfo } from '../../hooks';
 import { RoleplayRoomBuilderPanel } from './RoleplayRoomBuilderPanel';
+import { PixelMicIcon } from '../room/widgets/voice/PixelMicIcon';
 import {
     isRoleplayMode,
     RpFullState,
@@ -2356,7 +2355,11 @@ export const RoleplayHudView: FC<RoleplayHudViewProps> = ({ isMobile = false }) 
                         className={ `rp-square-btn rp-voice-btn ${ rpVoiceUi.expanded ? 'is-active' : '' } ${ rpVoiceUi.connected ? 'is-voice-connected' : '' } ${ rpVoiceUi.speaking ? 'is-voice-speaking' : '' }` }
                         title={ rpVoiceUi.connected ? (rpVoiceUi.speaking ? 'Voz RP activa (hablando)' : 'Voz RP conectada (silenciado)') : 'Chat de voz de proximidad' }
                         onClick={ () => CreateLinkEvent('habbten-voice/toggle') }>
-                        { rpVoiceUi.speaking ? <FaMicrophone /> : <FaMicrophoneSlash /> }
+                        <PixelMicIcon
+                            size={ 28 }
+                            className="rp-pixel-sprite"
+                            state={ rpVoiceUi.speaking ? 'speaking' : (rpVoiceUi.connected ? 'connected' : (rpVoiceUi.roomEnabled ? 'idle' : 'muted')) }
+                        />
                         { rpVoiceUi.connected && rpVoiceUi.peerCount > 0 && (
                             <span className="rp-voice-count">{ rpVoiceUi.peerCount }</span>
                         ) }
