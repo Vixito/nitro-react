@@ -1,8 +1,11 @@
-import { RoomObjectCategory } from '@nitrots/nitro-renderer';
+import { ILinkEventTracker, RoomObjectCategory } from '@nitrots/nitro-renderer';
 import { Participant, RemoteParticipant, RemoteTrack, RemoteTrackPublication, Room, RoomEvent, Track } from 'livekit-client';
 import { FC, useCallback, useEffect, useRef, useState } from 'react';
-import { GetOwnRoomObject, GetRoomEngine, GetSessionDataManager } from '../../../../api';
+import { FaMicrophone, FaMicrophoneSlash, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
+import { AddEventLinkTracker, GetOwnRoomObject, GetRoomEngine, GetSessionDataManager, RemoveLinkEventTracker } from '../../../../api';
+import { NitroCardContentView, NitroCardHeaderView, NitroCardView } from '../../../../common';
 import { useRoom } from '../../../../hooks';
+import { isRoleplayMode } from '../../../roleplay/RoleplayService';
 import './ProximityVoiceWidget.scss';
 
 interface VoiceStatusResponse
@@ -45,10 +48,33 @@ function parseUserIdFromIdentity(identity: string): number
     return m ? Number.parseInt(m[1], 10) : 0;
 }
 
+function notifyParentVoiceState(payload: {
+    inRoom: boolean;
+    configured: boolean;
+    roomEnabled: boolean;
+    canManage: boolean;
+    connected: boolean;
+    speaking: boolean;
+    micEnabled: boolean;
+    peerCount: number;
+    expanded: boolean;
+})
+{
+    try
+    {
+        if(window.parent && window.parent !== window)
+        {
+            window.parent.postMessage({ type: 'habbten-voice-state', ...payload }, '*');
+        }
+    }
+    catch(_) {}
+}
+
 export const ProximityVoiceWidget: FC<{}> = () =>
 {
     const { roomSession = null } = useRoom();
     const roomId = roomSession ? roomSession.roomId : 0;
+    const hasParentTopBar = (typeof window !== 'undefined' && window.parent && window.parent !== window) && !isRoleplayMode();
 
     const [ status, setStatus ] = useState<VoiceStatusResponse | null>(null);
     const [ expanded, setExpanded ] = useState(false);
@@ -72,12 +98,16 @@ export const ProximityVoiceWidget: FC<{}> = () =>
     const maxDistanceRef = useRef<number>(8);
     const roomSessionRef = useRef(roomSession);
     const micEnabledRef = useRef(false);
+    const connectedRef = useRef(false);
+    const statusRef = useRef<VoiceStatusResponse | null>(null);
 
     useEffect(() => { roomSessionRef.current = roomSession; }, [ roomSession ]);
     useEffect(() => { localMutedRef.current = new Set(localMutedIds); }, [ localMutedIds ]);
     useEffect(() => { roomMutedRef.current = new Set(roomMutedIds); }, [ roomMutedIds ]);
     useEffect(() => { maxDistanceRef.current = maxDistance; }, [ maxDistance ]);
     useEffect(() => { micEnabledRef.current = micEnabled; }, [ micEnabled ]);
+    useEffect(() => { connectedRef.current = connected; }, [ connected ]);
+    useEffect(() => { statusRef.current = status; }, [ status ]);
 
     const detachPipeline = useCallback((identity: string) =>
     {
@@ -170,6 +200,42 @@ export const ProximityVoiceWidget: FC<{}> = () =>
             disconnectVoice();
         };
     }, [ roomId, disconnectVoice, fetchVoiceStatus ]);
+
+    // Reset parent bar state when component unmounts (leaving room)
+    useEffect(() =>
+    {
+        return () =>
+        {
+            notifyParentVoiceState({
+                inRoom: false,
+                configured: false,
+                roomEnabled: false,
+                canManage: false,
+                connected: false,
+                speaking: false,
+                micEnabled: false,
+                peerCount: 0,
+                expanded: false
+            });
+        };
+    }, []);
+
+    // Sync state to parent client top bar
+    useEffect(() =>
+    {
+        const canManage = Boolean(status && (status.isRoomOwner || status.isStaff));
+        notifyParentVoiceState({
+            inRoom: Boolean(roomSession && roomId > 0),
+            configured: Boolean(status && status.configured),
+            roomEnabled: Boolean(status && status.roomEnabled),
+            canManage,
+            connected,
+            speaking: connected && (micEnabled || pttActive),
+            micEnabled,
+            peerCount: connected ? peers.length + 1 : 0,
+            expanded
+        });
+    }, [ roomSession, roomId, status, connected, micEnabled, pttActive, peers.length, expanded ]);
 
     const attachRemoteAudioTrack = useCallback((track: RemoteTrack, participant: RemoteParticipant) =>
     {
@@ -296,7 +362,6 @@ export const ProximityVoiceWidget: FC<{}> = () =>
             await room.connect(data.url, data.token);
             lkRoomRef.current = room;
 
-            // Attach already subscribed audio tracks if any
             room.remoteParticipants.forEach(p =>
             {
                 p.audioTrackPublications.forEach(pub =>
@@ -320,10 +385,10 @@ export const ProximityVoiceWidget: FC<{}> = () =>
     const toggleMicrophone = useCallback(async () =>
     {
         const room = lkRoomRef.current;
-        if(!room || !connected) return;
+        if(!room || !connectedRef.current) return;
         setErrorMsg('');
         const target = !micEnabledRef.current;
-        if(target && status?.isMutedInRoom)
+        if(target && statusRef.current?.isMutedInRoom)
         {
             setErrorMsg('Estás silenciado en esta sala.');
             return;
@@ -346,7 +411,53 @@ export const ProximityVoiceWidget: FC<{}> = () =>
             setErrorMsg('Permite el acceso al micrófono en tu navegador.');
             setMicEnabled(false);
         }
-    }, [ connected, status ]);
+    }, []);
+
+    // Listen for parent top-bar postMessage commands & Nitro link events
+    useEffect(() =>
+    {
+        const onMessage = (event: MessageEvent) =>
+        {
+            const data = event.data;
+            if(!data || typeof data !== 'object') return;
+            if(data.type === 'habbten-voice-toggle')
+            {
+                const cur = statusRef.current;
+                if(!cur || !cur.configured) return;
+                const canMgr = cur.isRoomOwner || cur.isStaff;
+                if(!cur.roomEnabled && !canMgr) return;
+                setExpanded(prev => !prev);
+            }
+            else if(data.type === 'habbten-voice-toggle-mic')
+            {
+                if(connectedRef.current) toggleMicrophone();
+            }
+            else if(data.type === 'habbten-voice-disconnect')
+            {
+                if(connectedRef.current) disconnectVoice();
+            }
+        };
+
+        const tracker: ILinkEventTracker = {
+            linkReceived: (url: string) =>
+            {
+                const parts = url.split('/');
+                if(parts.length < 2) return;
+                if(parts[1] === 'toggle') setExpanded(prev => !prev);
+                else if(parts[1] === 'open' || parts[1] === 'show') setExpanded(true);
+                else if(parts[1] === 'close' || parts[1] === 'hide') setExpanded(false);
+            },
+            eventUrlPrefix: 'habbten-voice/'
+        };
+
+        window.addEventListener('message', onMessage);
+        AddEventLinkTracker(tracker);
+        return () =>
+        {
+            window.removeEventListener('message', onMessage);
+            RemoveLinkEventTracker(tracker);
+        };
+    }, [ toggleMicrophone, disconnectVoice ]);
 
     // Push-to-Talk with V key when connected and not typing in an input
     useEffect(() =>
@@ -564,139 +675,177 @@ export const ProximityVoiceWidget: FC<{}> = () =>
     const speakingNow = connected && (micEnabled || pttActive);
 
     return (
-        <div className="habbten-voice-widget">
-            <div className="habbten-voice-bar">
-                <button
-                    type="button"
-                    className={ `habbten-voice-btn ${connected ? 'is-connected' : ''} ${speakingNow ? 'is-speaking' : ''}` }
-                    onClick={ () => setExpanded(prev => !prev) }
-                    title="Chat de voz de proximidad"
-                >
-                    <span className={ `habbten-voice-dot ${connected ? (speakingNow ? 'speaking' : 'live') : (status.roomEnabled ? 'ready' : 'off')}` } />
-                    <span>{ connected ? `Voz (${peers.length + 1})` : (status.roomEnabled ? 'Voz' : 'Voz (OFF)') }</span>
-                </button>
-
-                { connected && (
-                    <>
-                        <button
-                            type="button"
-                            className={ `habbten-voice-icon-btn ${speakingNow ? 'mic-on' : 'mic-off'}` }
-                            onClick={ toggleMicrophone }
-                            title={ speakingNow ? 'Silenciar micrófono' : 'Activar micrófono (o mantén V)' }
-                        >
-                            { speakingNow ? 'MIC ON' : 'MUTE' }
-                        </button>
-                        <button
-                            type="button"
-                            className="habbten-voice-icon-btn leave"
-                            onClick={ disconnectVoice }
-                            title="Salir del chat de voz"
-                        >
-                            Salir
-                        </button>
-                    </>
-                ) }
-            </div>
-
-            { expanded && (
-                <div className="habbten-voice-panel">
-                    <div className="habbten-voice-header">
-                        <span>Voz de Proximidad</span>
-                        <span className="habbten-voice-range">{ maxDistance } casillas</span>
-                    </div>
-
-                    { errorMsg && <div className="habbten-voice-error">{ errorMsg }</div> }
-
-                    { !connected ? (
-                        <div className="habbten-voice-actions">
-                            { status.roomEnabled ? (
-                                <button
-                                    type="button"
-                                    className="habbten-voice-primary"
-                                    disabled={ connecting }
-                                    onClick={ connectVoice }
-                                >
-                                    { connecting ? 'Conectando...' : 'Unirse al chat de voz' }
-                                </button>
-                            ) : (
-                                <div className="habbten-voice-hint">El chat de voz está desactivado en esta sala.</div>
-                            ) }
-                            <div className="habbten-voice-subhint">Entras con micrófono silenciado. Mantén <b>V</b> para hablar.</div>
-                        </div>
-                    ) : (
-                        <div className="habbten-voice-list">
-                            <div className={ `habbten-voice-peer is-self ${speakingNow ? 'speaking' : ''}` }>
-                                <span className="peer-name">{ ownName } (Tú)</span>
-                                <span className="peer-meta">{ speakingNow ? 'Hablando' : 'Silenciado' }</span>
-                            </div>
-                            { peers.length === 0 ? (
-                                <div className="habbten-voice-hint">Nadie más conectado a voz en esta sala.</div>
-                            ) : peers.map(peer => (
-                                <div key={ peer.identity } className={ `habbten-voice-peer ${peer.isSpeaking ? 'speaking' : ''}` }>
-                                    <div className="peer-info">
-                                        <span className="peer-name">{ peer.username }</span>
-                                        <span className="peer-meta">
-                                            { peer.isLocalMuted
-                                                ? 'Silenciado por ti'
-                                                : (peer.distanceTiles === null
-                                                    ? 'En sala'
-                                                    : (peer.inRange ? `${peer.distanceTiles} casillas` : 'Lejos')) }
-                                        </span>
-                                    </div>
-                                    <div className="peer-controls">
-                                        <button
-                                            type="button"
-                                            className={ `peer-ctrl-btn ${peer.isLocalMuted ? 'active' : ''}` }
-                                            onClick={ () => toggleLocalMute(peer.userId) }
-                                            title={ peer.isLocalMuted ? 'Volver a escuchar' : 'Silenciar para mí' }
-                                        >
-                                            { peer.isLocalMuted ? 'Oír' : 'Silenciar' }
-                                        </button>
-                                        { canManage && (
-                                            <button
-                                                type="button"
-                                                className={ `peer-ctrl-btn mod ${peer.isRoomMuted ? 'active' : ''}` }
-                                                onClick={ () => moderateUser(peer.userId, !peer.isRoomMuted) }
-                                                title={ peer.isRoomMuted ? 'Permitir hablar en sala' : 'Silenciar en sala (Moderación)' }
-                                            >
-                                                { peer.isRoomMuted ? 'Desmutear' : 'Mutear Sala' }
-                                            </button>
-                                        ) }
-                                    </div>
-                                </div>
-                            )) }
-                        </div>
-                    ) }
-
-                    { canManage && (
-                        <div className="habbten-voice-admin">
-                            <div className="habbten-voice-admin-row">
-                                <span>Voz en esta sala</span>
-                                <button
-                                    type="button"
-                                    disabled={ savingSettings }
-                                    className={ `habbten-voice-toggle ${status.roomEnabled ? 'on' : 'off'}` }
-                                    onClick={ () => toggleRoomSettings(!status.roomEnabled) }
-                                >
-                                    { status.roomEnabled ? 'Activada' : 'Desactivada' }
-                                </button>
-                            </div>
-                            <div className="habbten-voice-admin-row">
-                                <span>Alcance ({ maxDistance })</span>
-                                <input
-                                    type="range"
-                                    min={ 4 }
-                                    max={ 14 }
-                                    value={ maxDistance }
-                                    onChange={ e => setMaxDistance(Number(e.target.value)) }
-                                    onMouseUp={ () => toggleRoomSettings(status.roomEnabled, maxDistance) }
-                                    onTouchEnd={ () => toggleRoomSettings(status.roomEnabled, maxDistance) }
-                                />
-                            </div>
-                        </div>
-                    ) }
+        <>
+            { !hasParentTopBar && (
+                <div className="habbten-voice-rp-dock">
+                    <button
+                        type="button"
+                        className={ `habbten-voice-dock-btn ${connected ? 'is-connected' : ''} ${speakingNow ? 'is-speaking' : ''}` }
+                        onClick={ () => setExpanded(prev => !prev) }
+                        title="Chat de voz de proximidad"
+                    >
+                        { speakingNow ? <FaMicrophone /> : <FaMicrophoneSlash /> }
+                        <span>{ connected ? `Voz (${peers.length + 1})` : (status.roomEnabled ? 'Voz' : 'Voz (OFF)') }</span>
+                    </button>
                 </div>
             ) }
-        </div>
+
+            { expanded && (
+                <NitroCardView
+                    uniqueKey="nitro-proximity-voice"
+                    theme="primary"
+                    classNames={ [ 'nitro-proximity-voice', 'no-resize' ] }
+                >
+                    <NitroCardHeaderView
+                        headerText="Voz de Proximidad"
+                        onCloseClick={ () => setExpanded(false) }
+                    />
+                    <NitroCardContentView className="voice-card-content">
+                        <div className="voice-summary-bar">
+                            <div className="voice-summary-status">
+                                <span className={ `voice-status-dot ${connected ? (speakingNow ? 'speaking' : 'live') : (status.roomEnabled ? 'ready' : 'off')}` } />
+                                <span className="voice-summary-label">
+                                    { connected
+                                        ? (speakingNow ? 'Micrófono activo' : 'Conectado (silenciado)')
+                                        : (status.roomEnabled ? 'Disponible en sala' : 'Desactivada en sala') }
+                                </span>
+                            </div>
+                            <span className="voice-range-pill">{ maxDistance } casillas</span>
+                        </div>
+
+                        { errorMsg && (
+                            <div className="voice-error-box">{ errorMsg }</div>
+                        ) }
+
+                        { !connected ? (
+                            <div className="voice-section-box">
+                                { status.roomEnabled ? (
+                                    <button
+                                        type="button"
+                                        className="btn btn-success btn-sm w-100 voice-main-btn"
+                                        disabled={ connecting }
+                                        onClick={ connectVoice }
+                                    >
+                                        { connecting ? 'Conectando...' : 'Unirse al chat de voz' }
+                                    </button>
+                                ) : (
+                                    <div className="voice-empty-note">
+                                        El chat de voz está desactivado en esta sala.
+                                    </div>
+                                ) }
+                                <div className="voice-subhint">
+                                    Entras con el micrófono silenciado. Mantén <b>V</b> para hablar.
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="voice-section-box">
+                                <div className="voice-live-controls">
+                                    <button
+                                        type="button"
+                                        className={ `btn btn-sm flex-grow-1 voice-ctrl-btn ${speakingNow ? 'btn-success' : 'btn-secondary'}` }
+                                        onClick={ toggleMicrophone }
+                                        title={ speakingNow ? 'Silenciar micrófono' : 'Activar micrófono (o mantén V)' }
+                                    >
+                                        { speakingNow ? <FaMicrophone /> : <FaMicrophoneSlash /> }
+                                        <span>{ speakingNow ? 'Micrófono ON' : 'Silenciado (V)' }</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="btn btn-danger btn-sm voice-ctrl-btn"
+                                        onClick={ disconnectVoice }
+                                        title="Salir del chat de voz"
+                                    >
+                                        Salir
+                                    </button>
+                                </div>
+
+                                <div className="voice-peer-list">
+                                    <div className={ `voice-peer-row is-self ${speakingNow ? 'is-speaking' : ''}` }>
+                                        <div className="voice-peer-info">
+                                            <span className="voice-peer-name">{ ownName } (Tú)</span>
+                                            <span className="voice-peer-meta">
+                                                { speakingNow ? 'Hablando' : 'En silencio' }
+                                            </span>
+                                        </div>
+                                        <span className={ `voice-peer-badge ${speakingNow ? 'live' : ''}` }>
+                                            { speakingNow ? <FaVolumeUp /> : <FaMicrophoneSlash /> }
+                                        </span>
+                                    </div>
+
+                                    { peers.length === 0 ? (
+                                        <div className="voice-empty-note">
+                                            Nadie más conectado a voz en esta sala.
+                                        </div>
+                                    ) : peers.map(peer => (
+                                        <div key={ peer.identity } className={ `voice-peer-row ${peer.isSpeaking ? 'is-speaking' : ''}` }>
+                                            <div className="voice-peer-info">
+                                                <span className="voice-peer-name">{ peer.username }</span>
+                                                <span className="voice-peer-meta">
+                                                    { peer.isLocalMuted
+                                                        ? 'Silenciado por ti'
+                                                        : (peer.distanceTiles === null
+                                                            ? 'En sala'
+                                                            : (peer.inRange ? `${peer.distanceTiles} casillas` : 'Fuera de alcance')) }
+                                                </span>
+                                            </div>
+                                            <div className="voice-peer-actions">
+                                                <button
+                                                    type="button"
+                                                    className={ `btn btn-sm voice-mini-btn ${peer.isLocalMuted ? 'btn-primary' : 'btn-secondary'}` }
+                                                    onClick={ () => toggleLocalMute(peer.userId) }
+                                                    title={ peer.isLocalMuted ? 'Volver a escuchar' : 'Silenciar para mí' }
+                                                >
+                                                    { peer.isLocalMuted ? <FaVolumeUp /> : <FaVolumeMute /> }
+                                                </button>
+                                                { canManage && (
+                                                    <button
+                                                        type="button"
+                                                        className={ `btn btn-sm voice-mini-btn ${peer.isRoomMuted ? 'btn-danger' : 'btn-secondary'}` }
+                                                        onClick={ () => moderateUser(peer.userId, !peer.isRoomMuted) }
+                                                        title={ peer.isRoomMuted ? 'Permitir hablar en sala' : 'Silenciar en sala (Moderación)' }
+                                                    >
+                                                        { peer.isRoomMuted ? 'Desmutear' : 'Mutear' }
+                                                    </button>
+                                                ) }
+                                            </div>
+                                        </div>
+                                    )) }
+                                </div>
+                            </div>
+                        ) }
+
+                        { canManage && (
+                            <div className="voice-admin-box">
+                                <div className="voice-admin-title">Ajustes de la sala</div>
+                                <div className="voice-admin-row">
+                                    <span>Voz en esta sala</span>
+                                    <button
+                                        type="button"
+                                        disabled={ savingSettings }
+                                        className={ `btn btn-sm voice-toggle-btn ${status.roomEnabled ? 'btn-success' : 'btn-secondary'}` }
+                                        onClick={ () => toggleRoomSettings(!status.roomEnabled) }
+                                    >
+                                        { status.roomEnabled ? 'Activada' : 'Desactivada' }
+                                    </button>
+                                </div>
+                                <div className="voice-admin-row">
+                                    <span>Alcance ({ maxDistance } casillas)</span>
+                                    <input
+                                        type="range"
+                                        className="voice-range-input"
+                                        min={ 4 }
+                                        max={ 14 }
+                                        value={ maxDistance }
+                                        onChange={ e => setMaxDistance(Number(e.target.value)) }
+                                        onMouseUp={ () => toggleRoomSettings(status.roomEnabled, maxDistance) }
+                                        onTouchEnd={ () => toggleRoomSettings(status.roomEnabled, maxDistance) }
+                                    />
+                                </div>
+                            </div>
+                        ) }
+                    </NitroCardContentView>
+                </NitroCardView>
+            ) }
+        </>
     );
 };

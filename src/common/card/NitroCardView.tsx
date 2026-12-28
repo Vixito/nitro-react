@@ -43,6 +43,7 @@ const SKIN_2012_BY_KEY: Record<string, string> = {
     'nitro-room-settings': 'volter-blue',
     'nitro-room-info': 'volter-blue',
     'nitro-room-filter': 'volter-blue',
+    'nitro-proximity-voice': 'ubuntu-blue',
     'pet-training': 'volter-blue',
     'commands-alert': 'volter-blue',
     'instructions-alert': 'volter-blue',
