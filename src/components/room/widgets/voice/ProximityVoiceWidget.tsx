@@ -6,6 +6,7 @@ import { AddEventLinkTracker, GetOwnRoomObject, GetRoomEngine, GetSessionDataMan
 import { NitroCardContentView, NitroCardHeaderView, NitroCardView } from '../../../../common';
 import { useRoom } from '../../../../hooks';
 import { isRoleplayMode } from '../../../roleplay/RoleplayService';
+import { AvatarVoiceIndicator } from './AvatarVoiceIndicator';
 import './ProximityVoiceWidget.scss';
 
 interface VoiceStatusResponse
@@ -26,8 +27,18 @@ interface RemoteAudioPipeline
     userId: number;
     audioEl: HTMLAudioElement;
     source: MediaStreamAudioSourceNode;
+    analyser: AnalyserNode;
+    analyserBuf: Uint8Array;
     gain: GainNode;
     panner: StereoPannerNode | null;
+}
+
+interface LocalAudioMeter
+{
+    trackId: string;
+    source: MediaStreamAudioSourceNode;
+    analyser: AnalyserNode;
+    analyserBuf: Uint8Array;
 }
 
 interface VoicePeerItem
@@ -36,10 +47,38 @@ interface VoicePeerItem
     userId: number;
     username: string;
     isSpeaking: boolean;
+    isMicMuted: boolean;
+    levelSteps: number;
     distanceTiles: number | null;
     inRange: boolean;
     isLocalMuted: boolean;
     isRoomMuted: boolean;
+}
+
+function measureAnalyserLevel(analyser: AnalyserNode, buf: Uint8Array): number
+{
+    try
+    {
+        analyser.getByteTimeDomainData(buf as any);
+        let sumSq = 0;
+        for(let i = 0; i < buf.length; i++)
+        {
+            const centered = (buf[i] - 128) / 128;
+            sumSq += centered * centered;
+        }
+        const rms = Math.sqrt(sumSq / buf.length);
+        return Math.min(1, Math.max(0, (rms - 0.012) * 5.8));
+    }
+    catch(_)
+    {
+        return 0;
+    }
+}
+
+function levelToSteps(level: number): number
+{
+    if(level <= 0.02) return 0;
+    return Math.min(8, Math.max(1, Math.round(level * 8)));
 }
 
 const PTT_STORAGE_KEY = 'habbten_voice_ptt_key';
@@ -109,6 +148,7 @@ function notifyParentVoiceState(payload: {
     connected: boolean;
     speaking: boolean;
     micEnabled: boolean;
+    localLevel: number;
     peerCount: number;
     expanded: boolean;
 })
@@ -142,10 +182,12 @@ export const ProximityVoiceWidget: FC<{}> = () =>
     const [ maxDistance, setMaxDistance ] = useState(8);
     const [ savingSettings, setSavingSettings ] = useState(false);
     const [ pttKey, setPttKey ] = useState<string>(() => loadSavedPttKey());
+    const [ localLevelSteps, setLocalLevelSteps ] = useState(0);
 
     const lkRoomRef = useRef<Room | null>(null);
     const audioCtxRef = useRef<AudioContext | null>(null);
     const pipelinesRef = useRef<Map<string, RemoteAudioPipeline>>(new Map());
+    const localMeterRef = useRef<LocalAudioMeter | null>(null);
     const activeSpeakersRef = useRef<Set<string>>(new Set());
     const localMutedRef = useRef<Set<number>>(new Set());
     const roomMutedRef = useRef<Set<number>>(new Set());
@@ -174,6 +216,19 @@ export const ProximityVoiceWidget: FC<{}> = () =>
         try { window.localStorage.setItem(PTT_STORAGE_KEY, nextCode); } catch(_) {}
     };
 
+    const detachLocalMeter = useCallback(() =>
+    {
+        const meter = localMeterRef.current;
+        localMeterRef.current = null;
+        if(!meter) return;
+        try
+        {
+            meter.source.disconnect();
+            meter.analyser.disconnect();
+        }
+        catch(_) {}
+    }, []);
+
     const detachPipeline = useCallback((identity: string) =>
     {
         const pipe = pipelinesRef.current.get(identity);
@@ -181,6 +236,7 @@ export const ProximityVoiceWidget: FC<{}> = () =>
         try
         {
             pipe.source.disconnect();
+            pipe.analyser.disconnect();
             pipe.gain.disconnect();
             if(pipe.panner) pipe.panner.disconnect();
             pipe.audioEl.srcObject = null;
@@ -194,6 +250,7 @@ export const ProximityVoiceWidget: FC<{}> = () =>
     {
         const existing = lkRoomRef.current;
         lkRoomRef.current = null;
+        detachLocalMeter();
         for(const key of Array.from(pipelinesRef.current.keys()))
         {
             detachPipeline(key);
@@ -212,8 +269,9 @@ export const ProximityVoiceWidget: FC<{}> = () =>
         setConnecting(false);
         setMicEnabled(false);
         setPttActive(false);
+        setLocalLevelSteps(0);
         setPeers([]);
-    }, [ detachPipeline ]);
+    }, [ detachLocalMeter, detachPipeline ]);
 
     const fetchVoiceStatus = useCallback(async (targetRoomId: number) =>
     {
@@ -279,6 +337,7 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                 connected: false,
                 speaking: false,
                 micEnabled: false,
+                localLevel: 0,
                 peerCount: 0,
                 expanded: false
             });
@@ -297,10 +356,11 @@ export const ProximityVoiceWidget: FC<{}> = () =>
             connected,
             speaking: connected && (micEnabled || pttActive),
             micEnabled,
+            localLevel: connected && (micEnabled || pttActive) ? localLevelSteps : 0,
             peerCount: connected ? peers.length + 1 : 0,
             expanded
         });
-    }, [ roomSession, roomId, status, connected, micEnabled, pttActive, peers.length, expanded ]);
+    }, [ roomSession, roomId, status, connected, micEnabled, pttActive, localLevelSteps, peers.length, expanded ]);
 
     const attachRemoteAudioTrack = useCallback((track: RemoteTrack, participant: RemoteParticipant) =>
     {
@@ -328,6 +388,10 @@ export const ProximityVoiceWidget: FC<{}> = () =>
         audioEl.play().catch(() => {});
 
         const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.55;
+        const analyserBuf = new Uint8Array(analyser.fftSize);
         const gain = ctx.createGain();
         gain.gain.value = 0;
 
@@ -336,13 +400,15 @@ export const ProximityVoiceWidget: FC<{}> = () =>
         {
             panner = ctx.createStereoPanner();
             panner.pan.value = 0;
-            source.connect(gain);
+            source.connect(analyser);
+            analyser.connect(gain);
             gain.connect(panner);
             panner.connect(ctx.destination);
         }
         else
         {
-            source.connect(gain);
+            source.connect(analyser);
+            analyser.connect(gain);
             gain.connect(ctx.destination);
         }
 
@@ -350,6 +416,8 @@ export const ProximityVoiceWidget: FC<{}> = () =>
             userId: parseUserIdFromIdentity(identity),
             audioEl,
             source,
+            analyser,
+            analyserBuf,
             gain,
             panner
         });
@@ -426,6 +494,12 @@ export const ProximityVoiceWidget: FC<{}> = () =>
 
             await room.connect(data.url, data.token);
             lkRoomRef.current = room;
+
+            const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+            if(AudioCtx && !audioCtxRef.current)
+            {
+                audioCtxRef.current = new AudioCtx();
+            }
 
             room.remoteParticipants.forEach(p =>
             {
@@ -579,7 +653,7 @@ export const ProximityVoiceWidget: FC<{}> = () =>
         };
     }, [ connected ]);
 
-    // Real-time spatial proximity calculation loop (every 120ms)
+    // Real-time spatial proximity + live voice volume meter loop (every 80ms)
     useEffect(() =>
     {
         if(!connected) return;
@@ -590,10 +664,62 @@ export const ProximityVoiceWidget: FC<{}> = () =>
             const sess = roomSessionRef.current;
             if(!room || !sess) return;
 
+            const ctx = audioCtxRef.current;
+            if(ctx && ctx.state === 'suspended')
+            {
+                ctx.resume().catch(() => {});
+            }
+
+            // Measure local mic loudness (never routed to destination -> zero echo)
+            const localActive = micEnabledRef.current || pttActiveRef.current;
+            if(localActive && ctx)
+            {
+                const micPub = room.localParticipant.getTrackPublication(Track.Source.Microphone);
+                const mediaTrack = micPub?.track?.mediaStreamTrack || null;
+                if(mediaTrack && mediaTrack.readyState === 'live')
+                {
+                    if(!localMeterRef.current || localMeterRef.current.trackId !== mediaTrack.id)
+                    {
+                        detachLocalMeter();
+                        try
+                        {
+                            const stream = new MediaStream([ mediaTrack ]);
+                            const source = ctx.createMediaStreamSource(stream);
+                            const analyser = ctx.createAnalyser();
+                            analyser.fftSize = 256;
+                            analyser.smoothingTimeConstant = 0.55;
+                            source.connect(analyser);
+                            localMeterRef.current = {
+                                trackId: mediaTrack.id,
+                                source,
+                                analyser,
+                                analyserBuf: new Uint8Array(analyser.fftSize)
+                            };
+                        }
+                        catch(_) {}
+                    }
+                    const rmsLevel = localMeterRef.current
+                        ? measureAnalyserLevel(localMeterRef.current.analyser, localMeterRef.current.analyserBuf)
+                        : 0;
+                    const lkLevel = typeof room.localParticipant.audioLevel === 'number' ? room.localParticipant.audioLevel : 0;
+                    const combined = Math.max(rmsLevel, lkLevel);
+                    setLocalLevelSteps(levelToSteps(combined));
+                }
+                else
+                {
+                    const lkLevel = typeof room.localParticipant.audioLevel === 'number' ? room.localParticipant.audioLevel : 0;
+                    setLocalLevelSteps(levelToSteps(lkLevel));
+                }
+            }
+            else
+            {
+                if(localMeterRef.current) detachLocalMeter();
+                setLocalLevelSteps(0);
+            }
+
             const ownObj = GetOwnRoomObject();
             const myLoc = ownObj ? ownObj.getLocation() : null;
             const limit = maxDistanceRef.current || 8;
-            const ctx = audioCtxRef.current;
             const now = ctx ? ctx.currentTime : 0;
 
             const nextPeers: VoicePeerItem[] = [];
@@ -648,11 +774,21 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                     }
                 }
 
+                const micPub = participant.getTrackPublication(Track.Source.Microphone);
+                const remoteMicMuted = !participant.isMicrophoneEnabled || Boolean(micPub?.isMuted) || isRoomMuted;
+                const rawAnalyserLevel = pipe ? measureAnalyserLevel(pipe.analyser, pipe.analyserBuf) : 0;
+                const lkRemoteLevel = typeof participant.audioLevel === 'number' ? participant.audioLevel : 0;
+                const audibleScale = isLocalMuted ? 0 : (gainVal > 0.02 ? Math.max(0.35, gainVal) : 0.25);
+                const effectiveLevel = remoteMicMuted ? 0 : Math.max(rawAnalyserLevel, lkRemoteLevel) * audibleScale;
+                const steps = levelToSteps(effectiveLevel);
+
                 nextPeers.push({
                     identity,
                     userId: uid,
                     username: participant.name || `Usuario #${uid}`,
-                    isSpeaking: activeSpeakersRef.current.has(identity) && gainVal > 0.02,
+                    isSpeaking: !remoteMicMuted && (steps > 0 || (activeSpeakersRef.current.has(identity) && gainVal > 0.02)),
+                    isMicMuted: remoteMicMuted,
+                    levelSteps: steps,
                     distanceTiles: dist !== null ? Math.round(dist * 10) / 10 : null,
                     inRange: dist !== null && dist < limit,
                     isLocalMuted,
@@ -662,10 +798,10 @@ export const ProximityVoiceWidget: FC<{}> = () =>
 
             nextPeers.sort((a, b) => (a.distanceTiles ?? 999) - (b.distanceTiles ?? 999));
             setPeers(nextPeers);
-        }, 120);
+        }, 80);
 
         return () => window.clearInterval(timer);
-    }, [ connected ]);
+    }, [ connected, detachLocalMeter ]);
 
     const toggleLocalMute = (uid: number) =>
     {
@@ -745,12 +881,35 @@ export const ProximityVoiceWidget: FC<{}> = () =>
 
     const canManage = status.isRoomOwner || status.isStaff;
     const showRpDock = !hasParentTopBar && (status.roomEnabled || canManage);
+    const ownUserId = GetSessionDataManager()?.userId || 0;
     const ownName = GetSessionDataManager()?.userName || 'Tú';
     const speakingNow = connected && (micEnabled || pttActive);
     const pttLabel = getPttKeyLabel(pttKey);
 
     return (
         <>
+            {/* Pixel-art voice indicators floating above avatars connected to voice */}
+            { connected && ownUserId > 0 && (
+                <AvatarVoiceIndicator
+                    userId={ ownUserId }
+                    muted={ !speakingNow }
+                    speaking={ speakingNow && localLevelSteps > 0 }
+                    levelSteps={ localLevelSteps }
+                    roomMuted={ Boolean(status.isMutedInRoom) }
+                />
+            ) }
+            { connected && peers.map(peer => (
+                <AvatarVoiceIndicator
+                    key={ `avatar-voice-${peer.identity}` }
+                    userId={ peer.userId }
+                    muted={ peer.isMicMuted || peer.isLocalMuted }
+                    speaking={ peer.isSpeaking }
+                    levelSteps={ peer.levelSteps }
+                    dimmed={ !peer.inRange || peer.isLocalMuted }
+                    roomMuted={ peer.isRoomMuted }
+                />
+            )) }
+
             { showRpDock && (
                 <div className="habbten-voice-rp-dock">
                     <button

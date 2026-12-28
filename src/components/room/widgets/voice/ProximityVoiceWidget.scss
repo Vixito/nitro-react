@@ -1,6 +1,84 @@
 // =============================================================================
-// Habbten Proximity Voice Window — Native multi-era styling (Modern / 2012 / 2006 / RP)
+// Habbten Proximity Voice — Pixel-art Over-Head Avatar Indicator & Multi-Era Window
 // =============================================================================
+
+@keyframes habbtenVoiceBob {
+    0%, 100% { transform: translateY(-8px); }
+    50% { transform: translateY(-10px); }
+}
+
+.habbten-avatar-voice-anchor {
+    z-index: 15;
+    pointer-events: none !important;
+    user-select: none;
+
+    .habbten-avatar-voice-sprite {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transform: translateY(-8px);
+        filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.28));
+        image-rendering: pixelated;
+        transition: opacity 0.18s ease;
+
+        svg {
+            display: block;
+            width: 28px;
+            height: 30px;
+            image-rendering: pixelated;
+        }
+    }
+
+    // Default Habbo cream/white speech-bubble palette (Modern & 2012)
+    .voice-bg-hi { fill: #ffffff; }
+    .voice-bg-main { fill: #f7f7f2; }
+    .voice-bg-shade { fill: #d8d8ce; }
+
+    &.is-open {
+        .voice-bg-main { fill: #f2fbf5; }
+        .voice-bg-shade { fill: #c6ebd2; }
+    }
+
+    &.is-speaking {
+        .habbten-avatar-voice-sprite {
+            animation: habbtenVoiceBob 0.55s steps(2, end) infinite;
+        }
+        .voice-bg-hi { fill: #ffffff; }
+        .voice-bg-main { fill: #e9fcef; }
+        .voice-bg-shade { fill: #a7e8be; }
+    }
+
+    &.is-room-muted {
+        .voice-bg-main { fill: #fee2e2; }
+        .voice-bg-shade { fill: #f5b4b4; }
+    }
+
+    &.is-dimmed {
+        .habbten-avatar-voice-sprite {
+            opacity: 0.52;
+        }
+    }
+}
+
+body.era-shockwave-2006,
+body[data-era="shockwave2006"] {
+    .habbten-avatar-voice-anchor {
+        .voice-bg-hi { fill: #fffde6; }
+        .voice-bg-main { fill: #fff5b8; }
+        .voice-bg-shade { fill: #e3ce6a; }
+
+        &.is-speaking {
+            .voice-bg-hi { fill: #f0fff4; }
+            .voice-bg-main { fill: #d9f99d; }
+            .voice-bg-shade { fill: #86efac; }
+        }
+
+        &.is-room-muted {
+            .voice-bg-main { fill: #ffd6d6; }
+            .voice-bg-shade { fill: #e59898; }
+        }
+    }
+}
 
 .habbten-voice-rp-dock {
     position: fixed;
