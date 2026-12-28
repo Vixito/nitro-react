@@ -42,6 +42,32 @@ interface VoicePeerItem
     isRoomMuted: boolean;
 }
 
+const PTT_STORAGE_KEY = 'habbten_voice_ptt_key';
+
+const PTT_KEY_OPTIONS: { code: string; label: string }[] = [
+    { code: 'F2', label: 'F2' },
+    { code: 'F4', label: 'F4' },
+    { code: 'AltLeft', label: 'Alt Izq.' },
+    { code: 'ControlRight', label: 'Ctrl Der.' },
+    { code: 'CapsLock', label: 'Bloq Mayús' }
+];
+
+function loadSavedPttKey(): string
+{
+    try
+    {
+        const saved = window.localStorage.getItem(PTT_STORAGE_KEY);
+        if(saved && PTT_KEY_OPTIONS.some(opt => opt.code === saved)) return saved;
+    }
+    catch(_) {}
+    return 'F2';
+}
+
+function getPttKeyLabel(code: string): string
+{
+    return PTT_KEY_OPTIONS.find(opt => opt.code === code)?.label || 'F2';
+}
+
 function parseUserIdFromIdentity(identity: string): number
 {
     const m = /^user_(\d+)$/.exec(identity || '');
@@ -88,6 +114,7 @@ export const ProximityVoiceWidget: FC<{}> = () =>
     const [ roomMutedIds, setRoomMutedIds ] = useState<number[]>([]);
     const [ maxDistance, setMaxDistance ] = useState(8);
     const [ savingSettings, setSavingSettings ] = useState(false);
+    const [ pttKey, setPttKey ] = useState<string>(() => loadSavedPttKey());
 
     const lkRoomRef = useRef<Room | null>(null);
     const audioCtxRef = useRef<AudioContext | null>(null);
@@ -100,6 +127,8 @@ export const ProximityVoiceWidget: FC<{}> = () =>
     const micEnabledRef = useRef(false);
     const connectedRef = useRef(false);
     const statusRef = useRef<VoiceStatusResponse | null>(null);
+    const pttKeyRef = useRef<string>(pttKey);
+    const pttActiveRef = useRef(false);
 
     useEffect(() => { roomSessionRef.current = roomSession; }, [ roomSession ]);
     useEffect(() => { localMutedRef.current = new Set(localMutedIds); }, [ localMutedIds ]);
@@ -108,6 +137,15 @@ export const ProximityVoiceWidget: FC<{}> = () =>
     useEffect(() => { micEnabledRef.current = micEnabled; }, [ micEnabled ]);
     useEffect(() => { connectedRef.current = connected; }, [ connected ]);
     useEffect(() => { statusRef.current = status; }, [ status ]);
+    useEffect(() => { pttKeyRef.current = pttKey; }, [ pttKey ]);
+    useEffect(() => { pttActiveRef.current = pttActive; }, [ pttActive ]);
+
+    const updatePttKey = (nextCode: string) =>
+    {
+        if(!PTT_KEY_OPTIONS.some(opt => opt.code === nextCode)) return;
+        setPttKey(nextCode);
+        try { window.localStorage.setItem(PTT_STORAGE_KEY, nextCode); } catch(_) {}
+    };
 
     const detachPipeline = useCallback((identity: string) =>
     {
@@ -459,35 +497,15 @@ export const ProximityVoiceWidget: FC<{}> = () =>
         };
     }, [ toggleMicrophone, disconnectVoice ]);
 
-    // Push-to-Talk with V key when connected and not typing in an input
+    // Push-to-Talk with non-printable key (default F2) in capture phase so it never types in room chat
     useEffect(() =>
     {
         if(!connected) return;
-        const isTypingTarget = (el: EventTarget | null) =>
-        {
-            if(!(el instanceof HTMLElement)) return false;
-            const tag = el.tagName.toLowerCase();
-            return tag === 'input' || tag === 'textarea' || el.isContentEditable;
-        };
 
-        const onKeyDown = (e: KeyboardEvent) =>
+        const releasePtt = () =>
         {
-            if(e.repeat || e.key.toLowerCase() !== 'v' || e.ctrlKey || e.metaKey || e.altKey) return;
-            if(isTypingTarget(e.target) || micEnabledRef.current || status?.isMutedInRoom) return;
-            const room = lkRoomRef.current;
-            if(!room) return;
-            setPttActive(true);
-            room.localParticipant.setMicrophoneEnabled(true, {
-                echoCancellation: true,
-                noiseSuppression: true,
-                autoGainControl: true
-            }).catch(() => setPttActive(false));
-        };
-
-        const onKeyUp = (e: KeyboardEvent) =>
-        {
-            if(e.key.toLowerCase() !== 'v') return;
-            if(!pttActive) return;
+            if(!pttActiveRef.current) return;
+            pttActiveRef.current = false;
             setPttActive(false);
             if(!micEnabledRef.current && lkRoomRef.current)
             {
@@ -495,14 +513,45 @@ export const ProximityVoiceWidget: FC<{}> = () =>
             }
         };
 
-        window.addEventListener('keydown', onKeyDown);
-        window.addEventListener('keyup', onKeyUp);
+        const onKeyDown = (e: KeyboardEvent) =>
+        {
+            if(e.code !== pttKeyRef.current) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if(e.repeat || micEnabledRef.current || statusRef.current?.isMutedInRoom) return;
+            const room = lkRoomRef.current;
+            if(!room) return;
+            pttActiveRef.current = true;
+            setPttActive(true);
+            room.localParticipant.setMicrophoneEnabled(true, {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true
+            }).catch(() =>
+            {
+                pttActiveRef.current = false;
+                setPttActive(false);
+            });
+        };
+
+        const onKeyUp = (e: KeyboardEvent) =>
+        {
+            if(e.code !== pttKeyRef.current) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            releasePtt();
+        };
+
+        window.addEventListener('keydown', onKeyDown, true);
+        window.addEventListener('keyup', onKeyUp, true);
+        window.addEventListener('blur', releasePtt);
         return () =>
         {
-            window.removeEventListener('keydown', onKeyDown);
-            window.removeEventListener('keyup', onKeyUp);
+            window.removeEventListener('keydown', onKeyDown, true);
+            window.removeEventListener('keyup', onKeyUp, true);
+            window.removeEventListener('blur', releasePtt);
         };
-    }, [ connected, pttActive, status ]);
+    }, [ connected ]);
 
     // Real-time spatial proximity calculation loop (every 120ms)
     useEffect(() =>
@@ -673,6 +722,7 @@ export const ProximityVoiceWidget: FC<{}> = () =>
 
     const ownName = GetSessionDataManager()?.userName || 'Tú';
     const speakingNow = connected && (micEnabled || pttActive);
+    const pttLabel = getPttKeyLabel(pttKey);
 
     return (
         <>
@@ -693,7 +743,7 @@ export const ProximityVoiceWidget: FC<{}> = () =>
             { expanded && (
                 <NitroCardView
                     uniqueKey="nitro-proximity-voice"
-                    theme="primary"
+                    theme="primary-slim"
                     classNames={ [ 'nitro-proximity-voice', 'no-resize' ] }
                 >
                     <NitroCardHeaderView
@@ -734,7 +784,7 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                                     </div>
                                 ) }
                                 <div className="voice-subhint">
-                                    Entras con el micrófono silenciado. Mantén <b>V</b> para hablar.
+                                    Entras con el micrófono silenciado. Mantén <b>{ pttLabel }</b> para hablar sin escribir en el chat.
                                 </div>
                             </div>
                         ) : (
@@ -744,10 +794,10 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                                         type="button"
                                         className={ `btn btn-sm flex-grow-1 voice-ctrl-btn ${speakingNow ? 'btn-success' : 'btn-secondary'}` }
                                         onClick={ toggleMicrophone }
-                                        title={ speakingNow ? 'Silenciar micrófono' : 'Activar micrófono (o mantén V)' }
+                                        title={ speakingNow ? 'Silenciar micrófono' : `Activar micrófono (o mantén ${pttLabel})` }
                                     >
                                         { speakingNow ? <FaMicrophone /> : <FaMicrophoneSlash /> }
-                                        <span>{ speakingNow ? 'Micrófono ON' : 'Silenciado (V)' }</span>
+                                        <span>{ speakingNow ? 'Micrófono ON' : `Silenciado (${pttLabel})` }</span>
                                     </button>
                                     <button
                                         type="button"
@@ -797,7 +847,21 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                                                 >
                                                     { peer.isLocalMuted ? <FaVolumeUp /> : <FaVolumeMute /> }
                                                 </button>
-                                                { canManage && (
+                                                <div className="voice-ptt-row">
+                            <span>Tecla para hablar</span>
+                            <select
+                                className="voice-ptt-select"
+                                value={ pttKey }
+                                onChange={ e => updatePttKey(e.target.value) }
+                                title="Tecla de pulsar para hablar (no escribe en el chat)"
+                            >
+                                { PTT_KEY_OPTIONS.map(opt => (
+                                    <option key={ opt.code } value={ opt.code }>{ opt.label }</option>
+                                )) }
+                            </select>
+                        </div>
+
+                        { canManage && (
                                                     <button
                                                         type="button"
                                                         className={ `btn btn-sm voice-mini-btn ${peer.isRoomMuted ? 'btn-danger' : 'btn-secondary'}` }
@@ -813,6 +877,20 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                                 </div>
                             </div>
                         ) }
+
+                        <div className="voice-ptt-row">
+                            <span>Tecla para hablar</span>
+                            <select
+                                className="voice-ptt-select"
+                                value={ pttKey }
+                                onChange={ e => updatePttKey(e.target.value) }
+                                title="Tecla de pulsar para hablar (no escribe en el chat)"
+                            >
+                                { PTT_KEY_OPTIONS.map(opt => (
+                                    <option key={ opt.code } value={ opt.code }>{ opt.label }</option>
+                                )) }
+                            </select>
+                        </div>
 
                         { canManage && (
                             <div className="voice-admin-box">

@@ -41,17 +41,21 @@
 }
 
 .nitro-proximity-voice {
-    width: 310px;
+    width: 340px;
     max-width: 92vw;
     resize: none !important;
     z-index: 420;
+    font-family: Ubuntu, sans-serif;
 
     .voice-card-content {
         display: flex;
         flex-direction: column;
         gap: 8px;
         padding: 10px;
-        color: #1f2937;
+        color: #111827;
+        font-family: Ubuntu, sans-serif;
+        font-size: 13px;
+        line-height: 1.35;
     }
 
     .voice-summary-bar {
@@ -59,7 +63,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 6px 8px;
+        padding: 7px 9px;
         background: #ffffff;
         border: 1px solid #c6c6c6;
         border-radius: 4px;
@@ -68,13 +72,13 @@
     .voice-summary-status {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 7px;
         min-width: 0;
     }
 
     .voice-status-dot {
-        width: 8px;
-        height: 8px;
+        width: 9px;
+        height: 9px;
         border-radius: 2px;
         flex-shrink: 0;
         border: 1px solid rgba(0, 0, 0, 0.35);
@@ -86,9 +90,9 @@
     }
 
     .voice-summary-label {
-        font-size: 11px;
+        font-size: 13px;
         font-weight: 700;
-        color: #1f2937;
+        color: #111827;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -96,55 +100,86 @@
 
     .voice-range-pill {
         flex-shrink: 0;
-        padding: 2px 6px;
-        border-radius: 3px;
+        padding: 2px 8px;
+        border-radius: 4px;
         background: #e5e7eb;
         border: 1px solid #cbd5e1;
-        color: #374151;
-        font-size: 10px;
+        color: #1f2937;
+        font-family: Ubuntu, sans-serif;
+        font-size: 12px;
         font-weight: 700;
+        line-height: 1.25;
     }
 
     .voice-error-box {
-        padding: 6px 8px;
+        padding: 7px 9px;
         border-radius: 4px;
         background: #fee2e2;
         border: 1px solid #ef4444;
         color: #991b1b;
-        font-size: 11px;
-        font-weight: 600;
+        font-size: 12.5px;
+        font-weight: 500;
     }
 
     .voice-section-box,
     .voice-admin-box {
         display: flex;
         flex-direction: column;
-        gap: 7px;
-        padding: 8px;
+        gap: 8px;
+        padding: 9px;
         background: #ffffff;
         border: 1px solid #c6c6c6;
         border-radius: 4px;
     }
 
-    .voice-main-btn {
+    .voice-ptt-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 9px;
+        background: #ffffff;
+        border: 1px solid #c6c6c6;
+        border-radius: 4px;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #1f2937;
+    }
+
+    .voice-ptt-select {
+        font-family: Ubuntu, sans-serif;
         font-size: 12px;
+        font-weight: 700;
+        color: #111827;
+        background: #f3f4f6;
+        border: 1px solid #b5b5b5;
+        border-radius: 4px;
+        padding: 3px 8px;
+        cursor: pointer;
+    }
+
+    .voice-main-btn {
+        font-family: Ubuntu, sans-serif;
+        font-size: 13px;
         font-weight: 700;
         padding: 6px 10px;
     }
 
     .voice-empty-note {
-        font-size: 11px;
-        color: #4b5563;
+        font-size: 12.5px;
+        font-weight: 400;
+        color: #374151;
         text-align: center;
-        padding: 4px 2px;
-        line-height: 1.35;
+        padding: 3px 2px;
+        line-height: 1.4;
     }
 
     .voice-subhint {
-        font-size: 10.5px;
-        color: #6b7280;
+        font-size: 12px;
+        font-weight: 400;
+        color: #4b5563;
         text-align: center;
-        line-height: 1.35;
+        line-height: 1.4;
     }
 
     .voice-live-controls {
@@ -157,17 +192,18 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 5px;
-        font-size: 11px;
+        gap: 6px;
+        font-family: Ubuntu, sans-serif;
+        font-size: 12.5px;
         font-weight: 700;
-        padding: 5px 8px;
+        padding: 5px 10px;
     }
 
     .voice-peer-list {
         display: flex;
         flex-direction: column;
-        gap: 5px;
-        max-height: 180px;
+        gap: 6px;
+        max-height: 185px;
         overflow-y: auto;
     }
 
@@ -176,7 +212,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 5px 7px;
+        padding: 6px 8px;
         border-radius: 4px;
         background: #f3f4f6;
         border: 1px solid #d1d5db;
@@ -199,7 +235,7 @@
     }
 
     .voice-peer-name {
-        font-size: 11px;
+        font-size: 12.5px;
         font-weight: 700;
         color: #111827;
         white-space: nowrap;
@@ -208,20 +244,21 @@
     }
 
     .voice-peer-meta {
-        font-size: 10px;
-        color: #6b7280;
+        font-size: 11.5px;
+        font-weight: 400;
+        color: #4b5563;
     }
 
     .voice-peer-badge {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 22px;
-        height: 22px;
-        border-radius: 3px;
+        width: 24px;
+        height: 24px;
+        border-radius: 4px;
         background: #e5e7eb;
         color: #6b7280;
-        font-size: 11px;
+        font-size: 12px;
         flex-shrink: 0;
 
         &.live {
@@ -233,7 +270,7 @@
     .voice-peer-actions {
         display: flex;
         align-items: center;
-        gap: 4px;
+        gap: 5px;
         flex-shrink: 0;
     }
 
@@ -242,18 +279,17 @@
         align-items: center;
         justify-content: center;
         gap: 4px;
-        padding: 3px 7px;
-        font-size: 10px;
+        padding: 4px 8px;
+        font-family: Ubuntu, sans-serif;
+        font-size: 11.5px;
         font-weight: 700;
         line-height: 1.2;
     }
 
     .voice-admin-title {
-        font-size: 10.5px;
+        font-size: 12px;
         font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.3px;
-        color: #4b5563;
+        color: #1f2937;
         padding-bottom: 4px;
         border-bottom: 1px solid #e5e7eb;
     }
@@ -263,20 +299,21 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        font-size: 11px;
-        font-weight: 600;
+        font-size: 12.5px;
+        font-weight: 500;
         color: #1f2937;
     }
 
     .voice-toggle-btn {
-        min-width: 92px;
-        font-size: 10.5px;
+        min-width: 100px;
+        font-family: Ubuntu, sans-serif;
+        font-size: 12px;
         font-weight: 700;
-        padding: 3px 8px;
+        padding: 4px 10px;
     }
 
     .voice-range-input {
-        width: 115px;
+        width: 120px;
         accent-color: #1e7295;
         cursor: pointer;
     }
@@ -288,11 +325,27 @@
 body.era-flash-2012,
 body[data-era="flash2012"] {
     .nitro-proximity-voice {
-        width: 316px;
+        width: 340px;
+        font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+
+        .voice-card-content,
+        .voice-summary-label,
+        .voice-range-pill,
+        .voice-empty-note,
+        .voice-subhint,
+        .voice-peer-name,
+        .voice-peer-meta,
+        .voice-admin-title,
+        .voice-admin-row,
+        .voice-ptt-row,
+        .voice-ptt-select {
+            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+        }
 
         .voice-summary-bar,
         .voice-section-box,
-        .voice-admin-box {
+        .voice-admin-box,
+        .voice-ptt-row {
             background: #ffffff !important;
             border: 1px solid #b6b6ae !important;
             border-radius: 4px !important;
@@ -301,15 +354,16 @@ body[data-era="flash2012"] {
 
         .voice-summary-label,
         .voice-peer-name,
-        .voice-admin-row {
+        .voice-admin-row,
+        .voice-ptt-row {
             color: #1d1d1b !important;
-            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
         }
 
-        .voice-range-pill {
+        .voice-range-pill,
+        .voice-ptt-select {
             background: #e6e6e1 !important;
             border: 1px solid #b6b6ae !important;
-            color: #2c2c29 !important;
+            color: #1d1d1b !important;
         }
 
         .voice-peer-row {
@@ -339,7 +393,7 @@ body[data-era="flash2012"] {
 body.era-shockwave-2006,
 body[data-era="shockwave2006"] {
     .nitro-proximity-voice {
-        width: 286px;
+        width: 294px;
 
         .voice-card-content {
             gap: 6px !important;
@@ -348,7 +402,8 @@ body[data-era="shockwave2006"] {
 
         .voice-summary-bar,
         .voice-section-box,
-        .voice-admin-box {
+        .voice-admin-box,
+        .voice-ptt-row {
             background: #ffffff !important;
             border: 1px solid #000000 !important;
             border-radius: 0 !important;
@@ -364,6 +419,8 @@ body[data-era="shockwave2006"] {
         .voice-peer-meta,
         .voice-admin-title,
         .voice-admin-row,
+        .voice-ptt-row,
+        .voice-ptt-select,
         .voice-error-box {
             font-family: 'Volter (Goldfish)', 'Volter', Tahoma, monospace !important;
             font-size: 9px !important;
@@ -377,12 +434,13 @@ body[data-era="shockwave2006"] {
             border: 1px solid #000000 !important;
         }
 
-        .voice-range-pill {
+        .voice-range-pill,
+        .voice-ptt-select {
             background: #dfdfdf !important;
             border: 1px solid #000000 !important;
             border-radius: 0 !important;
             color: #000000 !important;
-            padding: 1px 4px !important;
+            padding: 2px 5px !important;
         }
 
         .voice-error-box {
@@ -440,6 +498,8 @@ body[data-era="shockwave2006"] {
 // =============================================================================
 body.habbten-rp-client {
     .nitro-proximity-voice {
+        font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
         .nitro-card-header {
             background: #23272c !important;
             border-bottom: 1px solid #3a4049 !important;
@@ -448,18 +508,21 @@ body.habbten-rp-client {
         .voice-card-content {
             background: #1a1d21 !important;
             color: #f3f4f6 !important;
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         }
 
         .voice-summary-bar,
         .voice-section-box,
-        .voice-admin-box {
+        .voice-admin-box,
+        .voice-ptt-row {
             background: #23272c !important;
             border: 1px solid #3a4049 !important;
         }
 
         .voice-summary-label,
         .voice-peer-name,
-        .voice-admin-row {
+        .voice-admin-row,
+        .voice-ptt-row {
             color: #f3f4f6 !important;
         }
 
@@ -470,7 +533,8 @@ body.habbten-rp-client {
             color: #9ca3af !important;
         }
 
-        .voice-range-pill {
+        .voice-range-pill,
+        .voice-ptt-select {
             background: #1a1d21 !important;
             border-color: #3a4049 !important;
             color: #cbd5e1 !important;
