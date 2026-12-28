@@ -68,6 +68,33 @@ function getPttKeyLabel(code: string): string
     return PTT_KEY_OPTIONS.find(opt => opt.code === code)?.label || 'F2';
 }
 
+function formatFriendlyVoiceError(err: any): string
+{
+    const raw = String(err?.message || err || '').toLowerCase();
+    if(!raw) return 'No se pudo conectar al chat de voz en este momento. Inténtalo de nuevo más tarde.';
+    if(raw.includes('notallowed') || raw.includes('permission denied') || raw.includes('microphone') || raw.includes('audio'))
+    {
+        return 'No se pudo acceder a tu micrófono. Permite el uso del micrófono en tu navegador.';
+    }
+    if(raw.includes('notfound') || raw.includes('requested device not found'))
+    {
+        return 'No se detectó ningún micrófono disponible en tu dispositivo.';
+    }
+    if(raw.includes('invalid token') || raw.includes('unauthorized') || raw.includes('401') || raw.includes('403'))
+    {
+        return 'El servicio de voz no pudo validar tu acceso en este momento. Inténtalo más tarde.';
+    }
+    if(raw.includes('429') || raw.includes('quota') || raw.includes('limit'))
+    {
+        return 'El chat de voz alcanzó su capacidad temporal. Inténtalo nuevamente en unos minutos.';
+    }
+    if(raw.includes('signal') || raw.includes('network') || raw.includes('timeout') || raw.includes('fetch') || raw.includes('websocket') || raw.includes('ice'))
+    {
+        return 'No fue posible conectar con el servidor de voz. Comprueba tu conexión e inténtalo de nuevo.';
+    }
+    return 'No se pudo conectar al chat de voz en este momento. Inténtalo de nuevo más tarde.';
+}
+
 function parseUserIdFromIdentity(identity: string): number
 {
     const m = /^user_(\d+)$/.exec(identity || '');
@@ -415,7 +442,8 @@ export const ProximityVoiceWidget: FC<{}> = () =>
         }
         catch(err: any)
         {
-            setErrorMsg(err?.message || 'Error al conectar con el servidor de voz.');
+            console.warn('[HabbtenVoice] connect error:', err);
+            setErrorMsg(formatFriendlyVoiceError(err));
             await disconnectVoice();
         }
     }, [ roomId, connecting, connected, attachRemoteAudioTrack, detachPipeline, disconnectVoice ]);
@@ -462,8 +490,6 @@ export const ProximityVoiceWidget: FC<{}> = () =>
             {
                 const cur = statusRef.current;
                 if(!cur || !cur.configured) return;
-                const canMgr = cur.isRoomOwner || cur.isStaff;
-                if(!cur.roomEnabled && !canMgr) return;
                 setExpanded(prev => !prev);
             }
             else if(data.type === 'habbten-voice-toggle-mic')
@@ -718,15 +744,14 @@ export const ProximityVoiceWidget: FC<{}> = () =>
     if(!roomSession || !status || !status.configured) return null;
 
     const canManage = status.isRoomOwner || status.isStaff;
-    if(!status.roomEnabled && !canManage) return null;
-
+    const showRpDock = !hasParentTopBar && (status.roomEnabled || canManage);
     const ownName = GetSessionDataManager()?.userName || 'Tú';
     const speakingNow = connected && (micEnabled || pttActive);
     const pttLabel = getPttKeyLabel(pttKey);
 
     return (
         <>
-            { !hasParentTopBar && (
+            { showRpDock && (
                 <div className="habbten-voice-rp-dock">
                     <button
                         type="button"
@@ -780,12 +805,16 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                                     </button>
                                 ) : (
                                     <div className="voice-empty-note">
-                                        El chat de voz está desactivado en esta sala.
+                                        { canManage
+                                            ? 'El chat de voz está desactivado en esta sala.'
+                                            : 'El dueño de esta sala tiene el chat de voz desactivado.' }
                                     </div>
                                 ) }
-                                <div className="voice-subhint">
-                                    Entras con el micrófono silenciado. Mantén <b>{ pttLabel }</b> para hablar sin escribir en el chat.
-                                </div>
+                                { (status.roomEnabled || canManage) && (
+                                    <div className="voice-subhint">
+                                        Entras con el micrófono silenciado. Mantén <b>{ pttLabel }</b> para hablar sin escribir en el chat.
+                                    </div>
+                                ) }
                             </div>
                         ) : (
                             <div className="voice-section-box">
@@ -847,19 +876,21 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                                                 >
                                                     { peer.isLocalMuted ? <FaVolumeUp /> : <FaVolumeMute /> }
                                                 </button>
-                                                <div className="voice-ptt-row">
-                            <span>Tecla para hablar</span>
-                            <select
-                                className="voice-ptt-select"
-                                value={ pttKey }
-                                onChange={ e => updatePttKey(e.target.value) }
-                                title="Tecla de pulsar para hablar (no escribe en el chat)"
-                            >
-                                { PTT_KEY_OPTIONS.map(opt => (
-                                    <option key={ opt.code } value={ opt.code }>{ opt.label }</option>
-                                )) }
-                            </select>
-                        </div>
+                                                { (status.roomEnabled || canManage) && (
+                            <div className="voice-ptt-row">
+                                <span>Tecla para hablar</span>
+                                <select
+                                    className="voice-ptt-select"
+                                    value={ pttKey }
+                                    onChange={ e => updatePttKey(e.target.value) }
+                                    title="Tecla de pulsar para hablar (no escribe en el chat)"
+                                >
+                                    { PTT_KEY_OPTIONS.map(opt => (
+                                        <option key={ opt.code } value={ opt.code }>{ opt.label }</option>
+                                    )) }
+                                </select>
+                            </div>
+                        ) }
 
                         { canManage && (
                                                     <button
@@ -878,19 +909,21 @@ export const ProximityVoiceWidget: FC<{}> = () =>
                             </div>
                         ) }
 
-                        <div className="voice-ptt-row">
-                            <span>Tecla para hablar</span>
-                            <select
-                                className="voice-ptt-select"
-                                value={ pttKey }
-                                onChange={ e => updatePttKey(e.target.value) }
-                                title="Tecla de pulsar para hablar (no escribe en el chat)"
-                            >
-                                { PTT_KEY_OPTIONS.map(opt => (
-                                    <option key={ opt.code } value={ opt.code }>{ opt.label }</option>
-                                )) }
-                            </select>
-                        </div>
+                        { (status.roomEnabled || canManage) && (
+                            <div className="voice-ptt-row">
+                                <span>Tecla para hablar</span>
+                                <select
+                                    className="voice-ptt-select"
+                                    value={ pttKey }
+                                    onChange={ e => updatePttKey(e.target.value) }
+                                    title="Tecla de pulsar para hablar (no escribe en el chat)"
+                                >
+                                    { PTT_KEY_OPTIONS.map(opt => (
+                                        <option key={ opt.code } value={ opt.code }>{ opt.label }</option>
+                                    )) }
+                                </select>
+                            </div>
+                        ) }
 
                         { canManage && (
                             <div className="voice-admin-box">
