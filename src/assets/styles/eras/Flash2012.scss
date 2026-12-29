@@ -4400,17 +4400,25 @@ body[data-era="flash2012"] {
             }
 
             .inventory-frame-title {
-                font-size: 9px !important;
+                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                font-size: 13px !important;
                 font-weight: 700 !important;
-                line-height: 12px !important;
+                line-height: 1.25 !important;
                 color: #000000 !important;
+                -webkit-font-smoothing: antialiased !important;
+                -moz-osx-font-smoothing: grayscale !important;
+                font-smooth: auto !important;
             }
 
             .inventory-frame-desc {
-                font-size: 9px !important;
+                font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+                font-size: 11.5px !important;
                 font-weight: 400 !important;
-                line-height: 12px !important;
-                color: #2c2c2a !important;
+                line-height: 1.35 !important;
+                color: #222222 !important;
+                -webkit-font-smoothing: antialiased !important;
+                -moz-osx-font-smoothing: grayscale !important;
+                font-smooth: auto !important;
             }
 
             .inventory-frame-actions .btn {
@@ -4497,6 +4505,29 @@ body[data-era="flash2012"] {
                 white-space: normal !important;
                 -webkit-font-smoothing: antialiased !important;
             }
+        }
+
+        .inventory-item-title,
+        .inventory-frame-title {
+            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            line-height: 1.25 !important;
+            color: #000000 !important;
+            -webkit-font-smoothing: antialiased !important;
+            -moz-osx-font-smoothing: grayscale !important;
+            font-smooth: auto !important;
+        }
+
+        .inventory-frame-desc {
+            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+            font-size: 11.5px !important;
+            font-weight: 400 !important;
+            line-height: 1.35 !important;
+            color: #222222 !important;
+            -webkit-font-smoothing: antialiased !important;
+            -moz-osx-font-smoothing: grayscale !important;
+            font-smooth: auto !important;
         }
 
         .inventory-trade-count {
@@ -9030,34 +9061,38 @@ body[data-era="flash2012"] {
         padding: 6px 8px !important;
 
         .badge-detail-title {
-            font-family: 'Volter2012', 'Volter', monospace !important;
-            font-size: 9px !important;
+            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+            font-size: 13px !important;
             font-weight: 700 !important;
-            line-height: 12px !important;
+            line-height: 1.25 !important;
             color: #000000 !important;
-            -webkit-font-smoothing: none !important;
-            font-smooth: never !important;
+            -webkit-font-smoothing: antialiased !important;
+            -moz-osx-font-smoothing: grayscale !important;
+            font-smooth: auto !important;
         }
 
         .badge-detail-desc {
-            font-family: 'Volter2012', 'Volter', monospace !important;
-            font-size: 9px !important;
-            line-height: 12px !important;
+            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+            font-size: 11.5px !important;
+            font-weight: 400 !important;
+            line-height: 1.35 !important;
             color: #222222 !important;
-            -webkit-font-smoothing: none !important;
-            font-smooth: never !important;
+            -webkit-font-smoothing: antialiased !important;
+            -moz-osx-font-smoothing: grayscale !important;
+            font-smooth: auto !important;
         }
 
         .badge-rarity-pill {
-            font-family: 'Volter2012', 'Volter', monospace !important;
-            font-size: 9px !important;
+            font-family: 'Ubuntu2012', 'Ubuntu', sans-serif !important;
+            font-size: 10px !important;
             font-weight: 700 !important;
-            line-height: 11px !important;
+            line-height: 1.2 !important;
             padding: 2px 6px !important;
             border-radius: 3px !important;
             letter-spacing: 0 !important;
-            -webkit-font-smoothing: none !important;
-            font-smooth: never !important;
+            -webkit-font-smoothing: antialiased !important;
+            -moz-osx-font-smoothing: grayscale !important;
+            font-smooth: auto !important;
         }
     }
 

@@ -107,8 +107,8 @@ export const InventoryBannerView: FC<{}> = () =>
                                 </div>
                             </div>
                             <Column gap={ 1 }>
-                                <Text bold center>{ selected.name }</Text>
-                                { selected.description && <Text small center>{ selected.description }</Text> }
+                                <Text bold center className="inventory-frame-title">{ selected.name }</Text>
+                                { selected.description && <Text small center className="inventory-frame-desc">{ selected.description }</Text> }
                             </Column>
                         </Column>
                         <Flex gap={ 2 } style={ { flexShrink: 0 } }>

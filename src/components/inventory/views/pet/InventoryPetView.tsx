@@ -78,7 +78,7 @@ export const InventoryPetView: FC<InventoryPetViewProps> = props =>
                 </Column>
                 { selectedPet && selectedPet.petData &&
                     <Column grow justifyContent="between" gap={ 2 }>
-                        <Text grow truncate>{ selectedPet.petData.name }</Text>
+                        <Text grow truncate className="inventory-item-title">{ selectedPet.petData.name }</Text>
                         { !!roomSession &&
                             <Button variant="success" onClick={ event => attemptPetPlacement(selectedPet) }>
                                 { LocalizeText('inventory.furni.placetoroom') }

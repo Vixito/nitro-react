@@ -82,7 +82,7 @@ export const InventoryBotView: FC<InventoryBotViewProps> = props =>
                 </Column>
                 { selectedBot &&
                     <Column grow justifyContent="between" gap={ 2 }>
-                        <Text grow truncate>{ selectedBot.botData.name }</Text>
+                        <Text grow truncate className="inventory-item-title">{ selectedBot.botData.name }</Text>
                         { !!roomSession &&
                             <Button variant="success" onClick={ event => attemptBotPlacement(selectedBot) }>
                                 { LocalizeText('inventory.furni.placetoroom') }

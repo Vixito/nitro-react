@@ -198,7 +198,7 @@ export const InventoryFurnitureView: FC<InventoryFurnitureViewProps> = props =>
                     </Column>
                     { selectedItem &&
                         <Column grow justifyContent="between" gap={ 2 }>
-                            <Text grow truncate>{ selectedItem.name }</Text>
+                            <Text grow truncate className="inventory-item-title">{ selectedItem.name }</Text>
                             <Column gap={ 1 }>
                                 { !!roomSession &&
                                     <Button variant="success" onClick={ event => attemptItemPlacement(selectedItem) }>
