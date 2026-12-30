@@ -1075,6 +1075,17 @@ export const WobbleSquabbleGameView: FC = () =>
             opponentName: eng.opponent.name,
             opponentFigure: eng.opponent.figure
         });
+        const clampedHits = Math.max(0, Math.min(120, eng.player.hitsLanded));
+        const computedCap = 450 + eng.player.roundsWon * 450 + clampedHits * 35 + (won ? 500 : 0);
+        const instantScore = Math.max(50, Math.min(finalScore || computedCap, computedCap));
+        const instantDuckets = 15 + eng.player.roundsWon * 12 + Math.min(25, Math.floor(clampedHits * 1.5)) + (won ? 20 : 0);
+        const instantCredits = won ? 2 : 0;
+        setFinishData({
+            success: true,
+            won,
+            rewards: { score: instantScore, duckets: instantDuckets, credits: instantCredits },
+            unlocked_achievements: []
+        });
         setStage('results');
 
         try

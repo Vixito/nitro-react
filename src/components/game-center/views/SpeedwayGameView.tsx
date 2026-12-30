@@ -2782,14 +2782,33 @@ export const SpeedwayGameView: FC<{}> = () =>
                 fullUrl: avatarBundlesRef.current.get(r.id)?.fullUrl || ''
             }));
             setFinalStandings(podiumRows);
+
+            const meRow = podiumRows.find(x => x.isHuman);
+            const me = racers[0];
+            const finalPos = Math.max(1, Math.min(4, meRow?.pos || 4));
+            const clampedBestLap = Math.max(4000, Math.min(200000, Math.round(me.bestLapMs || 15000)));
+            const clampedPowerups = Math.max(0, Math.min(30, powerupsUsed));
+
+            if(!practiceMode)
+            {
+                const basePointsByPos: Record<number, number> = { 1: 120, 2: 80, 3: 50, 4: 25 };
+                const speedBonus = Math.max(0, Math.min(40, Math.round((25000 - clampedBestLap) / 400)));
+                const instantScore = (basePointsByPos[finalPos] || 25) + speedBonus + Math.min(20, clampedPowerups * 4);
+                const instantCredits = finalPos === 1 ? 15 : (finalPos === 2 ? 8 : (finalPos === 3 ? 5 : 2));
+                const instantDuckets = finalPos === 1 ? 35 : (finalPos === 2 ? 20 : 10);
+                setFinishReward({
+                    score: instantScore,
+                    credits: instantCredits,
+                    duckets: instantDuckets
+                });
+            }
+
             setRaceFinished(true);
             playSfx('win', mutedRef.current);
 
             // Practice mode grants no points, no economy rewards, and no achievements
             if(practiceMode) return;
 
-            const meRow = podiumRows.find(x => x.isHuman);
-            const me = racers[0];
             try
             {
                 const res = await fetch('/api/games/speedway/finish', {
@@ -2797,12 +2816,12 @@ export const SpeedwayGameView: FC<{}> = () =>
                     credentials: 'include',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        position: meRow?.pos || 4,
+                        position: finalPos,
                         trackName: selectedTrack.name,
                         carId: chosenCar.id,
                         totalTimeMs: me.finishMs || 60000,
-                        bestLapMs: me.bestLapMs || 15000,
-                        powerupsUsed
+                        bestLapMs: clampedBestLap,
+                        powerupsUsed: clampedPowerups
                     })
                 });
                 const json = await res.json();

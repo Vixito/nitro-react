@@ -1607,9 +1607,22 @@ export const SnowStormGameView: FC = () =>
         const isMvpKo = !!(me && sortedKo[0]?.id === me.id && me.kos > 0);
         const isMvpHits = !!(me && sortedHits[0]?.id === me.id && me.hits > 0);
 
+        const didWin = blueScore > redScore;
+        const isDraw = blueScore === redScore;
+        const isHc = GetClubMemberLevel() > 0;
+        const instantScore = (me?.hits || 0) + ((me?.kos || 0) * 5);
+        const instantCredits = didWin ? 5 : (isDraw ? 2 : 0);
+        const instantDuckets = ((didWin ? 15 : (isDraw ? 10 : 5)) + ((isMvpKo || isMvpHits) ? 5 : 0)) * (isHc ? 2 : 1);
+
         setFinalFighters(fightersCopy);
         setFinalBlueScore(blueScore);
         setFinalRedScore(redScore);
+        setFinishData({
+            success: true,
+            my_score: instantScore,
+            rewards: { credits: instantCredits, duckets: instantDuckets, score: instantScore },
+            unlocked_achievements: []
+        });
         autoRematchFiredRef.current = false;
         setRematchError(null);
         setRematchCountdown(20);

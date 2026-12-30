@@ -1188,8 +1188,23 @@ export const BattleBallGameView: FC = () =>
         for (const p of playersCopy) teamScores[p.team] += p.score;
 
         const me = playersCopy.find(p => p.isHuman);
+        const allTeams: Team[] = [ 'red', 'blue', 'green', 'yellow' ];
+        const maxTeamScore = Math.max(teamScores.red, teamScores.blue, teamScores.green, teamScores.yellow);
+        const leaders = allTeams.filter(t => teamScores[t] === maxTeamScore);
+        const didWin = leaders.length === 1 && leaders[0] === 'red';
+        const isDraw = leaders.length !== 1;
+        const isHc = GetClubMemberLevel() > 0;
+        const instantCredits = didWin ? 5 : (isDraw ? 2 : 0);
+        const instantDuckets = (didWin ? 15 : (isDraw ? 10 : 5)) * (isHc ? 2 : 1);
+        const instantScore = me?.score || ((me?.tilesLocked || 0) * 14 + (me?.tilesStolen || 0) * 4);
+
         setFinalPlayers(playersCopy);
         setFinalTeamScores(teamScores);
+        setFinishData({
+            success: true,
+            rewards: { score: instantScore, duckets: instantDuckets, credits: instantCredits, won: didWin, hc_bonus: isHc },
+            unlocked_achievements: []
+        });
         autoRematchFiredRef.current = false;
         setRematchError(null);
         setRematchCountdown(22);

@@ -1156,6 +1156,19 @@ export const FastFoodGameView: FC = () =>
             platesSmashed: me.smashed,
             durationSec
         });
+        const clampedDuration = Math.max(10, Math.min(300, durationSec));
+        const clampedSmashed = Math.max(0, Math.min(50, me.smashed));
+        const speedBonus = won ? Math.max(0, Math.round((90 - clampedDuration) * 6)) : 0;
+        const cleanBonus = Math.max(0, (6 - clampedSmashed) * 20);
+        const instantScore = Math.max(60, me.stars * 110 + speedBonus + cleanBonus + (won ? 350 : 0));
+        const instantDuckets = 12 + me.stars * 6 + (won ? 25 : 0);
+        const instantCredits = won ? 2 : 0;
+        setFinishData({
+            success: true,
+            won,
+            rewards: { score: instantScore, duckets: instantDuckets, credits: instantCredits },
+            unlocked_achievements: []
+        });
         setStage('results');
 
         try
