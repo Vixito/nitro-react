@@ -80,11 +80,11 @@ export const LoginStreakView: FC<{}> = () =>
     const loadStreak = useCallback(async (uid?: number) =>
     {
         const resolvedId = uid && uid > 0 ? uid : (GetSessionDataManager()?.userId || 0);
-        const eraQuery = `?era=${ encodeURIComponent(currentEra || 'modern') }`;
+        const eraQuery = `?era=${ encodeURIComponent(currentEra || 'modern') }&_t=${ Date.now() }`;
         const endpoint = (resolvedId > 0 ? `/api/client/streak/${ resolvedId }` : '/api/client/streak/me') + eraQuery;
         try
         {
-            const res = await fetch(endpoint, { credentials: 'include' });
+            const res = await fetch(endpoint, { credentials: 'include', cache: 'no-store' });
             const json = await res.json();
             if(json && json.success)
             {
@@ -290,7 +290,7 @@ export const LoginStreakView: FC<{}> = () =>
 
                 const remaining = totalPlatforms - claimedCount;
                 const msg = claimedCount === 0
-                    ? '¡Vota hoy por Habbten y gana hasta 700 Créditos, 400 Duckets y 35 Diamantes! Haz clic aquí para votar.'
+                    ? '¡Vota hoy por Habbten y gana hasta 600 Créditos, 250 Duckets y 25 Diamantes! Haz clic aquí para votar.'
                     : `¡Te ${ remaining === 1 ? 'falta 1 voto' : `faltan ${ remaining } votos` } hoy para completar el ${ totalPlatforms }/${ totalPlatforms } y ganar el Bono Combo! Haz clic aquí para votar.`;
 
                 showSingleBubble(msg, NotificationBubbleType.INFO, voteBubbleImg, 'vote/open', 'Vota y gana');
@@ -329,7 +329,20 @@ export const LoginStreakView: FC<{}> = () =>
             const json = await res.json();
             if(json && json.success)
             {
+                setData(prev => prev ? {
+                    ...prev,
+                    milestones: prev.milestones.map(m => (m.days === milestone.days ? { ...m, claimed: true, canClaim: false } : m))
+                } : prev);
                 setStatusMsg(`Has reclamado ${ json.rewardLabel }.`);
+                await loadStreak(targetUserId);
+            }
+            else if(res.status === 409 || json?.alreadyClaimed)
+            {
+                setData(prev => prev ? {
+                    ...prev,
+                    milestones: prev.milestones.map(m => (m.days === milestone.days ? { ...m, claimed: true, canClaim: false } : m))
+                } : prev);
+                setStatusMsg(json?.error || 'Ya reclamaste esta recompensa.');
                 await loadStreak(targetUserId);
             }
             else if(json?.error)
@@ -525,7 +538,7 @@ export const LoginStreakView: FC<{}> = () =>
         }
         if(m.rewardType === 'pixels')
         {
-            return <img src={ ducketIconImg } alt="Píxeles" width={ 23 } height={ 22 } className="streak-pixel-img" />;
+            return <img src={ ducketIconImg } alt="Duckets" width={ 23 } height={ 22 } className="streak-pixel-img" />;
         }
         if(m.rewardType === 'gift')
         {

@@ -94,7 +94,7 @@ export const CalendarView: FC<CalendarViewProps> = props =>
         switch(dayObj.rewardType)
         {
             case 'diamonds': return <img src={ iconDiamondHabboImg } alt="Diamantes" className="advent-pixel-icon" />;
-            case 'pixels': return <img src={ ducketIconImg } alt="Píxeles" width={ 23 } height={ 22 } className="advent-pixel-icon" />;
+            case 'pixels': return <img src={ ducketIconImg } alt="Duckets" width={ 23 } height={ 22 } className="advent-pixel-icon" />;
             case 'credits': return <img src={ creditIconImg } alt="Créditos" width={ 23 } height={ 22 } className="advent-pixel-icon" />;
             default: return <img src={ iconBonusBagImg } alt="Regalo" width={ 27 } height={ 30 } className="advent-pixel-icon" />;
         }
