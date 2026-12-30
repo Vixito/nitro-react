@@ -198,9 +198,9 @@ function toWaiterFigure(rawFigure: string): string
         else if (seg === 'hr' || seg === 'ha' || seg === 'he' || seg === 'ea' || seg === 'fa') kept.push(part);
     }
     if (!hasHead) kept.push('hd-180-1');
-    kept.push('ch-255-110'); // Crisp white dress shirt
-    kept.push('cc-260-61');  // Black waiter waistcoat / vest
-    kept.push('lg-275-61');
+    kept.push('ch-255-92');  // White dress shirt (palette 3: #FFFFFF)
+    kept.push('cc-260-110'); // Black waistcoat / vest (palette 3: #1E1E1E)
+    kept.push('lg-275-110'); // Black trousers (palette 3: #1E1E1E)
     return kept.join('.');
 }
 
@@ -690,6 +690,7 @@ export const FastFoodGameView: FC = () =>
     const foodImgsRef = useRef<Partial<Record<FoodKey, HTMLImageElement>>>({});
     const waiterImgsRef = useRef<Map<string, HTMLImageElement>>(new Map());
     const waiterReadyRef = useRef<Set<string>>(new Set());
+    const waiterGenRef = useRef<Map<string, number>>(new Map());
     const badgeImgsRef = useRef<Map<string, HTMLImageElement>>(new Map());
     const matchFinishedRef = useRef<boolean>(false);
 
@@ -793,23 +794,27 @@ export const FastFoodGameView: FC = () =>
             if (!mgr) return;
             const load = () =>
             {
+                const gen = (waiterGenRef.current.get(waiterFigure) || 0) + 1;
+                waiterGenRef.current.set(waiterFigure, gen);
                 const listener: IAvatarImageListener = {
                     resetFigure: () => { load(); },
                     dispose: () => {},
                     disposed: false
                 };
-                const avatar = mgr.createAvatarImage(waiterFigure, AvatarScaleType.LARGE, null, listener);
+                const avatar = mgr.createAvatarImage(waiterFigure, AvatarScaleType.LARGE, 'M', listener);
                 if (!avatar) return;
                 avatar.initActionAppends();
                 avatar.appendAction(AvatarAction.POSTURE, AvatarAction.POSTURE_STAND);
                 avatar.endActionAppends();
                 avatar.setDirection(AvatarSetType.FULL, 3);
                 const img = avatar.getCroppedImage(AvatarSetType.FULL);
+                const ready = !avatar.isPlaceholder();
+                avatar.dispose();
                 if (img && img.src)
                 {
-                    const ready = !avatar.isPlaceholder();
                     trimTransparentImage(img.src, (_url, trimmed) =>
                     {
+                        if (waiterGenRef.current.get(waiterFigure) !== gen) return;
                         waiterImgsRef.current.set(waiterFigure, trimmed);
                         if (ready) waiterReadyRef.current.add(waiterFigure);
                     });
